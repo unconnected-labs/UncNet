@@ -15,9 +15,9 @@
 
 #define CAT_NEUTER_EXPORT /* Neuter dllimport for libcat */
 
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #include "RakPeer.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 
 #ifdef _WIN32
 
@@ -42,11 +42,11 @@
 #include "StringCompressor.h"
 #include "StringTable.h"
 #include "NetworkIDObject.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "DR_SHA1.h"
 #include "RakSleep.h"
 #include "RakAssert.h"
-#include "RakNetVersion.h"
+#include "UncNetVersion.h"
 #include "NetworkIDManager.h"
 #include "gettimeofday.h"
 #include "SignaledEvent.h"
@@ -64,7 +64,7 @@
 #define CAT_AUDIT_PRINTF(...)
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 RAK_THREAD_DECLARATION(UpdateNetworkLoop);
 RAK_THREAD_DECLARATION(RecvFromLoop);
@@ -97,11 +97,11 @@ extern void Console2GetIPAndPort(unsigned int, char *, unsigned short *, unsigne
 #endif
 
 
-static const int NUM_MTU_SIZES=3;
+static const int NUM_MTU_SIZES=4;
 
 
 
-static const int mtuSizes[NUM_MTU_SIZES]={MAXIMUM_MTU_SIZE, 1200, 576};
+static const int mtuSizes[NUM_MTU_SIZES]={MAXIMUM_MTU_SIZE, 1400, 1200, 576};
 
 
 // Note to self - if I change this it might affect RECIPIENT_OFFLINE_MESSAGE_INTERVAL in Natpunchthrough.cpp
@@ -112,14 +112,14 @@ static const int mtuSizes[NUM_MTU_SIZES]={MAXIMUM_MTU_SIZE, 1200, 576};
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
-static RakNetRandom rnr;
+static UncNetRandom rnr;
 
 /*
 struct RakPeerAndIndex
 {
-	RakNetSocket2 *s;
+	UncNetSocket2 *s;
 	RakPeer *rakPeer;
 };
 */
@@ -149,10 +149,10 @@ Packet *RakPeer::AllocPacket(unsigned dataSize, const char *file, unsigned int l
 // 	p->length=dataSize;
 // 	p->bitSize=BYTES_TO_BITS(dataSize);
 // 	p->deleteData=false;
-// 	p->guid=UNASSIGNED_RAKNET_GUID;
+// 	p->guid=UNASSIGNED_UNCNET_GUID;
 // 	return p;
 
-	RakNet::Packet *p;
+	UncNet::Packet *p;
 	packetAllocationPoolMutex.Lock();
 	p = packetAllocationPool.Allocate(file,line);
 	packetAllocationPoolMutex.Unlock();
@@ -161,7 +161,7 @@ Packet *RakPeer::AllocPacket(unsigned dataSize, const char *file, unsigned int l
 	p->length=dataSize;
 	p->bitSize=BYTES_TO_BITS(dataSize);
 	p->deleteData=true;
-	p->guid=UNASSIGNED_RAKNET_GUID;
+	p->guid=UNASSIGNED_UNCNET_GUID;
 	p->wasGeneratedLocally=false;
 	return p;
 }
@@ -169,7 +169,7 @@ Packet *RakPeer::AllocPacket(unsigned dataSize, const char *file, unsigned int l
 Packet *RakPeer::AllocPacket(unsigned dataSize, unsigned char *data, const char *file, unsigned int line)
 {
 	// Packet *p = (Packet *)rakMalloc_Ex(sizeof(Packet), file, line);
-	RakNet::Packet *p;
+	UncNet::Packet *p;
 	packetAllocationPoolMutex.Lock();
 	p = packetAllocationPool.Allocate(file,line);
 	packetAllocationPoolMutex.Unlock();
@@ -179,7 +179,7 @@ Packet *RakPeer::AllocPacket(unsigned dataSize, unsigned char *data, const char 
 	p->length=dataSize;
 	p->bitSize=BYTES_TO_BITS(dataSize);
 	p->deleteData=true;
-	p->guid=UNASSIGNED_RAKNET_GUID;
+	p->guid=UNASSIGNED_UNCNET_GUID;
 	p->wasGeneratedLocally=false;
 	return p;
 }
@@ -200,7 +200,7 @@ RakPeer::RakPeer()
 #endif
 
 	StringCompressor::AddReference();
-	RakNet::StringTable::AddReference();
+	UncNet::StringTable::AddReference();
 	WSAStartupSingleton::AddRef();
 
 	defaultMTUSize = mtuSizes[NUM_MTU_SIZES-1];
@@ -238,7 +238,7 @@ RakPeer::RakPeer()
 	unreliableTimeout=1000;
 	maxOutgoingBPS=0;
 	firstExternalID=UNASSIGNED_SYSTEM_ADDRESS;
-	myGuid=UNASSIGNED_RAKNET_GUID;
+	myGuid=UNASSIGNED_UNCNET_GUID;
 	userUpdateThreadPtr=0;
 	userUpdateThreadData=0;
 
@@ -324,7 +324,7 @@ RakPeer::~RakPeer()
 	ClearBanList();
 
 	StringCompressor::RemoveReference();
-	RakNet::StringTable::RemoveReference();
+	UncNet::StringTable::RemoveReference();
 	WSAStartupSingleton::Deref();
 
 	quitAndDataEvents.CloseEvent();
@@ -332,8 +332,8 @@ RakPeer::~RakPeer()
 #if LIBCAT_SECURITY==1
 	// Encryption and security
 	CAT_AUDIT_PRINTF("AUDIT: Deleting RakPeer security objects, handshake = %x, cookie jar = %x\n", _server_handshake, _cookie_jar);
-	if (_server_handshake) RakNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
-	if (_cookie_jar) RakNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
+	if (_server_handshake) UncNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
+	if (_cookie_jar) UncNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
 #endif
 
 
@@ -365,14 +365,14 @@ RakPeer::~RakPeer()
 // \param[in] maxConnections The maximum number of connections between this instance of RakPeer and another instance of RakPeer. Required so the network can preallocate and for thread safety. A pure client would set this to 1.  A pure server would set it to the number of allowed clients.- A hybrid would set it to the sum of both types of connections
 // \param[in] localPort The port to listen for connections on.
 // \param[in] _threadSleepTimer How many ms to Sleep each internal update cycle. With new congestion control, the best results will be obtained by passing 10.
-// \param[in] socketDescriptors An array of SocketDescriptor structures to force RakNet to listen on a particular IP address or port (or both).  Each SocketDescriptor will represent one unique socket.  Do not pass redundant structures.  To listen on a specific port, you can pass &socketDescriptor, 1SocketDescriptor(myPort,0); such as for a server.  For a client, it is usually OK to just pass SocketDescriptor();
+// \param[in] socketDescriptors An array of SocketDescriptor structures to force UncNet to listen on a particular IP address or port (or both).  Each SocketDescriptor will represent one unique socket.  Do not pass redundant structures.  To listen on a specific port, you can pass &socketDescriptor, 1SocketDescriptor(myPort,0); such as for a server.  For a client, it is usually OK to just pass SocketDescriptor();
 // \param[in] socketDescriptorCount The size of the \a socketDescriptors array.  Pass 1 if you are not sure what to pass.
 // \return False on failure (can't create socket or thread), true on success.
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *socketDescriptors, unsigned socketDescriptorCount, int threadPriority )
 {
 	if (IsActive())
-		return RAKNET_ALREADY_STARTED;
+		return UNCNET_ALREADY_STARTED;
 
 	// If getting the guid failed in the constructor, try again
 	if (myGuid.g==0)
@@ -400,7 +400,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 
 	FillIPList();
 
-	if (myGuid==UNASSIGNED_RAKNET_GUID)
+	if (myGuid==UNASSIGNED_UNCNET_GUID)
 	{
 		rnr.SeedMT( GenerateSeedFromGuid() );
 	}
@@ -445,7 +445,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 
 
 		/*
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 		if (SocketLayer::IsSocketFamilySupported(addrToBind, socketDescriptors[i].socketFamily)==false)
 			return SOCKET_FAMILY_NOT_SUPPORTED;
 #endif
@@ -456,8 +456,8 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 			return SOCKET_PORT_ALREADY_IN_USE;
 		}
 
-		RakNetSocket* rns = 0;
-		if (socketDescriptors[i].remotePortRakNetWasStartedOn_PS3_PSP2==0)
+		UncNetSocket* rns = 0;
+		if (socketDescriptors[i].remotePortUncNetWasStartedOn_PS3_PSP2==0)
 		{
 			rns = SocketLayer::CreateBoundSocket( this, socketDescriptors[i].port, socketDescriptors[i].blockingSocket, addrToBind, 100, socketDescriptors[i].extraSocketOptions, socketDescriptors[i].socketFamily, socketDescriptors[i].chromeInstance );
 		}
@@ -471,7 +471,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 		}
 		*/
 
-		RakNetSocket2 *r2 = RakNetSocket2Allocator::AllocRNS2();
+		UncNetSocket2 *r2 = UncNetSocket2Allocator::AllocRNS2();
 		r2->SetUserConnectionSocketIndex(i);
 		#if defined(__native_client__)
 		NativeClientBindParameters ncbp;
@@ -488,7 +488,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 		br = ((RNS2_WindowsStore8*) r2)->Bind(ref new Platform::String());
 		if (br!=BR_SUCCESS)
 		{
-			RakNetSocket2Allocator::DeallocRNS2(r2);
+			UncNetSocket2Allocator::DeallocRNS2(r2);
 			DerefAllSockets();
 			return SOCKET_FAILED_TO_BIND;
 		}
@@ -507,28 +507,28 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 			bbp.doNotFragment=false;
 			bbp.pollingThreadPriority=threadPriority;
 			bbp.eventHandler=this;
-			bbp.remotePortRakNetWasStartedOn_PS3_PS4_PSP2=socketDescriptors[i].remotePortRakNetWasStartedOn_PS3_PSP2;
+			bbp.remotePortUncNetWasStartedOn_PS3_PS4_PSP2=socketDescriptors[i].remotePortUncNetWasStartedOn_PS3_PSP2;
 			RNS2BindResult br = ((RNS2_Berkley*) r2)->Bind(&bbp, _FILE_AND_LINE_);
 
 			if (
-			#if RAKNET_SUPPORT_IPV6==0
+			#if UNCNET_SUPPORT_IPV6==0
 				socketDescriptors[i].socketFamily!=AF_INET ||
 			#endif
-				br==BR_REQUIRES_RAKNET_SUPPORT_IPV6_DEFINE)
+				br==BR_REQUIRES_UNCNET_SUPPORT_IPV6_DEFINE)
 			{
-				RakNetSocket2Allocator::DeallocRNS2(r2);
+				UncNetSocket2Allocator::DeallocRNS2(r2);
 				DerefAllSockets();
 				return SOCKET_FAMILY_NOT_SUPPORTED;
 			}
 			else if (br==BR_FAILED_TO_BIND_SOCKET)
 			{
-				RakNetSocket2Allocator::DeallocRNS2(r2);
+				UncNetSocket2Allocator::DeallocRNS2(r2);
 				DerefAllSockets();
 				return SOCKET_PORT_ALREADY_IN_USE;
 			}
 			else if (br==BR_FAILED_SEND_TEST)
 			{
-				RakNetSocket2Allocator::DeallocRNS2(r2);
+				UncNetSocket2Allocator::DeallocRNS2(r2);
 				DerefAllSockets();
 				return SOCKET_FAILED_TEST_SEND;
 			}
@@ -547,13 +547,13 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 		SystemAddress saOut;
 		SocketLayer::GetSystemAddress( rns, &saOut );
 		rns->SetBoundAddress(saOut);
-		rns->SetRemotePortRakNetWasStartedOn(socketDescriptors[i].remotePortRakNetWasStartedOn_PS3_PSP2);
+		rns->SetRemotePortUncNetWasStartedOn(socketDescriptors[i].remotePortUncNetWasStartedOn_PS3_PSP2);
 		rns->SetChromeInstance(socketDescriptors[i].chromeInstance);
 		rns->SetExtraSocketOptions(socketDescriptors[i].extraSocketOptions);
 		rns->SetUserConnectionSocketIndex(i);
 		rns->SetBlockingSocket(socketDescriptors[i].blockingSocket);
 
-#if RAKNET_SUPPORT_IPV6==0
+#if UNCNET_SUPPORT_IPV6==0
 		if (addrToBind==0)
 			rns->SetBoundAddressToLoopback(4);
 #endif
@@ -612,12 +612,12 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 		//remoteSystemListSize = maxConnections;// * 11 / 10 + 1;
 
 		// remoteSystemList in Single thread
-		//remoteSystemList = RakNet::OP_NEW<RemoteSystemStruct[ remoteSystemListSize ]>( _FILE_AND_LINE_ );
-		remoteSystemList = RakNet::OP_NEW_ARRAY<RemoteSystemStruct>(maximumNumberOfPeers, _FILE_AND_LINE_ );
+		//remoteSystemList = UncNet::OP_NEW<RemoteSystemStruct[ remoteSystemListSize ]>( _FILE_AND_LINE_ );
+		remoteSystemList = UncNet::OP_NEW_ARRAY<RemoteSystemStruct>(maximumNumberOfPeers, _FILE_AND_LINE_ );
 
-		remoteSystemLookup = RakNet::OP_NEW_ARRAY<RemoteSystemIndex*>((unsigned int) maximumNumberOfPeers * REMOTE_SYSTEM_LOOKUP_HASH_MULTIPLE, _FILE_AND_LINE_ );
+		remoteSystemLookup = UncNet::OP_NEW_ARRAY<RemoteSystemIndex*>((unsigned int) maximumNumberOfPeers * REMOTE_SYSTEM_LOOKUP_HASH_MULTIPLE, _FILE_AND_LINE_ );
 
-		activeSystemList = RakNet::OP_NEW_ARRAY<RemoteSystemStruct*>(maximumNumberOfPeers, _FILE_AND_LINE_ );
+		activeSystemList = UncNet::OP_NEW_ARRAY<RemoteSystemStruct*>(maximumNumberOfPeers, _FILE_AND_LINE_ );
 
 		for ( i = 0; i < maximumNumberOfPeers; i++ )
 		//for ( i = 0; i < remoteSystemListSize; i++ )
@@ -625,7 +625,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 			// remoteSystemList in Single thread
 			remoteSystemList[ i ].isActive = false;
 			remoteSystemList[ i ].systemAddress = UNASSIGNED_SYSTEM_ADDRESS;
-			remoteSystemList[ i ].guid = UNASSIGNED_RAKNET_GUID;
+			remoteSystemList[ i ].guid = UNASSIGNED_UNCNET_GUID;
 			remoteSystemList[ i ].myExternalSystemAddress = UNASSIGNED_SYSTEM_ADDRESS;
 			remoteSystemList[ i ].connectMode=RemoteSystemStruct::NO_ACTION;
 			remoteSystemList[ i ].MTUSize = defaultMTUSize;
@@ -670,7 +670,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 
 
 
-					errorCode = RakNet::RakThread::Create(UpdateNetworkLoop, this, threadPriority);
+					errorCode = UncNet::RakThread::Create(UpdateNetworkLoop, this, threadPriority);
 
 
 					if ( errorCode != 0 )
@@ -684,7 +684,7 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 					/*
 			for (i=0; i<socketDescriptorCount; i++)
 			{
-				RakPeerAndIndex *rpai = RakNet::OP_NEW<RakPeerAndIndex>(_FILE_AND_LINE_);
+				RakPeerAndIndex *rpai = UncNet::OP_NEW<RakPeerAndIndex>(_FILE_AND_LINE_);
 				rpai->s=socketList[i];
 				rpai->rakPeer=this;
 
@@ -692,10 +692,10 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 
 	#if defined(SN_TARGET_PSP2)
 				sprintf(threadName, "RecvFromLoop_%p", this);
-				//errorCode = RakNet::RakThread::Create(RecvFromLoop, rpai, threadPriority, threadName, 1+i, runtime);
-				errorCode = RakNet::RakThread::Create(RecvFromLoop, rpai, threadPriority, threadName, 1024*1);
+				//errorCode = UncNet::RakThread::Create(RecvFromLoop, rpai, threadPriority, threadName, 1+i, runtime);
+				errorCode = UncNet::RakThread::Create(RecvFromLoop, rpai, threadPriority, threadName, 1024*1);
 	#else
-				errorCode = RakNet::RakThread::Create(RecvFromLoop, rpai, threadPriority);
+				errorCode = UncNet::RakThread::Create(RecvFromLoop, rpai, threadPriority);
 	#endif
 
 				if ( errorCode != 0 )
@@ -736,10 +736,10 @@ StartupResult RakPeer::Startup( unsigned int maxConnections, SocketDescriptor *s
 	}
 
 #ifdef USE_THREADED_SEND
-	RakNet::SendToThread::AddRef();
+	UncNet::SendToThread::AddRef();
 #endif
 
-	return RAKNET_STARTED;
+	return UNCNET_STARTED;
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -771,16 +771,16 @@ bool RakPeer::InitializeSecurity(const char *public_key, const char *private_key
 	if (_server_handshake)
 	{
 		CAT_AUDIT_PRINTF("AUDIT: Deleting old server_handshake %x\n", _server_handshake);
-		RakNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
 	}
 	if (_cookie_jar)
 	{
 		CAT_AUDIT_PRINTF("AUDIT: Deleting old cookie jar %x\n", _cookie_jar);
-		RakNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
 	}
 
-	_server_handshake = RakNet::OP_NEW<cat::ServerEasyHandshake>(_FILE_AND_LINE_);
-	_cookie_jar = RakNet::OP_NEW<cat::CookieJar>(_FILE_AND_LINE_);
+	_server_handshake = UncNet::OP_NEW<cat::ServerEasyHandshake>(_FILE_AND_LINE_);
+	_cookie_jar = UncNet::OP_NEW<cat::CookieJar>(_FILE_AND_LINE_);
 
 	CAT_AUDIT_PRINTF("AUDIT: Created new server_handshake %x\n", _server_handshake);
 	CAT_AUDIT_PRINTF("AUDIT: Created new cookie jar %x\n", _cookie_jar);
@@ -800,9 +800,9 @@ bool RakPeer::InitializeSecurity(const char *public_key, const char *private_key
 
 	CAT_AUDIT_PRINTF("AUDIT: Failure to initialize so deleting server handshake and cookie jar; also setting using_security flag = false\n");
 
-	RakNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
+	UncNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
 	_server_handshake=0;
-	RakNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
+	UncNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
 	_cookie_jar=0;
 	_using_security = false;
 	return false;
@@ -824,9 +824,9 @@ void RakPeer::DisableSecurity( void )
 {
 #if LIBCAT_SECURITY==1
 	CAT_AUDIT_PRINTF("AUDIT: DisableSecurity() called, so deleting _server_handshake %x and cookie_jar %x\n", _server_handshake, _cookie_jar);
-	RakNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
+	UncNet::OP_DELETE(_server_handshake,_FILE_AND_LINE_);
 	_server_handshake=0;
-	RakNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
+	UncNet::OP_DELETE(_cookie_jar,_FILE_AND_LINE_);
 	_cookie_jar=0;
 
 	_using_security = false;
@@ -920,7 +920,7 @@ unsigned int RakPeer::GetMaximumIncomingConnections( void ) const
 unsigned short RakPeer::NumberOfConnections(void) const
 {
 	DataStructures::List<SystemAddress> addresses;
-	DataStructures::List<RakNetGUID> guids;
+	DataStructures::List<UncNetGUID> guids;
 	GetSystemList(addresses, guids);
 	return (unsigned short) addresses.Size();
 }
@@ -987,7 +987,7 @@ void RakPeer::GetIncomingPassword( char* passwordData, int *passwordDataLength  
 // Returns:
 // True on successful initiation. False on incorrect parameters, internal error, or too many existing peers
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-ConnectionAttemptResult RakPeer::Connect( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, RakNet::TimeMS timeoutTime )
+ConnectionAttemptResult RakPeer::Connect( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, UncNet::TimeMS timeoutTime )
 {
 	// If endThreads is true here you didn't call Startup() first.
 	if ( host == 0 || endThreads || connectionSocketIndex>=socketList.Size() )
@@ -995,7 +995,7 @@ ConnectionAttemptResult RakPeer::Connect( const char* host, unsigned short remot
 
 	RakAssert(remotePort!=0);
 
-	connectionSocketIndex=GetRakNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
+	connectionSocketIndex=GetUncNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
 
 	if (passwordDataLength>255)
 		passwordDataLength=255;
@@ -1019,7 +1019,7 @@ ConnectionAttemptResult RakPeer::Connect( const char* host, unsigned short remot
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-ConnectionAttemptResult RakPeer::ConnectWithSocket(const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, RakNetSocket2* socket, PublicKey *publicKey, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, RakNet::TimeMS timeoutTime)
+ConnectionAttemptResult RakPeer::ConnectWithSocket(const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, UncNetSocket2* socket, PublicKey *publicKey, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, UncNet::TimeMS timeoutTime)
 {
 	if ( host == 0 || endThreads || socket == 0 )
 		return INVALID_PARAMETER;
@@ -1042,9 +1042,9 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 {
 	unsigned i,j;
 	bool anyActive;
-	RakNet::TimeMS startWaitingTime;
+	UncNet::TimeMS startWaitingTime;
 //	SystemAddress systemAddress;
-	RakNet::TimeMS time;
+	UncNet::TimeMS time;
 	//unsigned short systemListSize = remoteSystemListSize; // This is done for threading reasons
 	unsigned int systemListSize = maximumNumberOfPeers;
 
@@ -1057,7 +1057,7 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 				NotifyAndFlagForShutdown(remoteSystemList[i].systemAddress, false, orderingChannel, disconnectionNotificationPriority);
 		}
 
-		time = RakNet::GetTimeMS();
+		time = UncNet::GetTimeMS();
 		startWaitingTime = time;
 		while ( time - startWaitingTime < blockDuration )
 		{
@@ -1080,7 +1080,7 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 			// send the disconnection notification
 
 			RakSleep(15);
-			time = RakNet::GetTimeMS();
+			time = UncNet::GetTimeMS();
 		}
 	}
 	for (i=0; i < pluginListTS.Size(); i++)
@@ -1098,7 +1098,7 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 
 	endThreads = true;
 
-//	RakNet::TimeMS timeout;
+//	UncNet::TimeMS timeout;
 #if RAKPEER_USER_THREADED!=1
 
 #if !defined(__native_client__) && !defined(WINDOWS_STORE_RT)
@@ -1127,8 +1127,8 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 	}
 
 	/*
-	timeout = RakNet::GetTimeMS()+1000;
-	while ( isRecvFromLoopThreadActive.GetValue()>0 && RakNet::GetTimeMS()<timeout )
+	timeout = UncNet::GetTimeMS()+1000;
+	while ( isRecvFromLoopThreadActive.GetValue()>0 && UncNet::GetTimeMS()<timeout )
 	{
 		// Get recvfrom to unblock
 		for (i=0; i < socketList.Size(); i++)
@@ -1164,7 +1164,7 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 		// Remove any remaining packets
 		RakAssert(remoteSystemList[ i ].MTUSize <= MAXIMUM_MTU_SIZE);
 		remoteSystemList[ i ].reliabilityLayer.Reset(false, remoteSystemList[ i ].MTUSize, false);
-		remoteSystemList[ i ].rakNetSocket = 0;
+		remoteSystemList[ i ].uncNetSocket = 0;
 	}
 
 
@@ -1186,8 +1186,8 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 	/*
 	if (isRecvFromLoopThreadActive.GetValue()>0)
 	{
-		timeout = RakNet::GetTimeMS()+1000;
-		while ( isRecvFromLoopThreadActive.GetValue()>0 && RakNet::GetTimeMS()<timeout )
+		timeout = UncNet::GetTimeMS()+1000;
+		while ( isRecvFromLoopThreadActive.GetValue()>0 && UncNet::GetTimeMS()<timeout )
 		{
 			RakSleep(30);
 		}
@@ -1207,14 +1207,14 @@ void RakPeer::Shutdown( unsigned int blockDuration, unsigned char orderingChanne
 	// Clear out the reliability layer list in case we want to reallocate it in a successive call to Init.
 	RemoteSystemStruct * temp = remoteSystemList;
 	remoteSystemList = 0;
-	RakNet::OP_DELETE_ARRAY(temp, _FILE_AND_LINE_);
-	RakNet::OP_DELETE_ARRAY(activeSystemList, _FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(temp, _FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(activeSystemList, _FILE_AND_LINE_);
 	activeSystemList=0;
 
 	ClearRemoteSystemLookup();
 
 #ifdef USE_THREADED_SEND
-	RakNet::SendToThread::Deref();
+	UncNet::SendToThread::Deref();
 #endif
 
 	ResetSendReceipt();
@@ -1251,7 +1251,7 @@ bool RakPeer::GetConnectionList( SystemAddress *remoteSystems, unsigned short *n
 	}
 
 	DataStructures::List<SystemAddress> addresses;
-	DataStructures::List<RakNetGUID> guids;
+	DataStructures::List<UncNetGUID> guids;
 	GetSystemList(addresses, guids);
 	if (remoteSystems)
 	{
@@ -1363,7 +1363,7 @@ void RakPeer::SendLoopback( const char *data, const int length )
 	PushBackPacket(packet, false);
 }
 
-uint32_t RakPeer::Send( const RakNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, uint32_t forceReceiptNumber )
+uint32_t RakPeer::Send( const UncNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, uint32_t forceReceiptNumber )
 {
 #ifdef _DEBUG
 	RakAssert( bitStream->GetNumberOfBytesUsed() > 0 );
@@ -1414,7 +1414,7 @@ uint32_t RakPeer::Send( const RakNet::BitStream * bitStream, PacketPriority prio
 // Sends multiple blocks of data, concatenating them automatically.
 //
 // This is equivalent to:
-// RakNet::BitStream bs;
+// UncNet::BitStream bs;
 // bs.WriteAlignedBytes(block1, blockLength1);
 // bs.WriteAlignedBytes(block2, blockLength2);
 // bs.WriteAlignedBytes(block3, blockLength3);
@@ -1427,7 +1427,7 @@ uint32_t RakPeer::Send( const RakNet::BitStream * bitStream, PacketPriority prio
 // \param[in] priority What priority level to send on.  See PacketPriority.h
 // \param[in] reliability How reliability to send this data.  See PacketPriority.h
 // \param[in] orderingChannel When using ordered or sequenced messages, what channel to order these on. Messages are only ordered relative to other messages on the same stream
-// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a RakNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
+// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a UncNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
 // \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 // \return False if we are not connected to the specified recipient.  True otherwise
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1481,7 +1481,7 @@ Packet* RakPeer::Receive( void )
 	if ( !( IsActive() ) )
 		return 0;
 
-	RakNet::Packet *packet;
+	UncNet::Packet *packet;
 //	Packet **threadPacket;
 	PluginReceiveResult pluginResult;
 
@@ -1498,10 +1498,10 @@ Packet* RakPeer::Receive( void )
 		{
 			recvFromStruct=bufferedPackets.Allocate( _FILE_AND_LINE_ );
 			recvFromStruct->s=socketList[i]->s;
-			recvFromStruct->remotePortRakNetWasStartedOn_PS3=socketList[i]->remotePortRakNetWasStartedOn_PS3_PSP2;
+			recvFromStruct->remotePortUncNetWasStartedOn_PS3=socketList[i]->remotePortUncNetWasStartedOn_PS3_PSP2;
 			recvFromStruct->extraSocketOptions=socketList[i]->extraSocketOptions;
 			SocketLayer::RecvFromBlocking(
-				recvFromStruct->s, this, recvFromStruct->remotePortRakNetWasStartedOn_PS3,
+				recvFromStruct->s, this, recvFromStruct->remotePortUncNetWasStartedOn_PS3,
 				recvFromStruct->extraSocketOptions, recvFromStruct->data, &recvFromStruct->bytesRead, &recvFromStruct->systemAddress, &recvFromStruct->timeRead);
 			if (recvFromStruct->bytesRead<=0)
 			{
@@ -1546,12 +1546,12 @@ Packet* RakPeer::Receive( void )
 			return 0;
 
 //		unsigned char msgId;
-		if ( ( packet->length >= sizeof(unsigned char) + sizeof( RakNet::Time ) ) &&
+		if ( ( packet->length >= sizeof(unsigned char) + sizeof( UncNet::Time ) ) &&
 			( (unsigned char) packet->data[ 0 ] == ID_TIMESTAMP ) )
 		{
 			offset = sizeof(unsigned char);
 			ShiftIncomingTimestamp( packet->data + offset, packet->systemAddress );
-//			msgId=packet->data[sizeof(unsigned char) + sizeof( RakNet::Time )];
+//			msgId=packet->data[sizeof(unsigned char) + sizeof( UncNet::Time )];
 		}
 //		else
 	//		msgId=packet->data[0];
@@ -1656,8 +1656,8 @@ void RakPeer::CloseConnection( const AddressOrGUID target, bool sendDisconnectio
 	for (j=0; j < messageHandlerList.Size(); j++)
 	{
 		messageHandlerList[j]->OnClosedConnection(
-			target.systemAddress==UNASSIGNED_SYSTEM_ADDRESS ? GetSystemAddressFromGuid(target.rakNetGuid) : target.systemAddress,
-			target.rakNetGuid==UNASSIGNED_RAKNET_GUID ? GetGuidFromSystemAddress(target.systemAddress) : target.rakNetGuid,
+			target.systemAddress==UNASSIGNED_SYSTEM_ADDRESS ? GetSystemAddressFromGuid(target.uncNetGuid) : target.systemAddress,
+			target.uncNetGuid==UNASSIGNED_UNCNET_GUID ? GetGuidFromSystemAddress(target.systemAddress) : target.uncNetGuid,
 			LCR_CLOSED_BY_USER);
 	}
 	*/
@@ -1669,8 +1669,8 @@ void RakPeer::CloseConnection( const AddressOrGUID target, bool sendDisconnectio
 	{
 		Packet *packet=AllocPacket(sizeof( char ), _FILE_AND_LINE_);
 		packet->data[ 0 ] = ID_CONNECTION_LOST; // DeadConnection
-		packet->guid = target.rakNetGuid==UNASSIGNED_RAKNET_GUID ? GetGuidFromSystemAddress(target.systemAddress) : target.rakNetGuid;
-		packet->systemAddress = target.systemAddress==UNASSIGNED_SYSTEM_ADDRESS ? GetSystemAddressFromGuid(target.rakNetGuid) : target.systemAddress;
+		packet->guid = target.uncNetGuid==UNASSIGNED_UNCNET_GUID ? GetGuidFromSystemAddress(target.systemAddress) : target.uncNetGuid;
+		packet->systemAddress = target.systemAddress==UNASSIGNED_SYSTEM_ADDRESS ? GetSystemAddressFromGuid(target.uncNetGuid) : target.systemAddress;
 		packet->systemAddress.systemIndex = (SystemIndex) GetIndexFromSystemAddress(packet->systemAddress);
 		packet->guid.systemIndex=packet->systemAddress.systemIndex;
 		packet->wasGeneratedLocally=true; // else processed twice
@@ -1696,9 +1696,9 @@ void RakPeer::CancelConnectionAttempt( const SystemAddress target )
 		{
 #if LIBCAT_SECURITY==1
 			CAT_AUDIT_PRINTF("AUDIT: Deleting requestedConnectionQueue %i client_handshake %x\n", i, requestedConnectionQueue[ i ]->client_handshake);
-			RakNet::OP_DELETE(requestedConnectionQueue[i]->client_handshake, _FILE_AND_LINE_ );
+			UncNet::OP_DELETE(requestedConnectionQueue[i]->client_handshake, _FILE_AND_LINE_ );
 #endif
-			RakNet::OP_DELETE(requestedConnectionQueue[i], _FILE_AND_LINE_ );
+			UncNet::OP_DELETE(requestedConnectionQueue[i], _FILE_AND_LINE_ );
 			requestedConnectionQueue.RemoveAtIndex(i);
 			break;
 		}
@@ -1738,7 +1738,7 @@ ConnectionState RakPeer::GetConnectionState(const AddressOrGUID systemIdentifier
 	}
 	else
 	{
-		index = GetIndexFromGuid(systemIdentifier.rakNetGuid);
+		index = GetIndexFromGuid(systemIdentifier.uncNetGuid);
 	}
 
 	if (index==-1)
@@ -1808,11 +1808,11 @@ SystemAddress RakPeer::GetSystemAddressFromIndex( unsigned int index )
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// Same as GetSystemAddressFromIndex but returns RakNetGUID
+// Same as GetSystemAddressFromIndex but returns UncNetGUID
 // \param[in] index Index should range between 0 and the maximum number of players allowed - 1.
-// \return The RakNetGUID
+// \return The UncNetGUID
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RakNetGUID RakPeer::GetGUIDFromIndex( unsigned int index )
+UncNetGUID RakPeer::GetGUIDFromIndex( unsigned int index )
 {
 	// remoteSystemList in user thread
 	//if ( index >= 0 && index < remoteSystemListSize )
@@ -1820,7 +1820,7 @@ RakNetGUID RakPeer::GetGUIDFromIndex( unsigned int index )
 		if (remoteSystemList[index].isActive && remoteSystemList[ index ].connectMode==RakPeer::RemoteSystemStruct::CONNECTED) // Don't give the user players that aren't fully connected, since sends will fail
 			return remoteSystemList[ index ].guid;
 
-	return UNASSIGNED_RAKNET_GUID;
+	return UNASSIGNED_UNCNET_GUID;
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1829,7 +1829,7 @@ RakNetGUID RakPeer::GetGUIDFromIndex( unsigned int index )
 // \param[out] addresses All system addresses. Size of the list is the number of connections. Size of the list will match the size of the \a guids list.
 // \param[out] guids All guids. Size of the list is the number of connections. Size of the list will match the size of the \a addresses list.
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::GetSystemList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<RakNetGUID> &guids) const
+void RakPeer::GetSystemList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<UncNetGUID> &guids) const
 {
 	addresses.Clear(false, _FILE_AND_LINE_);
 	guids.Clear(false, _FILE_AND_LINE_);
@@ -1858,10 +1858,10 @@ void RakPeer::GetSystemList(DataStructures::List<SystemAddress> &addresses, Data
 // All IP addresses starting with 128.0.0
 // milliseconds - how many ms for a temporary ban.  Use 0 for a permanent ban
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::AddToBanList( const char *IP, RakNet::TimeMS milliseconds )
+void RakPeer::AddToBanList( const char *IP, UncNet::TimeMS milliseconds )
 {
 	unsigned index;
-	RakNet::TimeMS time = RakNet::GetTimeMS();
+	UncNet::TimeMS time = UncNet::GetTimeMS();
 
 	if ( IP == 0 || IP[ 0 ] == 0 || strlen( IP ) > 15 )
 		return ;
@@ -1887,7 +1887,7 @@ void RakPeer::AddToBanList( const char *IP, RakNet::TimeMS milliseconds )
 
 	banListMutex.Unlock();
 
-	BanStruct *banStruct = RakNet::OP_NEW<BanStruct>( _FILE_AND_LINE_ );
+	BanStruct *banStruct = UncNet::OP_NEW<BanStruct>( _FILE_AND_LINE_ );
 	banStruct->IP = (char*) rakMalloc_Ex( 16, _FILE_AND_LINE_ );
 	if (milliseconds==0)
 		banStruct->timeout=0; // Infinite
@@ -1936,7 +1936,7 @@ void RakPeer::RemoveFromBanList( const char *IP )
 	if (temp)
 	{
 		rakFree_Ex(temp->IP, _FILE_AND_LINE_ );
-		RakNet::OP_DELETE(temp, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(temp, _FILE_AND_LINE_);
 	}
 
 }
@@ -1954,7 +1954,7 @@ void RakPeer::ClearBanList( void )
 	for ( ; index < banList.Size(); index++ )
 	{
 		rakFree_Ex(banList[ index ]->IP, _FILE_AND_LINE_ );
-		RakNet::OP_DELETE(banList[ index ], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(banList[ index ], _FILE_AND_LINE_);
 	}
 
 	banList.Clear(false, _FILE_AND_LINE_);
@@ -1981,7 +1981,7 @@ void RakPeer::SetLimitIPConnectionFrequency(bool b)
 bool RakPeer::IsBanned( const char *IP )
 {
 	unsigned banListIndex, characterIndex;
-	RakNet::TimeMS time;
+	UncNet::TimeMS time;
 	BanStruct *temp;
 
 	if ( IP == 0 || IP[ 0 ] == 0 || strlen( IP ) > 15 )
@@ -1992,7 +1992,7 @@ bool RakPeer::IsBanned( const char *IP )
 	if ( banList.Size() == 0 )
 		return false; // Skip the mutex if possible
 
-	time = RakNet::GetTimeMS();
+	time = UncNet::GetTimeMS();
 
 	banListMutex.Lock();
 
@@ -2005,7 +2005,7 @@ bool RakPeer::IsBanned( const char *IP )
 			banList[ banListIndex ] = banList[ banList.Size() - 1 ];
 			banList.RemoveAtIndex( banList.Size() - 1 );
 			rakFree_Ex(temp->IP, _FILE_AND_LINE_ );
-			RakNet::OP_DELETE(temp, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(temp, _FILE_AND_LINE_);
 		}
 		else
 		{
@@ -2079,7 +2079,7 @@ void RakPeer::Ping( const SystemAddress target )
 // Description:
 // Send a ping to the specified unconnected system.
 // The remote system, if it is Initialized, will respond with ID_UNCONNECTED_PONG.
-// The final ping time will be encoded in the following sizeof(RakNet::TimeMS) bytes.  (Default is 4 bytes - See __GET_TIME_64BIT in RakNetTypes.h
+// The final ping time will be encoded in the following sizeof(UncNet::TimeMS) bytes.  (Default is 4 bytes - See __GET_TIME_64BIT in UncNetTypes.h
 //
 // Parameters:
 // host: Either a dotted IP address or a domain name.  Can be 255.255.255.255 for LAN broadcast.
@@ -2098,20 +2098,20 @@ bool RakPeer::Ping( const char* host, unsigned short remotePort, bool onlyReplyO
 //	if ( IsActive() == false )
 //		return;
 
-	RakNet::BitStream bitStream( sizeof(unsigned char) + sizeof(RakNet::Time) );
+	UncNet::BitStream bitStream( sizeof(unsigned char) + sizeof(UncNet::Time) );
 	if ( onlyReplyOnAcceptingConnections )
 		bitStream.Write((MessageID)ID_UNCONNECTED_PING_OPEN_CONNECTIONS);
 	else
 		bitStream.Write((MessageID)ID_UNCONNECTED_PING);
 
-	bitStream.Write(RakNet::GetTime());
+	bitStream.Write(UncNet::GetTime());
 
 	bitStream.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
 
 	bitStream.Write(GetMyGUID());
 
 	// No timestamp for 255.255.255.255
-	unsigned int realIndex = GetRakNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
+	unsigned int realIndex = GetUncNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
 	/*
 
 	SystemAddress systemAddress;
@@ -2182,7 +2182,7 @@ int RakPeer::GetLastPing( const AddressOrGUID systemIdentifier ) const
 	if ( remoteSystem == 0 )
 		return -1;
 
-//	return (int)(remoteSystem->reliabilityLayer.GetAckPing()/(RakNet::TimeUS)1000);
+//	return (int)(remoteSystem->reliabilityLayer.GetAckPing()/(UncNet::TimeUS)1000);
 
 	if ( remoteSystem->pingAndClockDifferentialWriteIndex == 0 )
 		return remoteSystem->pingAndClockDifferential[ PING_TIMES_ARRAY_SIZE - 1 ].pingTime;
@@ -2225,7 +2225,7 @@ void RakPeer::SetOccasionalPing( bool doPing )
 /// Subtract the time from a time returned by the remote system to get that time relative to your own system
 /// Returns 0 if the system is unknown
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RakNet::Time RakPeer::GetClockDifferential( const AddressOrGUID systemIdentifier )
+UncNet::Time RakPeer::GetClockDifferential( const AddressOrGUID systemIdentifier )
 {
 	RemoteSystemStruct *remoteSystem = GetRemoteSystem(systemIdentifier, false, false);
 	if (remoteSystem == 0)
@@ -2235,10 +2235,10 @@ RakNet::Time RakPeer::GetClockDifferential( const AddressOrGUID systemIdentifier
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-RakNet::Time RakPeer::GetClockDifferentialInt(RemoteSystemStruct *remoteSystem) const
+UncNet::Time RakPeer::GetClockDifferentialInt(RemoteSystemStruct *remoteSystem) const
 {
 	int counter, lowestPingSoFar;
-	RakNet::Time clockDifferential;
+	UncNet::Time clockDifferential;
 
 	lowestPingSoFar = 65535;
 
@@ -2375,14 +2375,14 @@ SystemAddress RakPeer::GetExternalID( const SystemAddress target ) const
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-const RakNetGUID RakPeer::GetMyGUID(void) const
+const UncNetGUID RakPeer::GetMyGUID(void) const
 {
 	return myGuid;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 SystemAddress RakPeer::GetMyBoundAddress(const int socketIndex)
 {
-	DataStructures::List<RakNetSocket2* > sockets;
+	DataStructures::List<UncNetSocket2* > sockets;
 	GetSockets( sockets );
 	if (sockets.Size()>0)
 		return sockets[socketIndex]->GetBoundAddress();
@@ -2391,7 +2391,7 @@ SystemAddress RakPeer::GetMyBoundAddress(const int socketIndex)
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-const RakNetGUID& RakPeer::GetGuidFromSystemAddress( const SystemAddress input ) const
+const UncNetGUID& RakPeer::GetGuidFromSystemAddress( const SystemAddress input ) const
 {
 	if (input==UNASSIGNED_SYSTEM_ADDRESS)
 		return myGuid;
@@ -2411,14 +2411,14 @@ const RakNetGUID& RakPeer::GetGuidFromSystemAddress( const SystemAddress input )
 		}
 	}
 
-	return UNASSIGNED_RAKNET_GUID;
+	return UNASSIGNED_UNCNET_GUID;
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-unsigned int RakPeer::GetSystemIndexFromGuid( const RakNetGUID input ) const
+unsigned int RakPeer::GetSystemIndexFromGuid( const UncNetGUID input ) const
 {
-	if (input==UNASSIGNED_RAKNET_GUID)
+	if (input==UNASSIGNED_UNCNET_GUID)
 		return (unsigned int) -1;
 
 	if (input==myGuid)
@@ -2444,9 +2444,9 @@ unsigned int RakPeer::GetSystemIndexFromGuid( const RakNetGUID input ) const
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-SystemAddress RakPeer::GetSystemAddressFromGuid( const RakNetGUID input ) const
+SystemAddress RakPeer::GetSystemAddressFromGuid( const UncNetGUID input ) const
 {
-	if (input==UNASSIGNED_RAKNET_GUID)
+	if (input==UNASSIGNED_UNCNET_GUID)
 		return UNASSIGNED_SYSTEM_ADDRESS;
 
 	if (input==myGuid)
@@ -2521,7 +2521,7 @@ bool RakPeer::GetClientPublicKeyFromSystemAddress( const SystemAddress input, ch
 // Set the time, in MS, to use before considering ourselves disconnected after not being able to deliver a reliable packet
 // \param[in] time Time, in MS
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::SetTimeoutTime( RakNet::TimeMS timeMS, const SystemAddress target )
+void RakPeer::SetTimeoutTime( UncNet::TimeMS timeMS, const SystemAddress target )
 {
 	if (target==UNASSIGNED_SYSTEM_ADDRESS)
 	{
@@ -2548,7 +2548,7 @@ void RakPeer::SetTimeoutTime( RakNet::TimeMS timeMS, const SystemAddress target 
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-RakNet::TimeMS RakPeer::GetTimeoutTime( const SystemAddress target )
+UncNet::TimeMS RakPeer::GetTimeoutTime( const SystemAddress target )
 {
 	if (target==UNASSIGNED_SYSTEM_ADDRESS)
 	{
@@ -2682,7 +2682,7 @@ void RakPeer::AllowConnectionResponseIPMigration( bool allow )
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, const char *data, int dataLength, unsigned connectionSocketIndex )
 {
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	bs.Write((MessageID)ID_ADVERTISE_SYSTEM);
 	bs.WriteAlignedBytes((const unsigned char*) data,dataLength);
 	return SendOutOfBand(host, remotePort, (const char*) bs.GetData(), bs.GetNumberOfBytesUsed(), connectionSocketIndex );
@@ -2716,7 +2716,7 @@ int RakPeer::GetSplitMessageProgressInterval(void) const
 // Set to 0 or less to never timeout.  Defaults to 0.
 // timeoutMS How many ms to wait before simply not sending an unreliable message.
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::SetUnreliableTimeout(RakNet::TimeMS timeoutMS)
+void RakPeer::SetUnreliableTimeout(UncNet::TimeMS timeoutMS)
 {
 	unreliableTimeout=timeoutMS;
 	for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
@@ -2734,7 +2734,7 @@ void RakPeer::SendTTL( const char* host, unsigned short remotePort, int ttl, uns
 	char fakeData[2];
 	fakeData[0]=0;
 	fakeData[1]=1;
-	unsigned int realIndex = GetRakNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
+	unsigned int realIndex = GetUncNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
 	if (socketList[realIndex]->IsBerkleySocket())
 	{
 		RNS2_SendParameters bsp;
@@ -2843,14 +2843,14 @@ void RakPeer::PushBackPacket( Packet *packet, bool pushAtHead)
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::ChangeSystemAddress(RakNetGUID guid, const SystemAddress &systemAddress)
+void RakPeer::ChangeSystemAddress(UncNetGUID guid, const SystemAddress &systemAddress)
 {
 	BufferedCommandStruct *bcs;
 
 	bcs=bufferedCommands.Allocate( _FILE_AND_LINE_ );
 	bcs->data = 0;
 	bcs->systemIdentifier.systemAddress=systemAddress;
-	bcs->systemIdentifier.rakNetGuid=guid;
+	bcs->systemIdentifier.uncNetGuid=guid;
 	bcs->command=BufferedCommandStruct::BCS_CHANGE_SYSTEM_ADDRESS;
 	bufferedCommands.Push(bcs);
 }
@@ -2860,7 +2860,7 @@ Packet* RakPeer::AllocatePacket(unsigned dataSize)
 	return AllocPacket(dataSize, _FILE_AND_LINE_);
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RakNetSocket2* RakPeer::GetSocket( const SystemAddress target )
+UncNetSocket2* RakPeer::GetSocket( const SystemAddress target )
 {
 	// Send a query to the thread to get the socket, and return when we got it
 	BufferedCommandStruct *bcs;
@@ -2872,9 +2872,9 @@ RakNetSocket2* RakPeer::GetSocket( const SystemAddress target )
 
 	// Block up to one second to get the socket, although it should actually take virtually no time
 	SocketQueryOutput *sqo;
-	RakNet::TimeMS stopWaiting = RakNet::GetTimeMS()+1000;
-	DataStructures::List<RakNetSocket2* > output;
-	while (RakNet::GetTimeMS() < stopWaiting)
+	UncNet::TimeMS stopWaiting = UncNet::GetTimeMS()+1000;
+	DataStructures::List<UncNetSocket2* > output;
+	while (UncNet::GetTimeMS() < stopWaiting)
 	{
 		if (isMainLoopThreadActive==false)
 			return 0;
@@ -2895,7 +2895,7 @@ RakNetSocket2* RakPeer::GetSocket( const SystemAddress target )
 	return 0;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::GetSockets( DataStructures::List<RakNetSocket2* > &sockets )
+void RakPeer::GetSockets( DataStructures::List<UncNetSocket2* > &sockets )
 {
 	sockets.Clear(false, _FILE_AND_LINE_);
 
@@ -2910,7 +2910,7 @@ void RakPeer::GetSockets( DataStructures::List<RakNetSocket2* > &sockets )
 
 	// Block up to one second to get the socket, although it should actually take virtually no time
 	SocketQueryOutput *sqo;
-//	RakNetSocket2* output;
+//	UncNetSocket2* output;
 	while (1)
 	{
 		if (isMainLoopThreadActive==false)
@@ -2929,7 +2929,7 @@ void RakPeer::GetSockets( DataStructures::List<RakNetSocket2* > &sockets )
 	}
 	return;
 }
-void RakPeer::ReleaseSockets( DataStructures::List<RakNetSocket2* > &sockets )
+void RakPeer::ReleaseSockets( DataStructures::List<UncNetSocket2* > &sockets )
 {
 	sockets.Clear(false,_FILE_AND_LINE_);
 }
@@ -2976,7 +2976,7 @@ bool RakPeer::IsNetworkSimulatorActive( void )
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::WriteOutOfBandHeader(RakNet::BitStream *bitStream)
+void RakPeer::WriteOutOfBandHeader(UncNet::BitStream *bitStream)
 {
 	bitStream->Write((MessageID)ID_OUT_OF_BAND_INTERNAL);
  	bitStream->Write(myGuid);
@@ -3006,13 +3006,13 @@ bool RakPeer::SendOutOfBand(const char *host, unsigned short remotePort, const c
 	RakAssert(connectionSocketIndex < socketList.Size());
 
 	// This is a security measure.  Don't send data longer than this value
-	RakAssert(dataLength <= (MAX_OFFLINE_DATA_LENGTH + sizeof(unsigned char)+sizeof(RakNet::Time)+RakNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID)));
+	RakAssert(dataLength <= (MAX_OFFLINE_DATA_LENGTH + sizeof(unsigned char)+sizeof(UncNet::Time)+UncNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID)));
 
 	if (host==0)
 		return false;
 
 	// 34 bytes
-	RakNet::BitStream bitStream;
+	UncNet::BitStream bitStream;
 	WriteOutOfBandHeader(&bitStream);
 
 	if (dataLength>0)
@@ -3020,7 +3020,7 @@ bool RakPeer::SendOutOfBand(const char *host, unsigned short remotePort, const c
 		bitStream.Write(data, dataLength);
 	}
 	
-	unsigned int realIndex = GetRakNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
+	unsigned int realIndex = GetUncNetSocketFromUserConnectionSocketIndex(connectionSocketIndex);
 
 	/*
 	SystemAddress systemAddress;
@@ -3048,10 +3048,10 @@ bool RakPeer::SendOutOfBand(const char *host, unsigned short remotePort, const c
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RakNetStatistics * RakPeer::GetStatistics( const SystemAddress systemAddress, RakNetStatistics *rns )
+UncNetStatistics * RakPeer::GetStatistics( const SystemAddress systemAddress, UncNetStatistics *rns )
 {
-	static RakNetStatistics staticStatistics;
-	RakNetStatistics *systemStats;
+	static UncNetStatistics staticStatistics;
+	UncNetStatistics *systemStats;
 	if (rns==0)
 		systemStats=&staticStatistics;
 	else
@@ -3065,12 +3065,12 @@ RakNetStatistics * RakPeer::GetStatistics( const SystemAddress systemAddress, Ra
 		{
 			if (remoteSystemList[ i ].isActive)
 			{
-				RakNetStatistics rnsTemp;
+				UncNetStatistics rnsTemp;
 				remoteSystemList[ i ].reliabilityLayer.GetStatistics(&rnsTemp);
 
 				if (firstWrite==false)
 				{
-					memcpy(systemStats, &rnsTemp, sizeof(RakNetStatistics));
+					memcpy(systemStats, &rnsTemp, sizeof(UncNetStatistics));
 					firstWrite=true;
 				}
 				else
@@ -3093,7 +3093,7 @@ RakNetStatistics * RakPeer::GetStatistics( const SystemAddress systemAddress, Ra
 	return 0;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::GetStatisticsList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<RakNetGUID> &guids, DataStructures::List<RakNetStatistics> &statistics)
+void RakPeer::GetStatisticsList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<UncNetGUID> &guids, DataStructures::List<UncNetStatistics> &statistics)
 {
 	addresses.Clear(false, _FILE_AND_LINE_);
 	guids.Clear(false, _FILE_AND_LINE_);
@@ -3110,14 +3110,14 @@ void RakPeer::GetStatisticsList(DataStructures::List<SystemAddress> &addresses, 
 		{
 			addresses.Push((activeSystemList[i])->systemAddress, _FILE_AND_LINE_ );
 			guids.Push((activeSystemList[i])->guid, _FILE_AND_LINE_ );
-			RakNetStatistics rns;
+			UncNetStatistics rns;
 			(activeSystemList[i])->reliabilityLayer.GetStatistics(&rns);
 			statistics.Push(rns, _FILE_AND_LINE_);
 		}
 	}
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-bool RakPeer::GetStatistics( const unsigned int index, RakNetStatistics *rns )
+bool RakPeer::GetStatistics( const unsigned int index, UncNetStatistics *rns )
 {
 	if (index < maximumNumberOfPeers && remoteSystemList[ index ].isActive)
 	{
@@ -3166,11 +3166,11 @@ int RakPeer::GetIndexFromSystemAddress( const SystemAddress systemAddress, bool 
 	return -1;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-int RakPeer::GetIndexFromGuid( const RakNetGUID guid )
+int RakPeer::GetIndexFromGuid( const UncNetGUID guid )
 {
 	unsigned i;
 
-	if ( guid == UNASSIGNED_RAKNET_GUID )
+	if ( guid == UNASSIGNED_UNCNET_GUID )
 		return -1;
 
 	if (guid.systemIndex!=(SystemIndex)-1 && guid.systemIndex < maximumNumberOfPeers && remoteSystemList[guid.systemIndex].guid==guid && remoteSystemList[ guid.systemIndex ].isActive)
@@ -3207,7 +3207,7 @@ bool RakPeer::GenerateConnectionRequestChallenge(RequestedConnectionStruct *rcs,
 
 	case PKM_ACCEPT_ANY_PUBLIC_KEY:
 		CAT_OBJCLR(rcs->remote_public_key);
-		rcs->client_handshake = RakNet::OP_NEW<cat::ClientEasyHandshake>(_FILE_AND_LINE_);
+		rcs->client_handshake = UncNet::OP_NEW<cat::ClientEasyHandshake>(_FILE_AND_LINE_);
 
 		rcs->publicKeyMode = PKM_ACCEPT_ANY_PUBLIC_KEY;
 		break;
@@ -3219,7 +3219,7 @@ bool RakPeer::GenerateConnectionRequestChallenge(RequestedConnectionStruct *rcs,
 			return false;
 		}
 
-		rcs->client_handshake = RakNet::OP_NEW<cat::ClientEasyHandshake>(_FILE_AND_LINE_);
+		rcs->client_handshake = UncNet::OP_NEW<cat::ClientEasyHandshake>(_FILE_AND_LINE_);
 		memcpy(rcs->remote_public_key, publicKey->remoteServerPublicKey, cat::EasyHandshake::PUBLIC_KEY_BYTES);
 
 		if (!rcs->client_handshake->Initialize(publicKey->remoteServerPublicKey) ||
@@ -3227,7 +3227,7 @@ bool RakPeer::GenerateConnectionRequestChallenge(RequestedConnectionStruct *rcs,
 			!rcs->client_handshake->GenerateChallenge(rcs->handshakeChallenge))
 		{
 			CAT_AUDIT_PRINTF("AUDIT: Failure initializing new client_handshake object with identity for this RequestedConnectionStruct\n");
-			RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+			UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 			rcs->client_handshake=0;
 			return false;
 		}
@@ -3241,14 +3241,14 @@ bool RakPeer::GenerateConnectionRequestChallenge(RequestedConnectionStruct *rcs,
 		if (publicKey->remoteServerPublicKey == 0)
 			return false;
 
-		rcs->client_handshake = RakNet::OP_NEW<cat::ClientEasyHandshake>(_FILE_AND_LINE_);
+		rcs->client_handshake = UncNet::OP_NEW<cat::ClientEasyHandshake>(_FILE_AND_LINE_);
 		memcpy(rcs->remote_public_key, publicKey->remoteServerPublicKey, cat::EasyHandshake::PUBLIC_KEY_BYTES);
 
 		if (!rcs->client_handshake->Initialize(publicKey->remoteServerPublicKey) ||
 			!rcs->client_handshake->GenerateChallenge(rcs->handshakeChallenge))
 		{
 			CAT_AUDIT_PRINTF("AUDIT: Failure initializing new client_handshake object for this RequestedConnectionStruct\n");
-			RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+			UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 			rcs->client_handshake=0;
 			return false;
 		}
@@ -3263,7 +3263,7 @@ bool RakPeer::GenerateConnectionRequestChallenge(RequestedConnectionStruct *rcs,
 }
 #endif
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, RakNet::TimeMS timeoutTime )
+ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, UncNet::TimeMS timeoutTime )
 {
 	RakAssert(passwordDataLength <= 256);
 	RakAssert(remotePort!=0);
@@ -3276,10 +3276,10 @@ ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsign
 		return ALREADY_CONNECTED_TO_ENDPOINT;
 
 	//RequestedConnectionStruct *rcs = (RequestedConnectionStruct *) rakMalloc_Ex(sizeof(RequestedConnectionStruct), _FILE_AND_LINE_);
-	RequestedConnectionStruct *rcs = RakNet::OP_NEW<RequestedConnectionStruct>(_FILE_AND_LINE_);
+	RequestedConnectionStruct *rcs = UncNet::OP_NEW<RequestedConnectionStruct>(_FILE_AND_LINE_);
 
 	rcs->systemAddress=systemAddress;
-	rcs->nextRequestTime=RakNet::GetTimeMS();
+	rcs->nextRequestTime=UncNet::GetTimeMS();
 	rcs->requestsMade=0;
 	rcs->data=0;
 	rcs->socket=0;
@@ -3309,8 +3309,8 @@ ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsign
 		{
 			requestedConnectionQueueMutex.Unlock();
 			// Not necessary
-			//RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
-			RakNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+			//UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+			UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
 			return CONNECTION_ATTEMPT_ALREADY_IN_PROGRESS;
 		}
 	}
@@ -3319,7 +3319,7 @@ ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsign
 
 	return CONNECTION_ATTEMPT_STARTED;
 }
-ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, RakNet::TimeMS timeoutTime, RakNetSocket2* socket )
+ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, UncNet::TimeMS timeoutTime, UncNetSocket2* socket )
 {
 	RakAssert(passwordDataLength <= 256);
 	SystemAddress systemAddress;
@@ -3330,10 +3330,10 @@ ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsign
 		return ALREADY_CONNECTED_TO_ENDPOINT;
 
 	//RequestedConnectionStruct *rcs = (RequestedConnectionStruct *) rakMalloc_Ex(sizeof(RequestedConnectionStruct), _FILE_AND_LINE_);
-	RequestedConnectionStruct *rcs = RakNet::OP_NEW<RequestedConnectionStruct>(_FILE_AND_LINE_);
+	RequestedConnectionStruct *rcs = UncNet::OP_NEW<RequestedConnectionStruct>(_FILE_AND_LINE_);
 
 	rcs->systemAddress=systemAddress;
-	rcs->nextRequestTime=RakNet::GetTimeMS();
+	rcs->nextRequestTime=UncNet::GetTimeMS();
 	rcs->requestsMade=0;
 	rcs->data=0;
 	rcs->socket=0;
@@ -3363,8 +3363,8 @@ ConnectionAttemptResult RakPeer::SendConnectionRequest( const char* host, unsign
 		{
 			requestedConnectionQueueMutex.Unlock();
 			// Not necessary
-			//RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
-			RakNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+			//UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+			UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
 			return CONNECTION_ATTEMPT_ALREADY_IN_PROGRESS;
 		}
 	}
@@ -3380,8 +3380,8 @@ void RakPeer::ValidateRemoteSystemLookup(void) const
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 RakPeer::RemoteSystemStruct *RakPeer::GetRemoteSystem( const AddressOrGUID systemIdentifier, bool calledFromNetworkThread, bool onlyActive ) const
 {
-	if (systemIdentifier.rakNetGuid!=UNASSIGNED_RAKNET_GUID)
-		return GetRemoteSystemFromGUID(systemIdentifier.rakNetGuid, onlyActive);
+	if (systemIdentifier.uncNetGuid!=UNASSIGNED_UNCNET_GUID)
+		return GetRemoteSystemFromGUID(systemIdentifier.uncNetGuid, onlyActive);
 	else
 		return GetRemoteSystemFromSystemAddress(systemIdentifier.systemAddress, calledFromNetworkThread, onlyActive);
 }
@@ -3428,9 +3428,9 @@ RakPeer::RemoteSystemStruct *RakPeer::GetRemoteSystemFromSystemAddress( const Sy
 	return 0;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RakPeer::RemoteSystemStruct *RakPeer::GetRemoteSystemFromGUID( const RakNetGUID guid, bool onlyActive ) const
+RakPeer::RemoteSystemStruct *RakPeer::GetRemoteSystemFromGUID( const UncNetGUID guid, bool onlyActive ) const
 {
-	if (guid==UNASSIGNED_RAKNET_GUID)
+	if (guid==UNASSIGNED_UNCNET_GUID)
 		return 0;
 
 	unsigned i;
@@ -3446,11 +3446,11 @@ RakPeer::RemoteSystemStruct *RakPeer::GetRemoteSystemFromGUID( const RakNetGUID 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteSystem, const SystemAddress &systemAddress, const char *data, int byteSize )
 {
-	RakNet::BitStream bs((unsigned char*) data,byteSize,false);
+	UncNet::BitStream bs((unsigned char*) data,byteSize,false);
 	bs.IgnoreBytes(sizeof(MessageID));
-	RakNetGUID guid;
+	UncNetGUID guid;
 	bs.Read(guid);
-	RakNet::Time incomingTimestamp;
+	UncNet::Time incomingTimestamp;
 	bs.Read(incomingTimestamp);
 	unsigned char doSecurity;
 	bs.Read(doSecurity);
@@ -3489,10 +3489,10 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 				// Validate client identity
 				if (!_server_handshake->VerifyInitiatorIdentity(remoteSystem->answer, ident, remoteSystem->client_public_key))
 				{
-					RakNet::BitStream bitStream;
+					UncNet::BitStream bitStream;
 					bitStream.Write((MessageID)ID_REMOTE_SYSTEM_REQUIRES_PUBLIC_KEY); // Report an error since the client is not providing an identity when it is necessary to connect
 					bitStream.Write((unsigned char)2); // Indicate client identity is invalid
-					SendImmediate((char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), IMMEDIATE_PRIORITY, RELIABLE, 0, systemAddress, false, false, RakNet::GetTimeUS(), 0);
+					SendImmediate((char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), IMMEDIATE_PRIORITY, RELIABLE, 0, systemAddress, false, false, UncNet::GetTimeUS(), 0);
 					remoteSystem->connectMode = RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY;
 					return;
 				}
@@ -3505,10 +3505,10 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 			// If no client key was provided but it is required,
 			if (_require_client_public_key)
 			{
-				RakNet::BitStream bitStream;
+				UncNet::BitStream bitStream;
 				bitStream.Write((MessageID)ID_REMOTE_SYSTEM_REQUIRES_PUBLIC_KEY); // Report an error since the client is not providing an identity when it is necessary to connect
 				bitStream.Write((unsigned char)1); // Indicate client identity is missing
-				SendImmediate((char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), IMMEDIATE_PRIORITY, RELIABLE, 0, systemAddress, false, false, RakNet::GetTimeUS(), 0);
+				SendImmediate((char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), IMMEDIATE_PRIORITY, RELIABLE, 0, systemAddress, false, false, UncNet::GetTimeUS(), 0);
 				remoteSystem->connectMode = RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY;
 				return;
 			}
@@ -3523,10 +3523,10 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 	{
 		CAT_AUDIT_PRINTF("AUDIT: Invalid password\n");
 		// This one we only send once since we don't care if it arrives.
-		RakNet::BitStream bitStream;
+		UncNet::BitStream bitStream;
 		bitStream.Write((MessageID)ID_INVALID_PASSWORD);
 		bitStream.Write(GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
-		SendImmediate((char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), IMMEDIATE_PRIORITY, RELIABLE, 0, systemAddress, false, false, RakNet::GetTimeUS(), 0);
+		SendImmediate((char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), IMMEDIATE_PRIORITY, RELIABLE, 0, systemAddress, false, false, UncNet::GetTimeUS(), 0);
 		remoteSystem->connectMode=RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY;
 		return;
 	}
@@ -3537,9 +3537,9 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 	OnConnectionRequest( remoteSystem, incomingTimestamp );
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, RakNet::Time incomingTimestamp )
+void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, UncNet::Time incomingTimestamp )
 {
-	RakNet::BitStream bitStream;
+	UncNet::BitStream bitStream;
 	bitStream.Write((MessageID)ID_CONNECTION_REQUEST_ACCEPTED);
 	bitStream.Write(remoteSystem->systemAddress);
 	SystemIndex systemIndex = (SystemIndex) GetIndexFromSystemAddress( remoteSystem->systemAddress, true );
@@ -3548,19 +3548,19 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, Ra
 	for (unsigned int i=0; i < MAXIMUM_NUMBER_OF_INTERNAL_IDS; i++)
 		bitStream.Write(ipList[i]);
 	bitStream.Write(incomingTimestamp);
-	bitStream.Write(RakNet::GetTime());
+	bitStream.Write(UncNet::GetTime());
 
-	SendImmediate((char*)bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, RELIABLE_ORDERED, 0, remoteSystem->systemAddress, false, false, RakNet::GetTimeUS(), 0);
+	SendImmediate((char*)bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, RELIABLE_ORDERED, 0, remoteSystem->systemAddress, false, false, UncNet::GetTimeUS(), 0);
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::NotifyAndFlagForShutdown( const SystemAddress systemAddress, bool performImmediate, unsigned char orderingChannel, PacketPriority disconnectionNotificationPriority )
 {
-	RakNet::BitStream temp( sizeof(unsigned char) );
+	UncNet::BitStream temp( sizeof(unsigned char) );
 	temp.Write( (MessageID)ID_DISCONNECTION_NOTIFICATION );
 	if (performImmediate)
 	{
-		SendImmediate((char*)temp.GetData(), temp.GetNumberOfBitsUsed(), disconnectionNotificationPriority, RELIABLE_ORDERED, orderingChannel, systemAddress, false, false, RakNet::GetTimeUS(), 0);
+		SendImmediate((char*)temp.GetData(), temp.GetNumberOfBitsUsed(), disconnectionNotificationPriority, RELIABLE_ORDERED, orderingChannel, systemAddress, false, false, UncNet::GetTimeUS(), 0);
 		RemoteSystemStruct *rss=GetRemoteSystemFromSystemAddress(systemAddress, true, true);
 		rss->connectMode=RemoteSystemStruct::DISCONNECT_ASAP;
 	}
@@ -3592,11 +3592,11 @@ unsigned int RakPeer::GetNumberOfRemoteInitiatedConnections( void ) const
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( const SystemAddress systemAddress, RemoteSystemStruct::ConnectMode connectionMode, RakNetSocket2* incomingRakNetSocket, bool *thisIPConnectedRecently, SystemAddress bindingAddress, int incomingMTU, RakNetGUID guid, bool useSecurity )
+RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( const SystemAddress systemAddress, RemoteSystemStruct::ConnectMode connectionMode, UncNetSocket2* incomingUncNetSocket, bool *thisIPConnectedRecently, SystemAddress bindingAddress, int incomingMTU, UncNetGUID guid, bool useSecurity )
 {
 	RemoteSystemStruct * remoteSystem;
 	unsigned i,j,assignedIndex;
-	RakNet::TimeMS time = RakNet::GetTimeMS();
+	UncNet::TimeMS time = UncNet::GetTimeMS();
 #ifdef _DEBUG
 	RakAssert(systemAddress!=UNASSIGNED_SYSTEM_ADDRESS);
 #endif
@@ -3623,8 +3623,36 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( co
 		}
 	}
 
+	if (connectionMode==RemoteSystemStruct::UNVERIFIED_SENDER)
+	{
+		unsigned int sameIP=0, handshaking=0;
+		for ( i = 0; i < maximumNumberOfPeers; i++ )
+		{
+			if (remoteSystemList[ i ].isActive==false)
+				continue;
+			const SystemAddress &other = remoteSystemList[ i ].systemAddress;
+			bool sameSource = other.EqualsExcludingPort(systemAddress);
+#if UNCNET_SUPPORT_IPV6==1
+			if (other.GetIPVersion()==6 && systemAddress.GetIPVersion()==6)
+				sameSource = memcmp(other.address.addr6.sin6_addr.s6_addr, systemAddress.address.addr6.sin6_addr.s6_addr, 8)==0;
+#endif
+			if (sameSource)
+				sameIP++;
+			if (remoteSystemList[ i ].connectMode==RemoteSystemStruct::UNVERIFIED_SENDER ||
+				remoteSystemList[ i ].connectMode==RemoteSystemStruct::HANDLING_CONNECTION_REQUEST)
+				handshaking++;
+		}
+		if ((admissionMaxPerIP && sameIP >= admissionMaxPerIP) ||
+			(admissionMaxHandshaking && handshaking >= admissionMaxHandshaking))
+		{
+			*thisIPConnectedRecently=true;
+			ValidateRemoteSystemLookup();
+			return 0;
+		}
+	}
+
 	// Don't use a different port than what we received on
-	bindingAddress.CopyPort(incomingRakNetSocket->GetBoundAddress());
+	bindingAddress.CopyPort(incomingUncNetSocket->GetBoundAddress());
 
 	*thisIPConnectedRecently=false;
 	for ( assignedIndex = 0; assignedIndex < maximumNumberOfPeers; assignedIndex++ )
@@ -3647,9 +3675,9 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( co
 			remoteSystem->reliabilityLayer.SetUnreliableTimeout(unreliableTimeout);
 			remoteSystem->reliabilityLayer.SetTimeoutTime(defaultTimeoutTime);
 			AddToActiveSystemList(assignedIndex);
-			if (incomingRakNetSocket->GetBoundAddress()==bindingAddress)
+			if (incomingUncNetSocket->GetBoundAddress()==bindingAddress)
 			{
-				remoteSystem->rakNetSocket=incomingRakNetSocket;
+				remoteSystem->uncNetSocket=incomingUncNetSocket;
 			}
 			else
 			{
@@ -3678,7 +3706,7 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( co
 				if (1 || foundIndex==(unsigned int)-1)
 				{
 					// Must not be an internal LAN address. Just use whatever socket it came in on
-					remoteSystem->rakNetSocket=incomingRakNetSocket;
+					remoteSystem->uncNetSocket=incomingUncNetSocket;
 				}
 				else
 				{
@@ -3690,7 +3718,7 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( co
 						if (socketList[socketListIndex]->GetBoundAddress()==bindingAddress)
 						{
 							// Force binding with existing socket
-							remoteSystem->rakNetSocket=socketList[socketListIndex];
+							remoteSystem->uncNetSocket=socketList[socketListIndex];
 							break;
 						}
 					}
@@ -3701,24 +3729,24 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( co
 						ipList[foundIndex].ToString(false,str);
 
 						// Force binding with new socket
-						RakNetSocket* rns(RakNet::OP_NEW<RakNetSocket>(_FILE_AND_LINE_));
-						if (incomingRakNetSocket->GetRemotePortRakNetWasStartedOn()==0)
-							rns = SocketLayer::CreateBoundSocket( this, bindingAddress.GetPort(), incomingRakNetSocket->GetBlockingSocket(), ipListFoundIndexStr, 0, incomingRakNetSocket->GetExtraSocketOptions(), incomingRakNetSocket->GetSocketFamily(), incomingRakNetSocket->GetChromeInstance() );
+						UncNetSocket* rns(UncNet::OP_NEW<UncNetSocket>(_FILE_AND_LINE_));
+						if (incomingUncNetSocket->GetRemotePortUncNetWasStartedOn()==0)
+							rns = SocketLayer::CreateBoundSocket( this, bindingAddress.GetPort(), incomingUncNetSocket->GetBlockingSocket(), ipListFoundIndexStr, 0, incomingUncNetSocket->GetExtraSocketOptions(), incomingUncNetSocket->GetSocketFamily(), incomingUncNetSocket->GetChromeInstance() );
 						else
-							rns = SocketLayer::CreateBoundSocket_PS3Lobby( bindingAddress.GetPort(), incomingRakNetSocket->GetBlockingSocket(), ipListFoundIndexStr, incomingRakNetSocket->GetSocketFamily() );
+							rns = SocketLayer::CreateBoundSocket_PS3Lobby( bindingAddress.GetPort(), incomingUncNetSocket->GetBlockingSocket(), ipListFoundIndexStr, incomingUncNetSocket->GetSocketFamily() );
 
 
 						if (rns==0)
 						{
 							// Can't bind. Just use whatever socket it came in on
-							remoteSystem->rakNetSocket=incomingRakNetSocket;
+							remoteSystem->uncNetSocket=incomingUncNetSocket;
 						}
 						else
 						{
 							rns->GetBoundAddress()=bindingAddress;
 							rns->SetUserConnectionSocketIndex((unsigned int)-1);
 							socketList.Push(rns, _FILE_AND_LINE_ );
-							remoteSystem->rakNetSocket=rns;
+							remoteSystem->uncNetSocket=rns;
 
 
 #ifdef _WIN32
@@ -3777,8 +3805,8 @@ void RakPeer::ShiftIncomingTimestamp( unsigned char *data, const SystemAddress &
 	RakAssert( data );
 #endif
 
-	RakNet::BitStream timeBS( data, sizeof(RakNet::Time), false);
-	RakNet::Time encodedTimestamp;
+	UncNet::BitStream timeBS( data, sizeof(UncNet::Time), false);
+	UncNet::Time encodedTimestamp;
 	timeBS.Read(encodedTimestamp);
 
 	encodedTimestamp = encodedTimestamp - GetBestClockDifferential( systemAddress );
@@ -3788,7 +3816,7 @@ void RakPeer::ShiftIncomingTimestamp( unsigned char *data, const SystemAddress &
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Thanks to Chris Taylor (cat02e@fsu.edu) for the improved timestamping algorithm
-RakNet::Time RakPeer::GetBestClockDifferential( const SystemAddress systemAddress ) const
+UncNet::Time RakPeer::GetBestClockDifferential( const SystemAddress systemAddress ) const
 {
 	RemoteSystemStruct *remoteSystem = GetRemoteSystemFromSystemAddress( systemAddress, true, true );
 
@@ -3933,7 +3961,7 @@ RakPeer::RemoteSystemStruct* RakPeer::GetRemoteSystem(const SystemAddress &sa) c
 void RakPeer::ClearRemoteSystemLookup(void)
 {
 	remoteSystemIndexPool.Clear(_FILE_AND_LINE_);
-	RakNet::OP_DELETE_ARRAY(remoteSystemLookup,_FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(remoteSystemLookup,_FILE_AND_LINE_);
 	remoteSystemLookup=0;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -4005,8 +4033,8 @@ unsigned int RakPeer::FirstFreeRemoteSystemLookupIndex(const SystemAddress &sa) 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::IsLoopbackAddress(const AddressOrGUID &systemIdentifier, bool matchPort) const
 {
-	if (systemIdentifier.rakNetGuid!=UNASSIGNED_RAKNET_GUID)
-		return systemIdentifier.rakNetGuid==myGuid;
+	if (systemIdentifier.uncNetGuid!=UNASSIGNED_UNCNET_GUID)
+		return systemIdentifier.uncNetGuid==myGuid;
 
 	for (int i=0; i < MAXIMUM_NUMBER_OF_INTERNAL_IDS && ipList[i]!=UNASSIGNED_SYSTEM_ADDRESS; i++)
 	{
@@ -4059,7 +4087,7 @@ RNS2RecvStruct *RakPeer::AllocRNS2RecvStruct(const char *file, unsigned int line
 	else
 	{
 		bufferedPacketsFreePoolMutex.Unlock();
-		return RakNet::OP_NEW<RNS2RecvStruct>(file,line);
+		return UncNet::OP_NEW<RNS2RecvStruct>(file,line);
 	}
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -4067,12 +4095,12 @@ void RakPeer::ClearBufferedPackets(void)
 {
 	bufferedPacketsFreePoolMutex.Lock();
 	while (bufferedPacketsFreePool.Size()>0)
-		RakNet::OP_DELETE(bufferedPacketsFreePool.Pop(), _FILE_AND_LINE_);
+		UncNet::OP_DELETE(bufferedPacketsFreePool.Pop(), _FILE_AND_LINE_);
 	bufferedPacketsFreePoolMutex.Unlock();
 
 	bufferedPacketsQueueMutex.Lock();
 	while (bufferedPacketsQueue.Size()>0)
-		RakNet::OP_DELETE(bufferedPacketsQueue.Pop(), _FILE_AND_LINE_);
+		UncNet::OP_DELETE(bufferedPacketsQueue.Pop(), _FILE_AND_LINE_);
 	bufferedPacketsQueueMutex.Unlock();
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -4105,11 +4133,11 @@ void RakPeer::PingInternal( const SystemAddress target, bool performImmediate, P
 	if ( IsActive() == false )
 		return ;
 
-	RakNet::BitStream bitStream(sizeof(unsigned char)+sizeof(RakNet::Time));
+	UncNet::BitStream bitStream(sizeof(unsigned char)+sizeof(UncNet::Time));
 	bitStream.Write((MessageID)ID_CONNECTED_PING);
-	bitStream.Write(RakNet::GetTime());
+	bitStream.Write(UncNet::GetTime());
 	if (performImmediate)
-		SendImmediate( (char*)bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, reliability, 0, target, false, false, RakNet::GetTimeUS(), 0 );
+		SendImmediate( (char*)bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, reliability, 0, target, false, false, UncNet::GetTimeUS(), 0 );
 	else
 		Send( &bitStream, IMMEDIATE_PRIORITY, reliability, 0, target, false );
 }
@@ -4133,7 +4161,7 @@ void RakPeer::CloseConnectionInternal( const AddressOrGUID& systemIdentifier, bo
 	}
 	else
 	{
-		target=GetSystemAddressFromGuid(systemIdentifier.rakNetGuid);
+		target=GetSystemAddressFromGuid(systemIdentifier.uncNetGuid);
 	}
 
 	if (target!=UNASSIGNED_SYSTEM_ADDRESS && performImmediate)
@@ -4158,7 +4186,7 @@ void RakPeer::CloseConnectionInternal( const AddressOrGUID& systemIdentifier, bo
 					// printf("--- Address %s has become inactive\n", remoteSystemList[index].systemAddress.ToString());
 					remoteSystemList[index].isActive = false;
 
-					remoteSystemList[index].guid=UNASSIGNED_RAKNET_GUID;
+					remoteSystemList[index].guid=UNASSIGNED_UNCNET_GUID;
 
 					// Reserve this reliability layer for ourselves
 					//remoteSystemList[ remoteSystemLookup[index].index ].systemAddress = UNASSIGNED_SYSTEM_ADDRESS;
@@ -4168,7 +4196,7 @@ void RakPeer::CloseConnectionInternal( const AddressOrGUID& systemIdentifier, bo
 					remoteSystemList[index].reliabilityLayer.Reset(false, remoteSystemList[index].MTUSize, false);
 
 					// Not using this socket
-					remoteSystemList[index].rakNetSocket = 0;
+					remoteSystemList[index].uncNetSocket = 0;
 				}
 			}
 		}
@@ -4283,7 +4311,7 @@ void RakPeer::SendBufferedList( const char **data, const int *lengths, const int
 	}
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-bool RakPeer::SendImmediate( char *data, BitSize_t numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, bool useCallerDataAllocation, RakNet::TimeUS currentTime, uint32_t receipt )
+bool RakPeer::SendImmediate( char *data, BitSize_t numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, bool useCallerDataAllocation, UncNet::TimeUS currentTime, uint32_t receipt )
 {
 	unsigned *sendList;
 	unsigned sendListSize;
@@ -4296,8 +4324,8 @@ bool RakPeer::SendImmediate( char *data, BitSize_t numberOfBitsToSend, PacketPri
 
 	if (systemIdentifier.systemAddress!=UNASSIGNED_SYSTEM_ADDRESS)
 		remoteSystemIndex=GetIndexFromSystemAddress( systemIdentifier.systemAddress, true );
-	else if (systemIdentifier.rakNetGuid!=UNASSIGNED_RAKNET_GUID)
-		remoteSystemIndex=GetSystemIndexFromGuid(systemIdentifier.rakNetGuid);
+	else if (systemIdentifier.uncNetGuid!=UNASSIGNED_UNCNET_GUID)
+		remoteSystemIndex=GetSystemIndexFromGuid(systemIdentifier.uncNetGuid);
 	else
 		remoteSystemIndex=(unsigned int) -1;
 
@@ -4372,7 +4400,7 @@ bool RakPeer::SendImmediate( char *data, BitSize_t numberOfBitsToSend, PacketPri
 //			||
 //			reliability==RELIABLE_SEQUENCED_WITH_ACK_RECEIPT
 			)
-			remoteSystemList[sendList[sendListIndex]].lastReliableSend=(RakNet::TimeMS)(currentTime/(RakNet::TimeUS)1000);
+			remoteSystemList[sendList[sendListIndex]].lastReliableSend=(UncNet::TimeMS)(currentTime/(UncNet::TimeUS)1000);
 	}
 
 #if !defined(USE_ALLOCA)
@@ -4390,11 +4418,11 @@ void RakPeer::ResetSendReceipt(void)
 	sendReceiptSerialMutex.Unlock();
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::OnConnectedPong(RakNet::Time sendPingTime, RakNet::Time sendPongTime, RemoteSystemStruct *remoteSystem)
+void RakPeer::OnConnectedPong(UncNet::Time sendPingTime, UncNet::Time sendPongTime, RemoteSystemStruct *remoteSystem)
 {
-	RakNet::Time ping;
-//	RakNet::TimeMS lastPing;
-	RakNet::Time time = RakNet::GetTime(); // Update the time value to be accurate
+	UncNet::Time ping;
+//	UncNet::TimeMS lastPing;
+	UncNet::Time time = UncNet::GetTime(); // Update the time value to be accurate
 	if (time > sendPingTime)
 		ping = time - sendPingTime;
 	else
@@ -4410,7 +4438,7 @@ void RakPeer::OnConnectedPong(RakNet::Time sendPingTime, RakNet::Time sendPongTi
 	if ( remoteSystem->lowestPing == (unsigned short)-1 || remoteSystem->lowestPing > (int) ping )
 		remoteSystem->lowestPing = (unsigned short) ping;
 
-	if ( ++( remoteSystem->pingAndClockDifferentialWriteIndex ) == (RakNet::Time) PING_TIMES_ARRAY_SIZE )
+	if ( ++( remoteSystem->pingAndClockDifferentialWriteIndex ) == (UncNet::Time) PING_TIMES_ARRAY_SIZE )
 		remoteSystem->pingAndClockDifferentialWriteIndex = 0;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -4445,16 +4473,17 @@ void RakPeer::ClearRequestedConnectionList(void)
 	{
 #if LIBCAT_SECURITY==1
 		CAT_AUDIT_PRINTF("AUDIT: In ClearRequestedConnectionList(), Deleting freeQueue index %i client_handshake %x\n", i, freeQueue[i]->client_handshake);
-		RakNet::OP_DELETE(freeQueue[i]->client_handshake,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(freeQueue[i]->client_handshake,_FILE_AND_LINE_);
 #endif
-		RakNet::OP_DELETE(freeQueue[i], _FILE_AND_LINE_ );
+		UncNet::OP_DELETE(freeQueue[i], _FILE_AND_LINE_ );
 	}
 }
-inline void RakPeer::AddPacketToProducer(RakNet::Packet *p)
+inline void RakPeer::AddPacketToProducer(UncNet::Packet *p)
 {
 	packetReturnMutex.Lock();
 	packetReturnQueue.Push(p,_FILE_AND_LINE_);
 	packetReturnMutex.Unlock();
+	if (packetReadyCallback) packetReadyCallback(packetReadyData);
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 union Buff6AndBuff8
@@ -4496,18 +4525,18 @@ uint64_t RakPeerInterface::Get64BitUniqueRandomNumber(void)
 
 
 #if   defined(_WIN32)
-	uint64_t g=RakNet::GetTimeUS();
+	uint64_t g=UncNet::GetTimeUS();
 
-	RakNet::TimeUS lastTime, thisTime;
+	UncNet::TimeUS lastTime, thisTime;
 	int j;
 	// Sleep a small random time, then use the last 4 bits as a source of randomness
 	for (j=0; j < 8; j++)
 	{
-		lastTime = RakNet::GetTimeUS();
+		lastTime = UncNet::GetTimeUS();
 		RakSleep(1);
 		RakSleep(0);
-		thisTime = RakNet::GetTimeUS();
-		RakNet::TimeUS diff = thisTime-lastTime;
+		thisTime = UncNet::GetTimeUS();
+		UncNet::TimeUS diff = thisTime-lastTime;
 		unsigned int diff4Bits = (unsigned int) (diff & 15);
 		diff4Bits <<= 32-4;
 		diff4Bits >>= j*4;
@@ -4528,7 +4557,7 @@ void RakPeer::GenerateGUID(void)
 
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// void RakNet::ProcessPortUnreachable( SystemAddress systemAddress, RakPeer *rakPeer )
+// void UncNet::ProcessPortUnreachable( SystemAddress systemAddress, RakPeer *rakPeer )
 // {
 // 	(void) binaryAddress;
 // 	(void) port;
@@ -4536,12 +4565,12 @@ void RakPeer::GenerateGUID(void)
 //
 // }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-namespace RakNet {
-bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNetSocket2* rakNetSocket, bool *isOfflineMessage, RakNet::TimeUS timeRead )
+namespace UncNet {
+bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNetSocket2* uncNetSocket, bool *isOfflineMessage, UncNet::TimeUS timeRead )
 {
 	(void) timeRead;
 	RakPeer::RemoteSystemStruct *remoteSystem;
-	RakNet::Packet *packet;
+	UncNet::Packet *packet;
 	unsigned i;
 
 
@@ -4552,7 +4581,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 		for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 			rakPeer->pluginListNTS[i]->OnDirectSocketReceive(data, length*8, systemAddress);
 
-		RakNet::BitStream bs;
+		UncNet::BitStream bs;
 		bs.Write((MessageID)ID_CONNECTION_BANNED);
 		bs.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
 		bs.Write(rakPeer->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
@@ -4564,13 +4593,13 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 		bsp.systemAddress = systemAddress;
 		for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 			rakPeer->pluginListNTS[i]->OnDirectSocketSend((char*) bs.GetData(), bs.GetNumberOfBitsUsed(), systemAddress);
-		rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+		uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
 /*
 		unsigned i;
 		for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 			rakPeer->pluginListNTS[i]->OnDirectSocketSend((char*) bs.GetData(), bs.GetNumberOfBitsUsed(), systemAddress);
-		SocketLayer::SendTo( rakNetSocket, (char*) bs.GetData(), bs.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+		SocketLayer::SendTo( uncNetSocket, (char*) bs.GetData(), bs.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 		*/
 
 		return true;
@@ -4587,19 +4616,19 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 	else if (
 		((unsigned char)data[0] == ID_UNCONNECTED_PING ||
 		(unsigned char)data[0] == ID_UNCONNECTED_PING_OPEN_CONNECTIONS) &&
-		length >= sizeof(unsigned char) + sizeof(RakNet::Time) + sizeof(OFFLINE_MESSAGE_DATA_ID))
+		length >= sizeof(unsigned char) + sizeof(UncNet::Time) + sizeof(OFFLINE_MESSAGE_DATA_ID))
 	{
-		*isOfflineMessage=memcmp(data+sizeof(unsigned char) + sizeof(RakNet::Time), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
+		*isOfflineMessage=memcmp(data+sizeof(unsigned char) + sizeof(UncNet::Time), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
 	}
-	else if ((unsigned char)data[0] == ID_UNCONNECTED_PONG && (size_t) length >= sizeof(unsigned char) + sizeof(RakNet::TimeMS) + RakNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID))
+	else if ((unsigned char)data[0] == ID_UNCONNECTED_PONG && (size_t) length >= sizeof(unsigned char) + sizeof(UncNet::TimeMS) + UncNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID))
 	{
-		*isOfflineMessage=memcmp(data+sizeof(unsigned char) + sizeof(RakNet::Time) + RakNetGUID::size(), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
+		*isOfflineMessage=memcmp(data+sizeof(unsigned char) + sizeof(UncNet::Time) + UncNetGUID::size(), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
 	}
 	else if (
 		(unsigned char)data[0] == ID_OUT_OF_BAND_INTERNAL	&&
-		(size_t) length >= sizeof(MessageID) + RakNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID))
+		(size_t) length >= sizeof(MessageID) + UncNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID))
 	{
-		*isOfflineMessage=memcmp(data+sizeof(MessageID) + RakNetGUID::size(), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
+		*isOfflineMessage=memcmp(data+sizeof(MessageID) + UncNetGUID::size(), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
 	}
 	else if (
 		(
@@ -4612,12 +4641,12 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 		(unsigned char)data[0] == ID_CONNECTION_BANNED ||
 		(unsigned char)data[0] == ID_ALREADY_CONNECTED ||
 		(unsigned char)data[0] == ID_IP_RECENTLY_CONNECTED) &&
-		(size_t) length >= sizeof(MessageID) + RakNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID))
+		(size_t) length >= sizeof(MessageID) + UncNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID))
 	{
 		*isOfflineMessage=memcmp(data+sizeof(MessageID), OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
 	}
 	else if (((unsigned char)data[0] == ID_INCOMPATIBLE_PROTOCOL_VERSION&&
-		(size_t) length == sizeof(MessageID)*2 + RakNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID)))
+		(size_t) length == sizeof(MessageID)*2 + UncNetGUID::size() + sizeof(OFFLINE_MESSAGE_DATA_ID)))
 	{
 		*isOfflineMessage=memcmp(data+sizeof(MessageID)*2, OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID))==0;
 	}
@@ -4633,20 +4662,25 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 
 		// These are all messages from unconnected systems.  Messages here can be any size, but are never processed from connected systems.
 		if ( ( (unsigned char) data[ 0 ] == ID_UNCONNECTED_PING_OPEN_CONNECTIONS
-			|| (unsigned char)(data)[0] == ID_UNCONNECTED_PING)	&& length >= sizeof(unsigned char)+sizeof(RakNet::Time)+sizeof(OFFLINE_MESSAGE_DATA_ID) )
+			|| (unsigned char)(data)[0] == ID_UNCONNECTED_PING)	&& length >= sizeof(unsigned char)+sizeof(UncNet::Time)+sizeof(OFFLINE_MESSAGE_DATA_ID) )
 		{
-			if ( (unsigned char)(data)[0] == ID_UNCONNECTED_PING ||
-				rakPeer->AllowIncomingConnections() ) // Open connections with players
+			// Chicago: a pong is larger than its ping and goes wherever the ping
+			// claims to come from, so only so many are sent each second.
+			static UncNet::TimeMS pongSecond=0;
+			static unsigned int pongs=0;
+			if (UncNet::GetTimeMS()-pongSecond >= 1000) pongSecond=UncNet::GetTimeMS(), pongs=0;
+			if ( ++pongs <= 40 && ( (unsigned char)(data)[0] == ID_UNCONNECTED_PING ||
+				rakPeer->AllowIncomingConnections() ) ) // Open connections with players
 			{
-				RakNet::BitStream inBitStream( (unsigned char *) data, length, false );
+				UncNet::BitStream inBitStream( (unsigned char *) data, length, false );
 				inBitStream.IgnoreBits(8);
-				RakNet::Time sendPingTime;
+				UncNet::Time sendPingTime;
 				inBitStream.Read(sendPingTime);
 				inBitStream.IgnoreBytes(sizeof(OFFLINE_MESSAGE_DATA_ID));
-				RakNetGUID remoteGuid=UNASSIGNED_RAKNET_GUID;
+				UncNetGUID remoteGuid=UNASSIGNED_UNCNET_GUID;
 				inBitStream.Read(remoteGuid);
 
-				RakNet::BitStream outBitStream;
+				UncNet::BitStream outBitStream;
 				outBitStream.Write((MessageID)ID_UNCONNECTED_PONG); // Should be named ID_UNCONNECTED_PONG eventually
 				outBitStream.Write(sendPingTime);
 				outBitStream.Write(rakPeer->myGuid);
@@ -4665,9 +4699,9 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				bsp.data = (char*) outBitStream.GetData();
 				bsp.length = outBitStream.GetNumberOfBytesUsed();
 				bsp.systemAddress = systemAddress;
-				rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+				uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
-				// SocketLayer::SendTo( rakNetSocket, (const char*)outBitStream.GetData(), (unsigned int) outBitStream.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+				// SocketLayer::SendTo( uncNetSocket, (const char*)outBitStream.GetData(), (unsigned int) outBitStream.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 
 				packet=rakPeer->AllocPacket(sizeof(MessageID), _FILE_AND_LINE_);
 				packet->data[0]=data[0];
@@ -4679,23 +4713,23 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			}
 		}
 		// UNCONNECTED MESSAGE Pong with no data.
-		else if ((unsigned char) data[ 0 ] == ID_UNCONNECTED_PONG && (size_t) length >= sizeof(unsigned char)+sizeof(RakNet::Time)+RakNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID) && (size_t) length < sizeof(unsigned char)+sizeof(RakNet::Time)+RakNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID)+MAX_OFFLINE_DATA_LENGTH)
+		else if ((unsigned char) data[ 0 ] == ID_UNCONNECTED_PONG && (size_t) length >= sizeof(unsigned char)+sizeof(UncNet::Time)+UncNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID) && (size_t) length < sizeof(unsigned char)+sizeof(UncNet::Time)+UncNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID)+MAX_OFFLINE_DATA_LENGTH)
 		{
-			packet=rakPeer->AllocPacket((unsigned int) (length-sizeof(OFFLINE_MESSAGE_DATA_ID)-RakNetGUID::size()-sizeof(RakNet::Time)+sizeof(RakNet::TimeMS)), _FILE_AND_LINE_);
-			RakNet::BitStream bsIn((unsigned char*) data, length, false);
+			packet=rakPeer->AllocPacket((unsigned int) (length-sizeof(OFFLINE_MESSAGE_DATA_ID)-UncNetGUID::size()-sizeof(UncNet::Time)+sizeof(UncNet::TimeMS)), _FILE_AND_LINE_);
+			UncNet::BitStream bsIn((unsigned char*) data, length, false);
 			bsIn.IgnoreBytes(sizeof(unsigned char));
-			RakNet::Time ping;
+			UncNet::Time ping;
 			bsIn.Read(ping);
 			bsIn.Read(packet->guid);
 			
-			RakNet::BitStream bsOut((unsigned char*) packet->data, packet->length, false);
+			UncNet::BitStream bsOut((unsigned char*) packet->data, packet->length, false);
 			bsOut.ResetWritePointer();
 			bsOut.Write((unsigned char)ID_UNCONNECTED_PONG);
-			RakNet::TimeMS pingMS=(RakNet::TimeMS)ping;
+			UncNet::TimeMS pingMS=(UncNet::TimeMS)ping;
 			bsOut.Write(pingMS);
 			bsOut.WriteAlignedBytes(
-				(const unsigned char*)data+sizeof(unsigned char)+sizeof(RakNet::Time)+RakNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID),
-				length-sizeof(unsigned char)-sizeof(RakNet::Time)-RakNetGUID::size()-sizeof(OFFLINE_MESSAGE_DATA_ID)
+				(const unsigned char*)data+sizeof(unsigned char)+sizeof(UncNet::Time)+UncNetGUID::size()+sizeof(OFFLINE_MESSAGE_DATA_ID),
+				length-sizeof(unsigned char)-sizeof(UncNet::Time)-UncNetGUID::size()-sizeof(OFFLINE_MESSAGE_DATA_ID)
 				);
 
 			packet->systemAddress = systemAddress;
@@ -4704,29 +4738,29 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			rakPeer->AddPacketToProducer(packet);
 		}
 		else if ((unsigned char) data[ 0 ] == ID_OUT_OF_BAND_INTERNAL &&
-			(size_t) length > sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID)+RakNetGUID::size() &&
-			(size_t) length < MAX_OFFLINE_DATA_LENGTH+sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID)+RakNetGUID::size())
+			(size_t) length > sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID)+UncNetGUID::size() &&
+			(size_t) length < MAX_OFFLINE_DATA_LENGTH+sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID)+UncNetGUID::size())
 		{
-			unsigned int dataLength = (unsigned int) (length-sizeof(OFFLINE_MESSAGE_DATA_ID)-RakNetGUID::size()-sizeof(MessageID));
+			unsigned int dataLength = (unsigned int) (length-sizeof(OFFLINE_MESSAGE_DATA_ID)-UncNetGUID::size()-sizeof(MessageID));
 			RakAssert(dataLength<1024);
 			packet=rakPeer->AllocPacket(dataLength+1, _FILE_AND_LINE_);
 			RakAssert(packet->length<1024);
 
-			RakNet::BitStream bs2((unsigned char*) data, length, false);
+			UncNet::BitStream bs2((unsigned char*) data, length, false);
 			bs2.IgnoreBytes(sizeof(MessageID));
 			bs2.Read(packet->guid);
 
-			if (data[sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID) + RakNetGUID::size()]==ID_ADVERTISE_SYSTEM)
+			if (data[sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID) + UncNetGUID::size()]==ID_ADVERTISE_SYSTEM)
 			{
 				packet->length--;
 				packet->bitSize=BYTES_TO_BITS(packet->length);
 				packet->data[0]=ID_ADVERTISE_SYSTEM;
-				memcpy(packet->data+1, data+sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID)*2 + RakNetGUID::size(), dataLength-1);
+				memcpy(packet->data+1, data+sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID)*2 + UncNetGUID::size(), dataLength-1);
 			}
 			else
 			{
 				packet->data[0]=ID_OUT_OF_BAND_INTERNAL;
-				memcpy(packet->data+1, data+sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID) + RakNetGUID::size(), dataLength);
+				memcpy(packet->data+1, data+sizeof(OFFLINE_MESSAGE_DATA_ID)+sizeof(MessageID) + UncNetGUID::size(), dataLength);
 			}
 
 			packet->systemAddress = systemAddress;
@@ -4739,10 +4773,10 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 				rakPeer->pluginListNTS[i]->OnDirectSocketReceive(data, length*8, systemAddress);
 
-			RakNet::BitStream bsIn((unsigned char*) data,length,false);
+			UncNet::BitStream bsIn((unsigned char*) data,length,false);
 			bsIn.IgnoreBytes(sizeof(MessageID));
 			bsIn.IgnoreBytes(sizeof(OFFLINE_MESSAGE_DATA_ID));
-			RakNetGUID serverGuid;
+			UncNetGUID serverGuid;
 			bsIn.Read(serverGuid);
 			unsigned char serverHasSecurity;
 			uint32_t cookie;
@@ -4754,7 +4788,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				bsIn.Read(cookie);
 			}
 
-			RakNet::BitStream bsOut;
+			UncNet::BitStream bsOut;
 			bsOut.Write((MessageID)ID_OPEN_CONNECTION_REQUEST_2);
 			bsOut.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
 			if (serverHasSecurity)
@@ -4861,7 +4895,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 					bsp.data = (char*) bsOut.GetData();
 					bsp.length = bsOut.GetNumberOfBytesUsed();
 					bsp.systemAddress = systemAddress;
-					rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+					uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
 					return true;
 				}
@@ -4873,10 +4907,10 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 				rakPeer->pluginListNTS[i]->OnDirectSocketReceive(data, length*8, systemAddress);
 
-			RakNet::BitStream bs((unsigned char*) data,length,false);
+			UncNet::BitStream bs((unsigned char*) data,length,false);
 			bs.IgnoreBytes(sizeof(MessageID));
 			bs.IgnoreBytes(sizeof(OFFLINE_MESSAGE_DATA_ID));
-			RakNetGUID guid;
+			UncNetGUID guid;
 			bs.Read(guid);
 			SystemAddress bindingAddress;
 			bool b = bs.Read(bindingAddress);
@@ -4945,7 +4979,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 					{
 						if (rcs->socket == 0)
 						{
-							remoteSystem=rakPeer->AssignSystemAddressToRemoteSystemList(systemAddress, RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER, rakNetSocket, &thisIPConnectedRecently, bindingAddress, mtu, guid, doSecurity);
+							remoteSystem=rakPeer->AssignSystemAddressToRemoteSystemList(systemAddress, RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER, uncNetSocket, &thisIPConnectedRecently, bindingAddress, mtu, guid, doSecurity);
 						}
 						else
 						{
@@ -4992,7 +5026,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 								}
 								CAT_AUDIT_PRINTF("AUDIT: Success!\n");
 
-								RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+								UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 								rcs->client_handshake=0;
 							}
 #endif // LIBCAT_SECURITY
@@ -5002,10 +5036,10 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 							if (rcs->timeoutTime!=0)
 								remoteSystem->reliabilityLayer.SetTimeoutTime(rcs->timeoutTime);
 
-							RakNet::BitStream temp;
+							UncNet::BitStream temp;
 							temp.Write( (MessageID)ID_CONNECTION_REQUEST);
 							temp.Write(rakPeer->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
-							temp.Write(RakNet::GetTime());
+							temp.Write(UncNet::GetTime());
 
 #if LIBCAT_SECURITY==1
 							temp.Write((unsigned char)(doSecurity ? 1 : 0));
@@ -5057,10 +5091,10 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 
 #if LIBCAT_SECURITY==1
 					CAT_AUDIT_PRINTF("AUDIT: Deleting client_handshake object %x and rcs->client_handshake object %x\n", client_handshake, rcs->client_handshake);
-					RakNet::OP_DELETE(client_handshake,_FILE_AND_LINE_);
-					RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(client_handshake,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 #endif // LIBCAT_SECURITY
-					RakNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
 
 					break;
 				}
@@ -5081,13 +5115,13 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			(unsigned char)(data)[0] == (MessageID)ID_INCOMPATIBLE_PROTOCOL_VERSION)
 		{
 
-			RakNet::BitStream bs((unsigned char*) data,length,false);
+			UncNet::BitStream bs((unsigned char*) data,length,false);
 			bs.IgnoreBytes(sizeof(MessageID));
 			bs.IgnoreBytes(sizeof(OFFLINE_MESSAGE_DATA_ID));
 			if ((unsigned char)(data)[0] == (MessageID)ID_INCOMPATIBLE_PROTOCOL_VERSION)
 				bs.IgnoreBytes(sizeof(unsigned char));
 
-			RakNetGUID guid;
+			UncNetGUID guid;
 			bs.Read(guid);
 
 			RakPeer::RequestedConnectionStruct *rcs;
@@ -5104,9 +5138,9 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 
 #if LIBCAT_SECURITY==1
 					CAT_AUDIT_PRINTF("AUDIT: Connection attempt canceled so deleting rcs->client_handshake object %x\n", rcs->client_handshake);
-					RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 #endif // LIBCAT_SECURITY
-					RakNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
 					break;
 				}
 			}
@@ -5133,34 +5167,34 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			addr->binaryAddress += x;*/
 
 			unsigned int i;
-			//RAKNET_DEBUG_PRINTF("%i:IOCR, ", __LINE__);
+			//UNCNET_DEBUG_PRINTF("%i:IOCR, ", __LINE__);
 			char remoteProtocol=data[1+sizeof(OFFLINE_MESSAGE_DATA_ID)];
-			if (remoteProtocol!=RAKNET_PROTOCOL_VERSION)
+			if (remoteProtocol!=UNCNET_PROTOCOL_VERSION)
 			{
-				RakNet::BitStream bs;
+				UncNet::BitStream bs;
 				bs.Write((MessageID)ID_INCOMPATIBLE_PROTOCOL_VERSION);
-				bs.Write((unsigned char)RAKNET_PROTOCOL_VERSION);
+				bs.Write((unsigned char)UNCNET_PROTOCOL_VERSION);
 				bs.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
 				bs.Write(rakPeer->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
 
 				for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 					rakPeer->pluginListNTS[i]->OnDirectSocketSend((char*)bs.GetData(), bs.GetNumberOfBitsUsed(), systemAddress);
 
-				// SocketLayer::SendTo( rakNetSocket, (char*)bs.GetData(), bs.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+				// SocketLayer::SendTo( uncNetSocket, (char*)bs.GetData(), bs.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 
 				RNS2_SendParameters bsp;
 				bsp.data = (char*) bs.GetData();
 				bsp.length = bs.GetNumberOfBytesUsed();
 				bsp.systemAddress = systemAddress;
 
-				rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+				uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 				return true;
 			}
 
 			for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 				rakPeer->pluginListNTS[i]->OnDirectSocketReceive(data, length*8, systemAddress);
 
-			RakNet::BitStream bsOut;
+			UncNet::BitStream bsOut;
 			bsOut.Write((MessageID)ID_OPEN_CONNECTION_REPLY_1);
 			bsOut.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
 			bsOut.Write(rakPeer->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
@@ -5187,20 +5221,20 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 
 			for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 				rakPeer->pluginListNTS[i]->OnDirectSocketSend((const char*) bsOut.GetData(), bsOut.GetNumberOfBitsUsed(), systemAddress);
-			// SocketLayer::SendTo( rakNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+			// SocketLayer::SendTo( uncNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 
 			RNS2_SendParameters bsp;
 			bsp.data = (char*) bsOut.GetData();
 			bsp.length = bsOut.GetNumberOfBytesUsed();
 			bsp.systemAddress = systemAddress;
-			rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+			uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 		}
 		else if ((unsigned char)(data)[0] == ID_OPEN_CONNECTION_REQUEST_2)
 		{
 			SystemAddress bindingAddress;
-			RakNetGUID guid;
-			RakNet::BitStream bsOut;
-			RakNet::BitStream bs((unsigned char*) data, length, false);
+			UncNetGUID guid;
+			UncNet::BitStream bsOut;
+			UncNet::BitStream bs((unsigned char*) data, length, false);
 			bs.IgnoreBytes(sizeof(MessageID));
 			bs.IgnoreBytes(sizeof(OFFLINE_MESSAGE_DATA_ID));
 
@@ -5260,7 +5294,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			// IPAddrInUse, GuidInUse, outcome
 			// TRUE,	  , TRUE	 , ID_OPEN_CONNECTION_REPLY if they are the same, else ID_ALREADY_CONNECTED
 			// FALSE,     , TRUE     , ID_ALREADY_CONNECTED (someone else took this guid)
-			// TRUE,	  , FALSE	 , ID_ALREADY_CONNECTED (silently disconnected, restarted rakNet)
+			// TRUE,	  , FALSE	 , ID_ALREADY_CONNECTED (silently disconnected, restarted uncNet)
 			// FALSE	  , FALSE	 , Allow connection
 
 			int outcome;
@@ -5276,7 +5310,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				}
 				else
 				{
-					// ID_ALREADY_CONNECTED (restarted raknet, connected again from same ip, plus someone else took this guid)
+					// ID_ALREADY_CONNECTED (restarted uncnet, connected again from same ip, plus someone else took this guid)
 					outcome=2;
 				}
 			}
@@ -5287,7 +5321,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			}
 			else if (IPAddrInUse==true && GUIDInUse==false)
 			{
-				// ID_ALREADY_CONNECTED (silently disconnected, restarted rakNet)
+				// ID_ALREADY_CONNECTED (silently disconnected, restarted uncNet)
 				outcome=4;
 			}
 			else
@@ -5296,7 +5330,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				outcome=0;
 			}
 
-			RakNet::BitStream bsAnswer;
+			UncNet::BitStream bsAnswer;
 			bsAnswer.Write((MessageID)ID_OPEN_CONNECTION_REPLY_2);
 			bsAnswer.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
 			bsAnswer.Write(rakPeer->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
@@ -5319,13 +5353,13 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				unsigned int i;
 				for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 					rakPeer->pluginListNTS[i]->OnDirectSocketSend((const char*) bsAnswer.GetData(), bsAnswer.GetNumberOfBitsUsed(), systemAddress);
-				// SocketLayer::SendTo( rakNetSocket, (const char*) bsAnswer.GetData(), bsAnswer.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+				// SocketLayer::SendTo( uncNetSocket, (const char*) bsAnswer.GetData(), bsAnswer.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 
 				RNS2_SendParameters bsp;
 				bsp.data = (char*) bsAnswer.GetData();
 				bsp.length = bsAnswer.GetNumberOfBytesUsed();
 				bsp.systemAddress = systemAddress;
-				rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+				uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
 				return true;
 			}
@@ -5336,12 +5370,12 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				bsOut.Write(rakPeer->myGuid);
 				for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 					rakPeer->pluginListNTS[i]->OnDirectSocketSend((const char*) bsOut.GetData(), bsOut.GetNumberOfBitsUsed(), systemAddress);
-				// SocketLayer::SendTo( rakNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+				// SocketLayer::SendTo( uncNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 				RNS2_SendParameters bsp;
 				bsp.data = (char*) bsOut.GetData();
 				bsp.length = bsOut.GetNumberOfBytesUsed();
 				bsp.systemAddress = systemAddress;
-				rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+				uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
 				return true;
 			}
@@ -5353,18 +5387,18 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				bsOut.Write(rakPeer->myGuid);
 				for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 					rakPeer->pluginListNTS[i]->OnDirectSocketSend((const char*) bsOut.GetData(), bsOut.GetNumberOfBitsUsed(), systemAddress);
-				//SocketLayer::SendTo( rakNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+				//SocketLayer::SendTo( uncNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 				RNS2_SendParameters bsp;
 				bsp.data = (char*) bsOut.GetData();
 				bsp.length = bsOut.GetNumberOfBytesUsed();
 				bsp.systemAddress = systemAddress;
-				rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+				uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
 				return true;
 			}
 
 			bool thisIPConnectedRecently=false;
-			rssFromSA = rakPeer->AssignSystemAddressToRemoteSystemList(systemAddress, RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER, rakNetSocket, &thisIPConnectedRecently, bindingAddress, mtu, guid, requiresSecurityOfThisClient);
+			rssFromSA = rakPeer->AssignSystemAddressToRemoteSystemList(systemAddress, RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER, uncNetSocket, &thisIPConnectedRecently, bindingAddress, mtu, guid, requiresSecurityOfThisClient);
 
 			if (thisIPConnectedRecently==true)
 			{
@@ -5373,13 +5407,13 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 				bsOut.Write(rakPeer->myGuid);
 				for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 					rakPeer->pluginListNTS[i]->OnDirectSocketSend((const char*) bsOut.GetData(), bsOut.GetNumberOfBitsUsed(), systemAddress);
-				//SocketLayer::SendTo( rakNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+				//SocketLayer::SendTo( uncNetSocket, (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 
 				RNS2_SendParameters bsp;
 				bsp.data = (char*) bsOut.GetData();
 				bsp.length = bsOut.GetNumberOfBytesUsed();
 				bsp.systemAddress = systemAddress;
-				rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+				uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 
 				return true;
 			}
@@ -5409,12 +5443,12 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			unsigned int i;
 			for (i=0; i < rakPeer->pluginListNTS.Size(); i++)
 				rakPeer->pluginListNTS[i]->OnDirectSocketSend((const char*) bsAnswer.GetData(), bsAnswer.GetNumberOfBitsUsed(), systemAddress);
-			// SocketLayer::SendTo( rakNetSocket, (const char*) bsAnswer.GetData(), bsAnswer.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
+			// SocketLayer::SendTo( uncNetSocket, (const char*) bsAnswer.GetData(), bsAnswer.GetNumberOfBytesUsed(), systemAddress, _FILE_AND_LINE_ );
 			RNS2_SendParameters bsp;
 			bsp.data = (char*) bsAnswer.GetData();
 			bsp.length = bsAnswer.GetNumberOfBytesUsed();
 			bsp.systemAddress = systemAddress;
-			rakNetSocket->Send(&bsp, _FILE_AND_LINE_);
+			uncNetSocket->Send(&bsp, _FILE_AND_LINE_);
 		}
 		return true;
 	}
@@ -5422,11 +5456,11 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 	return false;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void ProcessNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNet::TimeUS timeRead, BitStream &updateBitStream )
+void ProcessNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNet::TimeUS timeRead, BitStream &updateBitStream )
 {
 	ProcessNetworkPacket(systemAddress,data,length,rakPeer,rakPeer->socketList[0],timeRead, updateBitStream);
 }
-void ProcessNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNetSocket2* rakNetSocket, RakNet::TimeUS timeRead, BitStream &updateBitStream )
+void ProcessNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNetSocket2* uncNetSocket, UncNet::TimeUS timeRead, BitStream &updateBitStream )
 {
 #if LIBCAT_SECURITY==1
 #ifdef CAT_AUDIT
@@ -5441,12 +5475,12 @@ void ProcessNetworkPacket( SystemAddress systemAddress, const char *data, const 
 
 	RakAssert(systemAddress.GetPort());
 	bool isOfflineMessage;
-	if (ProcessOfflineNetworkPacket(systemAddress, data, length, rakPeer, rakNetSocket, &isOfflineMessage, timeRead))
+	if (ProcessOfflineNetworkPacket(systemAddress, data, length, rakPeer, uncNetSocket, &isOfflineMessage, timeRead))
 	{
 		return;
 	}
 
-//	RakNet::Packet *packet;
+//	UncNet::Packet *packet;
 	RakPeer::RemoteSystemStruct *remoteSystem;
 
 	// See if this datagram came from a connected system
@@ -5459,7 +5493,7 @@ void ProcessNetworkPacket( SystemAddress systemAddress, const char *data, const 
 		{
 			remoteSystem->reliabilityLayer.HandleSocketReceiveFromConnectedPlayer(
 				data, length, systemAddress, rakPeer->pluginListNTS, remoteSystem->MTUSize,
-				rakNetSocket, &rnr, timeRead, updateBitStream);
+				uncNetSocket, &rnr, timeRead, updateBitStream);
 		}
 	}
 	else
@@ -5502,7 +5536,7 @@ void RakPeer::DerefAllSockets(void)
 	socketList.Clear(false, _FILE_AND_LINE_);
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-unsigned int RakPeer::GetRakNetSocketFromUserConnectionSocketIndex(unsigned int userIndex) const
+unsigned int RakPeer::GetUncNetSocketFromUserConnectionSocketIndex(unsigned int userIndex) const
 {
 	unsigned int i;
 	for (i=0; i < socketList.Size(); i++)
@@ -5510,13 +5544,13 @@ unsigned int RakPeer::GetRakNetSocketFromUserConnectionSocketIndex(unsigned int 
 		if (socketList[i]->GetUserConnectionSocketIndex()==userIndex)
 			return i;
 	}
-	RakAssert("GetRakNetSocketFromUserConnectionSocketIndex failed" && 0);
+	RakAssert("GetUncNetSocketFromUserConnectionSocketIndex failed" && 0);
 	return (unsigned int) -1;
 }
 
 /*
 // DS_APR
-void RakPeer::ProcessChromePacket(RakNetSocket2 *s, const char *buffer, int dataSize, const SystemAddress& recvFromAddress, RakNet::TimeUS timeRead)
+void RakPeer::ProcessChromePacket(UncNetSocket2 *s, const char *buffer, int dataSize, const SystemAddress& recvFromAddress, UncNet::TimeUS timeRead)
 {
 	RakAssert(buffer);
 	RakAssert(dataSize > 0);
@@ -5535,7 +5569,7 @@ void RakPeer::ProcessChromePacket(RakNetSocket2 *s, const char *buffer, int data
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 /*
-bool RakPeer::RunRecvFromOnce( RakNetSocket *s )
+bool RakPeer::RunRecvFromOnce( UncNetSocket *s )
 {
 	RakPeer::RecvFromStruct *recvFromStruct;
 
@@ -5579,9 +5613,9 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 	SystemAddress systemAddress;
 	BufferedCommandStruct *bcs;
 	bool callerDataAllocationUsed;
-	RakNetStatistics *rnss;
-	RakNet::TimeUS timeNS=0;
-	RakNet::Time timeMS=0;
+	UncNetStatistics *rnss;
+	UncNet::TimeUS timeNS=0;
+	UncNet::Time timeMS=0;
 
 	// This is here so RecvFromBlocking actually gets data from the same thread
 
@@ -5593,9 +5627,9 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 			SystemAddress sender;
 			char dataOut[ MAXIMUM_MTU_SIZE ];
 			do {
-				len = ((RNS2_Windows*)socketList[0])->GetSocketLayerOverride()->RakNetRecvFrom(dataOut,&sender,true);
+				len = ((RNS2_Windows*)socketList[0])->GetSocketLayerOverride()->UncNetRecvFrom(dataOut,&sender,true);
 				if (len>0)
-					ProcessNetworkPacket( sender, dataOut, len, this, socketList[0], RakNet::GetTimeUS(), updateBitStream );
+					ProcessNetworkPacket( sender, dataOut, len, this, socketList[0], UncNet::GetTimeUS(), updateBitStream );
 			} while (len>0);
 		}
 	#endif
@@ -5607,7 +5641,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 		/*
 		for (socketListIndex=0; socketListIndex < socketList.Size(); socketListIndex++)
 		{
-			if ((RakNetSocket*) socketList[socketListIndex]==recvFromStruct->s)
+			if ((UncNetSocket*) socketList[socketListIndex]==recvFromStruct->s)
 				break;
 		}
 		if (socketListIndex!=socketList.Size())
@@ -5623,8 +5657,8 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 			// GetTime is a very slow call so do it once and as late as possible
 			if (timeNS==0)
 			{
-				timeNS = RakNet::GetTimeUS();
-				timeMS = (RakNet::TimeMS)(timeNS/(RakNet::TimeUS)1000);
+				timeNS = UncNet::GetTimeUS();
+				timeMS = (UncNet::TimeMS)(timeNS/(UncNet::TimeUS)1000);
 			}
 
 			callerDataAllocationUsed=SendImmediate((char*)bcs->data, bcs->numberOfBitsToSend, bcs->priority, bcs->reliability, bcs->orderingChannel, bcs->systemIdentifier, bcs->broadcast, true, timeNS, bcs->receipt);
@@ -5646,7 +5680,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 		else if (bcs->command==BufferedCommandStruct::BCS_CHANGE_SYSTEM_ADDRESS)
 		{
 			// Reroute
-			RakPeer::RemoteSystemStruct *rssFromGuid = GetRemoteSystem(bcs->systemIdentifier.rakNetGuid,true,true);
+			RakPeer::RemoteSystemStruct *rssFromGuid = GetRemoteSystem(bcs->systemIdentifier.uncNetGuid,true,true);
 			if (rssFromGuid!=0)
 			{
 				unsigned int existingSystemIndex = GetRemoteSystemIndex(rssFromGuid->systemAddress);
@@ -5670,7 +5704,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 				sqo->sockets.Clear(false, _FILE_AND_LINE_);
 				if (remoteSystem)
 				{
-					sqo->sockets.Push(remoteSystem->rakNetSocket, _FILE_AND_LINE_ );
+					sqo->sockets.Push(remoteSystem->uncNetSocket, _FILE_AND_LINE_ );
 				}
 				else
 				{
@@ -5692,8 +5726,8 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 	{
 		if (timeNS==0)
 		{
-			timeNS = RakNet::GetTimeUS();
-			timeMS = (RakNet::TimeMS)(timeNS/(RakNet::TimeUS)1000);
+			timeNS = UncNet::GetTimeUS();
+			timeMS = (UncNet::TimeMS)(timeNS/(UncNet::TimeUS)1000);
 		}
 
 		bool condition1, condition2;
@@ -5729,9 +5763,9 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 
 #if LIBCAT_SECURITY==1
 					CAT_AUDIT_PRINTF("AUDIT: Connection attempt FAILED so deleting rcs->client_handshake object %x\n", rcs->client_handshake);
-					RakNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 #endif
-					RakNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
 
 					requestedConnectionQueueMutex.Lock();
 					for (unsigned int k=0; k < requestedConnectionQueue.Size(); k++)
@@ -5753,23 +5787,23 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 					rcs->requestsMade++;
 					rcs->nextRequestTime=timeMS+rcs->timeBetweenSendConnectionAttemptsMS;
 
-					RakNet::BitStream bitStream;
+					UncNet::BitStream bitStream;
 					//WriteOutOfBandHeader(&bitStream, ID_USER_PACKET_ENUM);
 					bitStream.Write((MessageID)ID_OPEN_CONNECTION_REQUEST_1);
 					bitStream.WriteAlignedBytes((const unsigned char*) OFFLINE_MESSAGE_DATA_ID, sizeof(OFFLINE_MESSAGE_DATA_ID));
-					bitStream.Write((MessageID)RAKNET_PROTOCOL_VERSION);
+					bitStream.Write((MessageID)UNCNET_PROTOCOL_VERSION);
 					bitStream.PadWithZeroToByteLength(mtuSizes[MTUSizeIndex]-UDP_HEADER_SIZE);
 
 					char str[256];
 					rcs->systemAddress.ToString(true,str);
 
-					//RAKNET_DEBUG_PRINTF("%i:IOCR, ", __LINE__);
+					//UNCNET_DEBUG_PRINTF("%i:IOCR, ", __LINE__);
 
 					unsigned i;
 					for (i=0; i < pluginListNTS.Size(); i++)
 						pluginListNTS[i]->OnDirectSocketSend((const char*) bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), rcs->systemAddress);
 
-					RakNetSocket2 *socketToUse;
+					UncNetSocket2 *socketToUse;
 					if (rcs->socket == 0)
 						socketToUse = socketList[rcs->socketIndex];
 					else
@@ -5782,7 +5816,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 #endif
 
 //					SocketLayer::SetDoNotFragment(socketToUse, 1);
-					RakNet::Time sendToStart=RakNet::GetTime();
+					UncNet::Time sendToStart=UncNet::GetTime();
 
 					RNS2_SendParameters bsp;
 					bsp.data = (char*) bitStream.GetData();
@@ -5797,7 +5831,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 					}
 					else
 					{
-						RakNet::Time sendToEnd=RakNet::GetTime();
+						UncNet::Time sendToEnd=UncNet::GetTime();
 						if (sendToEnd-sendToStart>100)
 						{
 							// Drop to lowest MTU
@@ -5848,17 +5882,17 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 
 			if (timeNS==0)
 			{
-				timeNS = RakNet::GetTimeUS();
-				timeMS = (RakNet::TimeMS)(timeNS/(RakNet::TimeUS)1000);
-				//RAKNET_DEBUG_PRINTF("timeNS = %I64i timeMS=%i\n", timeNS, timeMS);
+				timeNS = UncNet::GetTimeUS();
+				timeMS = (UncNet::TimeMS)(timeNS/(UncNet::TimeUS)1000);
+				//UNCNET_DEBUG_PRINTF("timeNS = %I64i timeMS=%i\n", timeNS, timeMS);
 			}
 
 
 			if (timeMS > remoteSystem->lastReliableSend && timeMS-remoteSystem->lastReliableSend > remoteSystem->reliabilityLayer.GetTimeoutTime()/2 && remoteSystem->connectMode==RemoteSystemStruct::CONNECTED)
 			{
 				// If no reliable packets are waiting for an ack, do a one byte reliable send so that disconnections are noticed
-				RakNetStatistics rakNetStatistics;
-				rnss=remoteSystem->reliabilityLayer.GetStatistics(&rakNetStatistics);
+				UncNetStatistics uncNetStatistics;
+				rnss=remoteSystem->reliabilityLayer.GetStatistics(&uncNetStatistics);
 				if (rnss->messagesInResendBuffer==0)
 				{
 					PingInternal( systemAddress, true, RELIABLE );
@@ -5868,7 +5902,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 				}
 			}
 
-			remoteSystem->reliabilityLayer.Update( remoteSystem->rakNetSocket, systemAddress, remoteSystem->MTUSize, timeNS, maxOutgoingBPS, pluginListNTS, &rnr, updateBitStream ); // systemAddress only used for the internet simulator test
+			remoteSystem->reliabilityLayer.Update( remoteSystem->uncNetSocket, systemAddress, remoteSystem->MTUSize, timeNS, maxOutgoingBPS, pluginListNTS, &rnr, updateBitStream ); // systemAddress only used for the internet simulator test
 
 			// Check for failure conditions
 			if ( remoteSystem->reliabilityLayer.IsDeadConnection() ||
@@ -5881,16 +5915,16 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 				&& timeMS > remoteSystem->connectionTime && timeMS - remoteSystem->connectionTime > 10000))
 				)
 			{
-			//	RAKNET_DEBUG_PRINTF("timeMS=%i remoteSystem->connectionTime=%i\n", timeMS, remoteSystem->connectionTime );
+			//	UNCNET_DEBUG_PRINTF("timeMS=%i remoteSystem->connectionTime=%i\n", timeMS, remoteSystem->connectionTime );
 
 				// Failed.  Inform the user?
-				// TODO - RakNet 4.0 - Return a different message identifier for DISCONNECT_ASAP_SILENTLY and DISCONNECT_ASAP than for DISCONNECT_ON_NO_ACK
+				// TODO - UncNet 4.0 - Return a different message identifier for DISCONNECT_ASAP_SILENTLY and DISCONNECT_ASAP than for DISCONNECT_ON_NO_ACK
 				// The first two mean we called CloseConnection(), the last means the other system sent us ID_DISCONNECTION_NOTIFICATION
 				if (remoteSystem->connectMode==RemoteSystemStruct::CONNECTED || remoteSystem->connectMode==RemoteSystemStruct::REQUESTED_CONNECTION
 					|| remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP || remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ON_NO_ACK)
 				{
 
-//					RakNet::BitStream undeliveredMessages;
+//					UncNet::BitStream undeliveredMessages;
 //					remoteSystem->reliabilityLayer.GetUndeliveredMessages(&undeliveredMessages,remoteSystem->MTUSize);
 
 //					packet=AllocPacket(sizeof( char ) + undeliveredMessages.GetNumberOfBytesUsed());
@@ -5914,7 +5948,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 				// else connection shutting down, don't bother telling the user
 
 #ifdef _DO_PRINTF
-				RAKNET_DEBUG_PRINTF("Connection dropped for player %i:%i\n", systemAddress);
+				UNCNET_DEBUG_PRINTF("Connection dropped for player %i:%i\n", systemAddress);
 #endif
 				CloseConnectionInternal( systemAddress, false, true, 0, LOW_PRIORITY );
 				continue;
@@ -5963,7 +5997,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 					{
 						CloseConnectionInternal( systemAddress, false, true, 0, LOW_PRIORITY );
 #ifdef _DO_PRINTF
-						RAKNET_DEBUG_PRINTF("Temporarily banning %i:%i for sending nonsense data\n", systemAddress);
+						UNCNET_DEBUG_PRINTF("Temporarily banning %i:%i for sending nonsense data\n", systemAddress);
 #endif
 
 						char str1[64];
@@ -5989,11 +6023,11 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 						else
 						{
 
-							RakNet::BitStream bs((unsigned char*) data,byteSize,false);
+							UncNet::BitStream bs((unsigned char*) data,byteSize,false);
 							bs.IgnoreBytes(sizeof(MessageID));
 							bs.IgnoreBytes(sizeof(OFFLINE_MESSAGE_DATA_ID));
-							bs.IgnoreBytes(RakNetGUID::size());
-							RakNet::Time incomingTimestamp;
+							bs.IgnoreBytes(UncNetGUID::size());
+							UncNet::Time incomingTimestamp;
 							bs.Read(incomingTimestamp);
 
 							// Got a connection request message from someone we are already connected to. Just reply normally.
@@ -6002,7 +6036,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 						}
 						rakFree_Ex(data, _FILE_AND_LINE_ );
 					}
-					else if ( (unsigned char) data[ 0 ] == ID_NEW_INCOMING_CONNECTION && byteSize > sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned short)+sizeof(RakNet::Time)*2 )
+					else if ( (unsigned char) data[ 0 ] == ID_NEW_INCOMING_CONNECTION && byteSize > sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned short)+sizeof(UncNet::Time)*2 )
 					{
 						if (remoteSystem->connectMode==RemoteSystemStruct::HANDLING_CONNECTION_REQUEST)
 						{
@@ -6012,7 +6046,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 							// Update again immediately after this tick so the ping goes out right away
 							quitAndDataEvents.SetEvent();
 
-							RakNet::BitStream inBitStream((unsigned char *) data, byteSize, false);
+							UncNet::BitStream inBitStream((unsigned char *) data, byteSize, false);
 							SystemAddress bsSystemAddress;
 
 							inBitStream.IgnoreBits(8);
@@ -6020,14 +6054,14 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 							for (unsigned int i=0; i < MAXIMUM_NUMBER_OF_INTERNAL_IDS; i++)
 								inBitStream.Read(remoteSystem->theirInternalSystemAddress[i]);
 
-							RakNet::Time sendPingTime, sendPongTime;
+							UncNet::Time sendPingTime, sendPongTime;
 							inBitStream.Read(sendPingTime);
 							inBitStream.Read(sendPongTime);
 							OnConnectedPong(sendPingTime,sendPongTime,remoteSystem);
 
 							// Overwrite the data in the packet
 							//					NewIncomingConnectionStruct newIncomingConnectionStruct;
-							//					RakNet::BitStream nICS_BS( data, NewIncomingConnectionStruct_Size, false );
+							//					UncNet::BitStream nICS_BS( data, NewIncomingConnectionStruct_Size, false );
 							//					newIncomingConnectionStruct.Deserialize( nICS_BS );
 
 							remoteSystem->myExternalSystemAddress = bsSystemAddress;
@@ -6057,13 +6091,13 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 						//	rakFree_Ex(data, _FILE_AND_LINE_ );
 						}
 					}
-					else if ( (unsigned char) data[ 0 ] == ID_CONNECTED_PONG && byteSize == sizeof(unsigned char)+sizeof(RakNet::Time)*2 )
+					else if ( (unsigned char) data[ 0 ] == ID_CONNECTED_PONG && byteSize == sizeof(unsigned char)+sizeof(UncNet::Time)*2 )
 					{
-						RakNet::Time sendPingTime, sendPongTime;
+						UncNet::Time sendPingTime, sendPongTime;
 
 						// Copy into the ping times array the current time - the value returned
 						// First extract the sent ping
-						RakNet::BitStream inBitStream( (unsigned char *) data, byteSize, false );
+						UncNet::BitStream inBitStream( (unsigned char *) data, byteSize, false );
 						//PingStruct ps;
 						//ps.Deserialize(psBS);
 						inBitStream.IgnoreBits(8);
@@ -6074,18 +6108,18 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 
 						rakFree_Ex(data, _FILE_AND_LINE_ );
 					}
-					else if ( (unsigned char)data[0] == ID_CONNECTED_PING && byteSize == sizeof(unsigned char)+sizeof(RakNet::Time) )
+					else if ( (unsigned char)data[0] == ID_CONNECTED_PING && byteSize == sizeof(unsigned char)+sizeof(UncNet::Time) )
 					{
-						RakNet::BitStream inBitStream( (unsigned char *) data, byteSize, false );
+						UncNet::BitStream inBitStream( (unsigned char *) data, byteSize, false );
  						inBitStream.IgnoreBits(8);
-						RakNet::Time sendPingTime;
+						UncNet::Time sendPingTime;
 						inBitStream.Read(sendPingTime);
 
-						RakNet::BitStream outBitStream;
+						UncNet::BitStream outBitStream;
 						outBitStream.Write((MessageID)ID_CONNECTED_PONG);
 						outBitStream.Write(sendPingTime);
-						outBitStream.Write(RakNet::GetTime());
-						SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, UNRELIABLE, 0, systemAddress, false, false, RakNet::GetTimeUS(), 0 );
+						outBitStream.Write(UncNet::GetTime());
+						SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, UNRELIABLE, 0, systemAddress, false, false, UncNet::GetTimeUS(), 0 );
 
 						// Update again immediately after this tick so the ping goes out right away
 						quitAndDataEvents.SetEvent();
@@ -6126,7 +6160,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 					}
 					else if ( (unsigned char)(data)[0] == ID_CONNECTION_REQUEST_ACCEPTED )
 					{
-						if (byteSize > sizeof(MessageID)+sizeof(unsigned int)+sizeof(unsigned short)+sizeof(SystemIndex)+sizeof(RakNet::Time)*2)
+						if (byteSize > sizeof(MessageID)+sizeof(unsigned int)+sizeof(unsigned short)+sizeof(SystemIndex)+sizeof(UncNet::Time)*2)
 						{
 							// Make sure this connection accept is from someone we wanted to connect to
 							bool allowConnection, alreadyConnected;
@@ -6149,7 +6183,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 								SystemIndex systemIndex;
 //								SystemAddress internalID;
 
-								RakNet::BitStream inBitStream((unsigned char *) data, byteSize, false);
+								UncNet::BitStream inBitStream((unsigned char *) data, byteSize, false);
 								inBitStream.IgnoreBits(8);
 								//	inBitStream.Read(remotePort);
 								inBitStream.Read(externalID);
@@ -6157,13 +6191,13 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 								for (unsigned int i=0; i < MAXIMUM_NUMBER_OF_INTERNAL_IDS; i++)
 									inBitStream.Read(remoteSystem->theirInternalSystemAddress[i]);
 
-								RakNet::Time sendPingTime, sendPongTime;
+								UncNet::Time sendPingTime, sendPongTime;
 								inBitStream.Read(sendPingTime);
 								inBitStream.Read(sendPongTime);
 								OnConnectedPong(sendPingTime, sendPongTime, remoteSystem);
 
 								// Find a free remote system struct to use
-								//						RakNet::BitStream casBitS(data, byteSize, false);
+								//						UncNet::BitStream casBitS(data, byteSize, false);
 								//						ConnectionAcceptStruct cas;
 								//						cas.Deserialize(casBitS);
 								//	systemAddress.GetPort() = remotePort;
@@ -6190,15 +6224,15 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 								packet->guid.systemIndex=packet->systemAddress.systemIndex;
 								AddPacketToProducer(packet);
 
-								RakNet::BitStream outBitStream;
+								UncNet::BitStream outBitStream;
 								outBitStream.Write((MessageID)ID_NEW_INCOMING_CONNECTION);
 								outBitStream.Write(systemAddress);
 								for (unsigned int i=0; i < MAXIMUM_NUMBER_OF_INTERNAL_IDS; i++)
 									outBitStream.Write(ipList[i]);
 								outBitStream.Write(sendPongTime);
-								outBitStream.Write(RakNet::GetTime());
+								outBitStream.Write(UncNet::GetTime());
 
-								SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, RELIABLE_ORDERED, 0, systemAddress, false, false, RakNet::GetTimeUS(), 0 );
+								SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), IMMEDIATE_PRIORITY, RELIABLE_ORDERED, 0, systemAddress, false, false, UncNet::GetTimeUS(), 0 );
 
 								if (alreadyConnected==false)
 								{
@@ -6269,7 +6303,7 @@ void RakPeer::OnRNS2Recv(RNS2RecvStruct *recvStruct)
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 /*
-RAK_THREAD_DECLARATION(RakNet::RecvFromLoop)
+RAK_THREAD_DECLARATION(UncNet::RecvFromLoop)
 {
 #if defined(SN_TARGET_PSP2)
 	RakPeerAndIndex *rpai = ( RakPeerAndIndex * ) RakThread::GetRealThreadArgument(callGetRealThreadArgument);
@@ -6277,8 +6311,8 @@ RAK_THREAD_DECLARATION(RakNet::RecvFromLoop)
 	RakPeerAndIndex *rpai = ( RakPeerAndIndex * ) arguments;
 #endif
 	RakPeer * rakPeer = rpai->rakPeer;
-	RakNetSocket *s = rpai->s;
-	RakNet::OP_DELETE(rpai,_FILE_AND_LINE_);
+	UncNetSocket *s = rpai->s;
+	UncNet::OP_DELETE(rpai,_FILE_AND_LINE_);
 
 	rakPeer->isRecvFromLoopThreadActive.Increment();
 
@@ -6299,7 +6333,7 @@ RAK_THREAD_DECLARATION(RakNet::RecvFromLoop)
 */
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-RAK_THREAD_DECLARATION(RakNet::UpdateNetworkLoop)
+RAK_THREAD_DECLARATION(UncNet::UpdateNetworkLoop)
 {
 
 
@@ -6345,7 +6379,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateNetworkLoop)
 	{
 // #ifdef _DEBUG
 // 		// Sanity check, make sure RunUpdateCycle does not block or not otherwise get called for a long time
-// 		RakNetTime thisCall=RakNet::GetTime();
+// 		UncNetTime thisCall=UncNet::GetTime();
 // 		RakAssert(thisCall-lastCall<250);
 // 		lastCall=thisCall;
 // #endif
@@ -6384,7 +6418,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateNetworkLoop)
 		}
 
 #else // ((_WIN32_WINNT >= 0x0400) || (_WIN32_WINDOWS > 0x0400)) && defined(USE_WAIT_FOR_MULTIPLE_EVENTS)
-		#pragma message("-- RakNet: Using Sleep(). Uncomment USE_WAIT_FOR_MULTIPLE_EVENTS in RakNetDefines.h if you want to use WaitForSingleObject instead. --")
+		#pragma message("-- UncNet: Using Sleep(). Uncomment USE_WAIT_FOR_MULTIPLE_EVENTS in UncNetDefines.h if you want to use WaitForSingleObject instead. --")
 
 		RakSleep( rakPeer->threadSleepTimer );
 #endif
@@ -6467,7 +6501,7 @@ void RakPeer::FillIPList(void)
 
 	// Fill out ipList structure
 #if  !defined(WINDOWS_STORE_RT)
-	RakNetSocket2::GetMyIP( ipList );
+	UncNetSocket2::GetMyIP( ipList );
 #endif
 
 	// Sort the addresses from lowest to highest

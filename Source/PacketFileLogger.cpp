@@ -9,11 +9,11 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 #include "PacketFileLogger.h"
 #include "GetTime.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 PacketFileLogger::PacketFileLogger()
 {
@@ -32,9 +32,9 @@ void PacketFileLogger::StartLog(const char *filenamePrefix)
 	// Open file for writing
 	char filename[256];
 	if (filenamePrefix)
-		sprintf(filename, "%s_%i.csv", filenamePrefix, (int) RakNet::GetTimeMS());
+		sprintf(filename, "%s_%i.csv", filenamePrefix, (int) UncNet::GetTimeMS());
 	else
-		sprintf(filename, "PacketLog_%i.csv", (int) RakNet::GetTimeMS());
+		sprintf(filename, "PacketLog_%i.csv", (int) UncNet::GetTimeMS());
 	packetLogFile = fopen(filename, "wt");
 	LogHeader();
 	if (packetLogFile)
@@ -52,4 +52,4 @@ void PacketFileLogger::WriteLog(const char *str)
 	}
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

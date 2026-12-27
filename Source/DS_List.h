@@ -27,7 +27,7 @@
 static const unsigned int MAX_UNSIGNED_LONG = 4294967295U;
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	/// \brief Array based implementation of a list.
@@ -144,7 +144,7 @@ namespace DataStructures
 		List<list_type>::~List()
 	{
 		if (allocation_size>0)
-			RakNet::OP_DELETE_ARRAY(listArray, _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(listArray, _FILE_AND_LINE_);
 	}
 
 
@@ -160,7 +160,7 @@ namespace DataStructures
 		}
 		else
 		{
-			listArray = RakNet::OP_NEW_ARRAY<list_type >( original_copy.list_size , _FILE_AND_LINE_ );
+			listArray = UncNet::OP_NEW_ARRAY<list_type >( original_copy.list_size , _FILE_AND_LINE_ );
 
 			for ( unsigned int counter = 0; counter < original_copy.list_size; ++counter )
 				listArray[ counter ] = original_copy.listArray[ counter ];
@@ -189,7 +189,7 @@ namespace DataStructures
 
 			else
 			{
-				listArray = RakNet::OP_NEW_ARRAY<list_type >( original_copy.list_size , _FILE_AND_LINE_ );
+				listArray = UncNet::OP_NEW_ARRAY<list_type >( original_copy.list_size , _FILE_AND_LINE_ );
 
 				for ( unsigned int counter = 0; counter < original_copy.list_size; ++counter )
 					listArray[ counter ] = original_copy.listArray[ counter ];
@@ -260,7 +260,7 @@ namespace DataStructures
 			else
 				allocation_size *= 2;
 
-			new_array = RakNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
+			new_array = UncNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
 
 			// copy old array over
 			for ( unsigned int counter = 0; counter < list_size; ++counter )
@@ -270,7 +270,7 @@ namespace DataStructures
 			//memcpy(new_array, listArray, list_size*sizeof(list_type));
 
 			// set old array to point to the newly allocated and twice as large array
-			RakNet::OP_DELETE_ARRAY(listArray, file, line);
+			UncNet::OP_DELETE_ARRAY(listArray, file, line);
 
 			listArray = new_array;
 		}
@@ -305,7 +305,7 @@ namespace DataStructures
 			else
 				allocation_size *= 2;
 
-			new_array = RakNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
+			new_array = UncNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
 
 			if (listArray)
 			{
@@ -317,7 +317,7 @@ namespace DataStructures
 				//memcpy(new_array, listArray, list_size*sizeof(list_type));
 
 				// set old array to point to the newly allocated and twice as large array
-				RakNet::OP_DELETE_ARRAY(listArray, file, line);
+				UncNet::OP_DELETE_ARRAY(listArray, file, line);
 			}
 			
 			listArray = new_array;
@@ -345,7 +345,7 @@ namespace DataStructures
 				list_type * new_array;
 				allocation_size = position + 1;
 
-				new_array = RakNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
+				new_array = UncNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
 
 				// copy old array over
 
@@ -356,7 +356,7 @@ namespace DataStructures
 				//memcpy(new_array, listArray, list_size*sizeof(list_type));
 
 				// set old array to point to the newly allocated array
-				RakNet::OP_DELETE_ARRAY(listArray, file, line);
+				UncNet::OP_DELETE_ARRAY(listArray, file, line);
 
 				listArray = new_array;
 			}
@@ -455,7 +455,7 @@ namespace DataStructures
 
 		if (allocation_size>512 || doNotDeallocateSmallBlocks==false)
 		{
-			RakNet::OP_DELETE_ARRAY(listArray, file, line);
+			UncNet::OP_DELETE_ARRAY(listArray, file, line);
 			allocation_size = 0;
 			listArray = 0;
 		}
@@ -470,7 +470,7 @@ namespace DataStructures
 		if ( allocation_size == 0 )
 			return ;
 
-		new_array = RakNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
+		new_array = UncNet::OP_NEW_ARRAY<list_type >( allocation_size , file, line );
 
 		// copy old array over
 		for ( unsigned int counter = 0; counter < list_size; ++counter )
@@ -480,7 +480,7 @@ namespace DataStructures
 		//memcpy(new_array, listArray, list_size*sizeof(list_type));
 
 		// set old array to point to the newly allocated array
-		RakNet::OP_DELETE_ARRAY(listArray, file, line);
+		UncNet::OP_DELETE_ARRAY(listArray, file, line);
 
 		listArray = new_array;
 	}
@@ -501,7 +501,7 @@ namespace DataStructures
 
 			allocation_size=amountToAllocate;
 
-			new_array = RakNet::OP_NEW_ARRAY< list_type >( allocation_size , file, line );
+			new_array = UncNet::OP_NEW_ARRAY< list_type >( allocation_size , file, line );
 
 			if (listArray)
 			{
@@ -513,7 +513,7 @@ namespace DataStructures
 				//memcpy(new_array, listArray, list_size*sizeof(list_type));
 
 				// set old array to point to the newly allocated and twice as large array
-				RakNet::OP_DELETE_ARRAY(listArray, file, line);
+				UncNet::OP_DELETE_ARRAY(listArray, file, line);
 			}
 
 			listArray = new_array;

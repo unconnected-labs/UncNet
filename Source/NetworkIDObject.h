@@ -16,11 +16,11 @@
 #if !defined(__NETWORK_ID_GENERATOR)
 #define      __NETWORK_ID_GENERATOR
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakMemoryOverride.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class NetworkIDManager;
@@ -84,6 +84,6 @@ protected:
 	NetworkIDObject *nextInstanceForNetworkIDManager;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_TeamBalancer==1
+#if _UNCNET_SUPPORT_TeamBalancer==1
 
 #include "TeamBalancer.h"
 #include "BitStream.h"
@@ -17,7 +17,7 @@
 #include "RakPeerInterface.h"
 #include "Rand.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 enum TeamBalancerOperations
 {
@@ -34,7 +34,7 @@ TeamBalancer::TeamBalancer()
 	defaultAssigmentAlgorithm=SMALLEST_TEAM;
 	forceTeamsToBeEven=false;
 	lockTeams=false;
-	hostGuid=UNASSIGNED_RAKNET_GUID;
+	hostGuid=UNASSIGNED_UNCNET_GUID;
 }
 TeamBalancer::~TeamBalancer()
 {
@@ -319,18 +319,18 @@ PluginReceiveResult TeamBalancer::OnReceive(Packet *packet)
 
 	return RR_CONTINUE_PROCESSING;
 }
-void TeamBalancer::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void TeamBalancer::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) systemAddress;
 	(void) lostConnectionReason;
 
-	RemoveByGuid(rakNetGUID);
+	RemoveByGuid(uncNetGUID);
 }
 void TeamBalancer::OnAttach(void)
 {
 	hostGuid = rakPeerInterface->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS);
 }
-void TeamBalancer::RemoveByGuid(RakNetGUID rakNetGUID)
+void TeamBalancer::RemoveByGuid(UncNetGUID uncNetGUID)
 {
 	// If we are the host, and the closed connection has a team, and teams are not locked:
 	if (WeAreHost())
@@ -338,7 +338,7 @@ void TeamBalancer::RemoveByGuid(RakNetGUID rakNetGUID)
 		unsigned int droppedMemberIndex=0;
 		while (droppedMemberIndex < teamMembers.Size())
 		{
-			if (teamMembers[droppedMemberIndex].memberGuid==rakNetGUID)
+			if (teamMembers[droppedMemberIndex].memberGuid==uncNetGUID)
 			{
 				TeamId droppedTeam = teamMembers[droppedMemberIndex].currentTeam;
 				RemoveTeamMember(droppedMemberIndex);
@@ -562,7 +562,7 @@ void TeamBalancer::OnRequestSpecificTeam(Packet *packet)
 		}	
 	}
 }
-unsigned int TeamBalancer::GetMemberIndex(NetworkID memberId, RakNetGUID guid) const
+unsigned int TeamBalancer::GetMemberIndex(NetworkID memberId, UncNetGUID guid) const
 {
 	for (unsigned int i=0; i < teamMembers.Size(); i++)
 	{
@@ -844,14 +844,14 @@ TeamId TeamBalancer::MoveMemberThatWantsToJoinTeamInternal(TeamId teamId)
 	}
 	return UNASSIGNED_TEAM_ID;
 }
-void TeamBalancer::NotifyTeamsLocked(RakNetGUID target, TeamId requestedTeam)
+void TeamBalancer::NotifyTeamsLocked(UncNetGUID target, TeamId requestedTeam)
 {
 	BitStream bsOut;
 	bsOut.Write((MessageID)ID_TEAM_BALANCER_REQUESTED_TEAM_LOCKED);
 	bsOut.Write(requestedTeam);
 	rakPeerInterface->Send(&bsOut,HIGH_PRIORITY,RELIABLE_ORDERED,0,target,false);
 }
-void TeamBalancer::NotifyTeamSwitchPending(RakNetGUID target, TeamId requestedTeam, NetworkID memberId)
+void TeamBalancer::NotifyTeamSwitchPending(UncNetGUID target, TeamId requestedTeam, NetworkID memberId)
 {
 	BitStream bsOut;
 	bsOut.Write((MessageID)ID_TEAM_BALANCER_REQUESTED_TEAM_FULL);
@@ -867,7 +867,7 @@ void TeamBalancer::SwapTeamMembersByRequest(unsigned int memberIndex1, unsigned 
 	teamMembers[memberIndex1].requestedTeam=UNASSIGNED_TEAM_ID;
 	teamMembers[memberIndex2].requestedTeam=UNASSIGNED_TEAM_ID;
 }
-void TeamBalancer::NotifyNoTeam(NetworkID memberId, RakNetGUID target)
+void TeamBalancer::NotifyNoTeam(NetworkID memberId, UncNetGUID target)
 {
 	BitStream bsOut;
 	bsOut.Write((MessageID)ID_TEAM_BALANCER_TEAM_ASSIGNED);
@@ -882,4 +882,4 @@ bool TeamBalancer::TeamsWouldBeEvenOnSwitch(TeamId t1, TeamId t2)
 		TeamWouldBeUnderpopulatedOnLeave(t2, teamMembers.Size()-1)==false;
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

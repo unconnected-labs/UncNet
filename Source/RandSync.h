@@ -22,15 +22,15 @@
 #include "DS_Queue.h"
 #include "NativeTypes.h"
 
-namespace RakNet {
+namespace UncNet {
 
 class BitStream;
 
-class RAK_DLL_EXPORT RakNetRandomSync
+class RAK_DLL_EXPORT UncNetRandomSync
 {
 public:
-	RakNetRandomSync();
-	virtual ~RakNetRandomSync();
+	UncNetRandomSync();
+	virtual ~UncNetRandomSync();
 	void SeedMT( uint32_t _seed );
 	void SeedMT( uint32_t _seed, uint32_t skipValues );
 	float FrandomMT( void );
@@ -39,10 +39,10 @@ public:
 	uint32_t GetCallCount( void ) const;
 	void SetCallCount( uint32_t i );
 
-	virtual void SerializeConstruction(RakNet::BitStream *constructionBitstream);
-	virtual bool DeserializeConstruction(RakNet::BitStream *constructionBitstream);
-	virtual void Serialize(RakNet::BitStream *outputBitstream);
-	virtual void Deserialize(RakNet::BitStream *outputBitstream);
+	virtual void SerializeConstruction(UncNet::BitStream *constructionBitstream);
+	virtual bool DeserializeConstruction(UncNet::BitStream *constructionBitstream);
+	virtual void Serialize(UncNet::BitStream *outputBitstream);
+	virtual void Deserialize(UncNet::BitStream *outputBitstream);
 
 protected:
 	void Skip( uint32_t count );
@@ -50,9 +50,9 @@ protected:
 	uint32_t seed;
 	uint32_t callCount;
 	uint32_t usedValueBufferCount;
-	RakNetRandom rnr;
+	UncNetRandom rnr;
 };
-} // namespace RakNet
+} // namespace UncNet
 
 
 #endif

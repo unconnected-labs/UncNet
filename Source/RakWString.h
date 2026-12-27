@@ -12,7 +12,7 @@
 #define __RAK_W_STRING_H 
 
 #include "Export.h"
-#include "RakNetTypes.h" // int64_t
+#include "UncNetTypes.h" // int64_t
 #include "RakString.h"
 
 #ifdef _WIN32
@@ -22,7 +22,7 @@
 #include "WindowsIncludes.h"
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 	/// \brief String class for Unicode
 	class RAK_DLL_EXPORT RakWString
@@ -117,7 +117,7 @@ namespace RakNet
 
 }
 
-const RakNet::RakWString RAK_DLL_EXPORT operator+(const RakNet::RakWString &lhs, const RakNet::RakWString &rhs);
+const UncNet::RakWString RAK_DLL_EXPORT operator+(const UncNet::RakWString &lhs, const UncNet::RakWString &rhs);
 
 
 #endif

@@ -28,7 +28,7 @@
 
 
 
-using namespace RakNet;
+using namespace UncNet;
 
 StringCompressor* StringCompressor::instance=0;
 int StringCompressor::referenceCount=0;
@@ -37,7 +37,7 @@ void StringCompressor::AddReference(void)
 {
 	if (++referenceCount==1)
 	{
-		instance = RakNet::OP_NEW<StringCompressor>( _FILE_AND_LINE_ );
+		instance = UncNet::OP_NEW<StringCompressor>( _FILE_AND_LINE_ );
 	}
 }
 void StringCompressor::RemoveReference(void)
@@ -48,7 +48,7 @@ void StringCompressor::RemoveReference(void)
 	{
 		if (--referenceCount==0)
 		{
-			RakNet::OP_DELETE(instance, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(instance, _FILE_AND_LINE_);
 			instance=0;
 		}
 	}
@@ -324,7 +324,7 @@ StringCompressor::StringCompressor()
 	DataStructures::Map<int, HuffmanEncodingTree *>::IMPLEMENT_DEFAULT_COMPARISON();
 
 	// Make a default tree immediately, since this is used for RPC possibly from multiple threads at the same time
-	HuffmanEncodingTree *huffmanEncodingTree = RakNet::OP_NEW<HuffmanEncodingTree>( _FILE_AND_LINE_ );
+	HuffmanEncodingTree *huffmanEncodingTree = UncNet::OP_NEW<HuffmanEncodingTree>( _FILE_AND_LINE_ );
 	huffmanEncodingTree->GenerateFromFrequencyTable( englishCharacterFrequencies );
 
 	huffmanEncodingTrees.Set(0, huffmanEncodingTree);
@@ -335,7 +335,7 @@ void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned i
 	if (huffmanEncodingTrees.Has(languageId))
 	{
 		huffmanEncodingTree = huffmanEncodingTrees.Get(languageId);
-		RakNet::OP_DELETE(huffmanEncodingTree, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(huffmanEncodingTree, _FILE_AND_LINE_);
 	}
 
 	unsigned index;
@@ -352,7 +352,7 @@ void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned i
 		frequencyTable[ input[ index ] ] ++;
 
 	// Build the tree
-	huffmanEncodingTree = RakNet::OP_NEW<HuffmanEncodingTree>( _FILE_AND_LINE_ );
+	huffmanEncodingTree = UncNet::OP_NEW<HuffmanEncodingTree>( _FILE_AND_LINE_ );
 	huffmanEncodingTree->GenerateFromFrequencyTable( frequencyTable );
 	huffmanEncodingTrees.Set(languageId, huffmanEncodingTree);
 }
@@ -360,10 +360,10 @@ void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned i
 StringCompressor::~StringCompressor()
 {
 	for (unsigned i=0; i < huffmanEncodingTrees.Size(); i++)
-		RakNet::OP_DELETE(huffmanEncodingTrees[i], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(huffmanEncodingTrees[i], _FILE_AND_LINE_);
 }
 
-void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, RakNet::BitStream *output, uint8_t languageId )
+void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, UncNet::BitStream *output, uint8_t languageId )
 {
 	HuffmanEncodingTree *huffmanEncodingTree;
 	if (huffmanEncodingTrees.Has(languageId)==false)
@@ -376,7 +376,7 @@ void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, Rak
 		return ;
 	}
 
-	RakNet::BitStream encodedBitStream;
+	UncNet::BitStream encodedBitStream;
 
 	uint32_t stringBitLength;
 
@@ -396,7 +396,7 @@ void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, Rak
 	output->WriteBits( encodedBitStream.GetData(), stringBitLength );
 }
 
-bool StringCompressor::DecodeString( char *output, int maxCharsToWrite, RakNet::BitStream *input, uint8_t languageId )
+bool StringCompressor::DecodeString( char *output, int maxCharsToWrite, UncNet::BitStream *input, uint8_t languageId )
 {
 	HuffmanEncodingTree *huffmanEncodingTree;
 	if (huffmanEncodingTrees.Has(languageId)==false)
@@ -426,12 +426,12 @@ bool StringCompressor::DecodeString( char *output, int maxCharsToWrite, RakNet::
 	return true;
 }
 #ifdef _CSTRING_COMPRESSOR
-void StringCompressor::EncodeString( const CString &input, int maxCharsToWrite, RakNet::BitStream *output )
+void StringCompressor::EncodeString( const CString &input, int maxCharsToWrite, UncNet::BitStream *output )
 {
 	LPTSTR p = input;
 	EncodeString(p, maxCharsToWrite*sizeof(TCHAR), output, languageID);
 }
-bool StringCompressor::DecodeString( CString &output, int maxCharsToWrite, RakNet::BitStream *input, uint8_t languageId )
+bool StringCompressor::DecodeString( CString &output, int maxCharsToWrite, UncNet::BitStream *input, uint8_t languageId )
 {
 	LPSTR p = output.GetBuffer(maxCharsToWrite*sizeof(TCHAR));
 	DecodeString(p,maxCharsToWrite*sizeof(TCHAR), input, languageID);
@@ -440,11 +440,11 @@ bool StringCompressor::DecodeString( CString &output, int maxCharsToWrite, RakNe
 }
 #endif
 #ifdef _STD_STRING_COMPRESSOR
-void StringCompressor::EncodeString( const std::string &input, int maxCharsToWrite, RakNet::BitStream *output, uint8_t languageId )
+void StringCompressor::EncodeString( const std::string &input, int maxCharsToWrite, UncNet::BitStream *output, uint8_t languageId )
 {
 	EncodeString(input.c_str(), maxCharsToWrite, output, languageId);
 }
-bool StringCompressor::DecodeString( std::string *output, int maxCharsToWrite, RakNet::BitStream *input, uint8_t languageId )
+bool StringCompressor::DecodeString( std::string *output, int maxCharsToWrite, UncNet::BitStream *input, uint8_t languageId )
 {
 	if (maxCharsToWrite <= 0)
 	{
@@ -474,11 +474,11 @@ bool StringCompressor::DecodeString( std::string *output, int maxCharsToWrite, R
 	return out;
 }
 #endif
-void StringCompressor::EncodeString( const RakString *input, int maxCharsToWrite, RakNet::BitStream *output, uint8_t languageId )
+void StringCompressor::EncodeString( const RakString *input, int maxCharsToWrite, UncNet::BitStream *output, uint8_t languageId )
 {
 	EncodeString(input->C_String(), maxCharsToWrite, output, languageId);
 }
-bool StringCompressor::DecodeString( RakString *output, int maxCharsToWrite, RakNet::BitStream *input, uint8_t languageId )
+bool StringCompressor::DecodeString( RakString *output, int maxCharsToWrite, UncNet::BitStream *input, uint8_t languageId )
 {
 	if (maxCharsToWrite <= 0)
 	{

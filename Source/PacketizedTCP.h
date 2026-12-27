@@ -14,7 +14,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #ifndef __PACKETIZED_TCP
 #define __PACKETIZED_TCP
@@ -23,7 +23,7 @@
 #include "DS_ByteQueue.h"
 #include "DS_Map.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 class RAK_DLL_EXPORT PacketizedTCP : public TCPInterface
@@ -79,8 +79,8 @@ protected:
 	DataStructures::Queue<SystemAddress> _newIncomingConnections, _lostConnections, _failedConnectionAttempts, _completedConnectionAttempts;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

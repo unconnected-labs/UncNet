@@ -19,16 +19,16 @@
 #define __SOCKET_LAYER_H
 
 #include "RakMemoryOverride.h"
-#include "RakNetTypes.h"
-#include "RakNetSmartPtr.h"
-//#include "RakNetSocket.h"
+#include "UncNetTypes.h"
+#include "UncNetSmartPtr.h"
+//#include "UncNetSocket.h"
 #include "Export.h"
 #include "MTUSize.h"
 #include "RakString.h"
 
 //#include "ClientContextStruct.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeer;
@@ -41,15 +41,15 @@ public:
 	virtual ~SocketLayerOverride() {}
 
 	/// Called when SendTo would otherwise occur.
-	virtual int RakNetSendTo( const char *data, int length, const SystemAddress &systemAddress )=0;
+	virtual int UncNetSendTo( const char *data, int length, const SystemAddress &systemAddress )=0;
 
 	/// Called when RecvFrom would otherwise occur. Return number of bytes read. Write data into dataOut
-	// Return -1 to use RakNet's normal recvfrom, 0 to abort RakNet's normal recvfrom, and positive to return data
-	virtual int RakNetRecvFrom( char dataOut[ MAXIMUM_MTU_SIZE ], SystemAddress *senderOut, bool calledFromMainThread )=0;
+	// Return -1 to use UncNet's normal recvfrom, 0 to abort UncNet's normal recvfrom, and positive to return data
+	virtual int UncNetRecvFrom( char dataOut[ MAXIMUM_MTU_SIZE ], SystemAddress *senderOut, bool calledFromMainThread )=0;
 };
 */
 
-// A platform independent implementation of Berkeley sockets, with settings used by RakNet
+// A platform independent implementation of Berkeley sockets, with settings used by UncNet
 class RAK_DLL_EXPORT SocketLayer
 {
 
@@ -66,16 +66,16 @@ public:
 	/// \param[in] port the port number 
 	/// \param[in] blockingSocket 
 	/// \return A new socket used for accepting clients 
-	static RakNetSocket* CreateBoundSocket( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, unsigned short socketFamily, _PP_Instance_ chromeInstance );
+	static UncNetSocket* CreateBoundSocket( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, unsigned short socketFamily, _PP_Instance_ chromeInstance );
 #if defined(WINDOWS_STORE_RT)
-	static RakNetSocket* CreateWindowsStore8Socket( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, _PP_Instance_ chromeInstance );
+	static UncNetSocket* CreateWindowsStore8Socket( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, _PP_Instance_ chromeInstance );
 #endif
-	static RakNetSocket* CreateBoundSocket_IPV4( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, _PP_Instance_ chromeInstance );
-	#if RAKNET_SUPPORT_IPV6==1
-		static RakNetSocket* CreateBoundSocket_SupportIPV4And6( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, unsigned short socketFamily, _PP_Instance_ chromeInstance );
+	static UncNetSocket* CreateBoundSocket_IPV4( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, _PP_Instance_ chromeInstance );
+	#if UNCNET_SUPPORT_IPV6==1
+		static UncNetSocket* CreateBoundSocket_SupportIPV4And6( RakPeer *peer, unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned int sleepOn10048, unsigned int extraSocketOptions, unsigned short socketFamily, _PP_Instance_ chromeInstance );
 	#endif
-	static RakNetSocket* CreateBoundSocket_PS3Lobby( unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned short socketFamily );
-	static RakNetSocket* CreateBoundSocket_PSP2( unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned short socketFamily );
+	static UncNetSocket* CreateBoundSocket_PS3Lobby( unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned short socketFamily );
+	static UncNetSocket* CreateBoundSocket_PSP2( unsigned short port, bool blockingSocket, const char *forceHostAddress, unsigned short socketFamily );
 	*/
 
 	/*
@@ -96,7 +96,7 @@ public:
 	/// \param[in] writeSocket The socket to write to
 	/// \param[in] data The data to write
 	/// \param[in] length The length of \a data	
-	// static void Write( RakNetSocket*writeSocket, const char* data, const int length );
+	// static void Write( UncNetSocket*writeSocket, const char* data, const int length );
 	
 	/// Read data from a socket 
 	/// \param[in] s the socket 
@@ -104,25 +104,25 @@ public:
 	/// \param[in] errorCode An error code if an error occured .
 	/// \param[in] connectionSocketIndex Which of the sockets in RakPeer we are using
 	/// \return Returns true if you successfully read data, false on error.
-//	static void RecvFromBlocking_IPV4( RakNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, RakNet::TimeUS *timeRead );
-// 	#if RAKNET_SUPPORT_IPV6==1
-// 		static void RecvFromBlockingIPV4And6( RakNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, RakNet::TimeUS *timeRead );
+//	static void RecvFromBlocking_IPV4( UncNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, UncNet::TimeUS *timeRead );
+// 	#if UNCNET_SUPPORT_IPV6==1
+// 		static void RecvFromBlockingIPV4And6( UncNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, UncNet::TimeUS *timeRead );
 // 	#endif
-//	static void RecvFromBlocking( RakNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, RakNet::TimeUS *timeRead );
+//	static void RecvFromBlocking( UncNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, UncNet::TimeUS *timeRead );
 #if defined(WINDOWS_STORE_RT)
-//	static void RecvFromBlocking_WindowsStore8( RakNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, RakNet::TimeUS *timeRead );
+//	static void RecvFromBlocking_WindowsStore8( UncNetSocket *s, RakPeer *rakPeer, char *dataOut, int *bytesReadOut, SystemAddress *systemAddressOut, UncNet::TimeUS *timeRead );
 #endif
 
 	/// Given a socket and IP, retrieves the subnet mask, on linux the socket is unused
 	/// \param[in] inSock the socket 
 	/// \param[in] inIpString The ip of the interface you wish to retrieve the subnet mask from
 	/// \return Returns the ip dotted subnet mask if successful, otherwise returns empty string ("")
-	static RakNet::RakString GetSubNetForSocketAndIp(__UDPSOCKET__ inSock, RakNet::RakString inIpString);
+	static UncNet::RakString GetSubNetForSocketAndIp(__UDPSOCKET__ inSock, UncNet::RakString inIpString);
 
 
 	/// Sets the socket flags to nonblocking 
 	/// \param[in] listenSocket the socket to set
-//	static void SetNonBlocking( RakNetSocket* listenSocket);
+//	static void SetNonBlocking( UncNetSocket* listenSocket);
 
 
 	/// Retrieve all local IP address in a string format.
@@ -138,7 +138,7 @@ public:
 	/// \param[in] ip The address of the remote host in dotted notation.
 	/// \param[in] port The port number to send to.
 	/// \return 0 on success, nonzero on failure.
-//	static int SendTo( UDPSOCKET s, const char *data, int length, const char ip[ 16 ], unsigned short port, unsigned short remotePortRakNetWasStartedOn_PS3, unsigned int extraSocketOptions, const char *file, const long line );
+//	static int SendTo( UDPSOCKET s, const char *data, int length, const char ip[ 16 ], unsigned short port, unsigned short remotePortUncNetWasStartedOn_PS3, unsigned int extraSocketOptions, const char *file, const long line );
 
 	/// Call sendto' (UDP obviously)
 	/// It won't reach the recipient, except on a LAN
@@ -150,7 +150,7 @@ public:
 	/// \param[in] port The port number to send to.
 	/// \param[in] ttl Max hops of datagram
 	/// \return 0 on success, nonzero on failure.
-//	static int SendToTTL( RakNetSocket *s, const char *data, int length, SystemAddress &systemAddress, int ttl );
+//	static int SendToTTL( UncNetSocket *s, const char *data, int length, SystemAddress &systemAddress, int ttl );
 
 	/// Call sendto (UDP obviously)
 	/// \param[in] s the socket
@@ -159,28 +159,28 @@ public:
 	/// \param[in] binaryAddress The address of the remote host in binary format.
 	/// \param[in] port The port number to send to.
 	/// \return 0 on success, nonzero on failure.
-//	static int SendTo( RakNetSocket *s, const char *data, int length, SystemAddress systemAddress, const char *file, const long line );
+//	static int SendTo( UncNetSocket *s, const char *data, int length, SystemAddress systemAddress, const char *file, const long line );
 
-//	static unsigned short GetLocalPort(RakNetSocket *s);
+//	static unsigned short GetLocalPort(UncNetSocket *s);
 	static unsigned short GetLocalPort( __UDPSOCKET__ s);
-//	static void GetSystemAddress_Old ( RakNetSocket *s, SystemAddress *systemAddressOut );
+//	static void GetSystemAddress_Old ( UncNetSocket *s, SystemAddress *systemAddressOut );
 	static void GetSystemAddress_Old ( __UDPSOCKET__ s, SystemAddress *systemAddressOut );
-//	static void GetSystemAddress ( RakNetSocket *s, SystemAddress *systemAddressOut );
+//	static void GetSystemAddress ( UncNetSocket *s, SystemAddress *systemAddressOut );
 	static void GetSystemAddress ( __UDPSOCKET__ s, SystemAddress *systemAddressOut );
 
 //	static void SetSocketLayerOverride(SocketLayerOverride *_slo);
 //	static SocketLayerOverride* GetSocketLayerOverride(void) {return slo;}
 
-// 	static int SendTo_PS3Lobby( RakNetSocket *s, const char *data, int length, const SystemAddress &systemAddress );
-// 	static int SendTo_PSP2( RakNetSocket *s, const char *data, int length, const SystemAddress &systemAddress );
-// 	static int SendTo_360( RakNetSocket *s, const char *data, int length, const char *voiceData, int voiceLength, const SystemAddress &systemAddress );
-// 	static int SendTo_PC( RakNetSocket *s, const char *data, int length, const SystemAddress &systemAddress, const char *file, const long line );
+// 	static int SendTo_PS3Lobby( UncNetSocket *s, const char *data, int length, const SystemAddress &systemAddress );
+// 	static int SendTo_PSP2( UncNetSocket *s, const char *data, int length, const SystemAddress &systemAddress );
+// 	static int SendTo_360( UncNetSocket *s, const char *data, int length, const char *voiceData, int voiceLength, const SystemAddress &systemAddress );
+// 	static int SendTo_PC( UncNetSocket *s, const char *data, int length, const SystemAddress &systemAddress, const char *file, const long line );
 // #if defined(WINDOWS_STORE_RT)
-// 	static int SendTo_WindowsStore8( RakNetSocket *s, const char *data, int length, const SystemAddress &systemAddress, const char *file, const long line );
+// 	static int SendTo_WindowsStore8( UncNetSocket *s, const char *data, int length, const SystemAddress &systemAddress, const char *file, const long line );
 // #endif
 // 
-// 	static void SetDoNotFragment( RakNetSocket* listenSocket, int opt );
-// 	static void SetSocketOptions( RakNetSocket* listenSocket, bool blockingSocket, bool setBroadcast);
+// 	static void SetDoNotFragment( UncNetSocket* listenSocket, int opt );
+// 	static void SetSocketOptions( UncNetSocket* listenSocket, bool blockingSocket, bool setBroadcast);
 	static void SetSocketOptions( __UDPSOCKET__ listenSocket, bool blockingSocket, bool setBroadcast);
 	
 
@@ -192,6 +192,6 @@ private:
 //	static SocketLayerOverride *slo;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

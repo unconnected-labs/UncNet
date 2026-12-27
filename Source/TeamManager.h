@@ -20,7 +20,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_TeamManager==1
+#if _UNCNET_SUPPORT_TeamManager==1
 
 #ifndef __TEAM_MANAGER_H
 #define __TEAM_MANAGER_H
@@ -29,11 +29,11 @@
 #include "RakMemoryOverride.h"
 #include "NativeTypes.h"
 #include "DS_List.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "DS_Hash.h"
 #include "DS_OrderedList.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -256,7 +256,7 @@ public:
 	/// \internal
 	struct RequestedTeam
 	{
-		RakNet::Time whenRequested;
+		UncNet::Time whenRequested;
 		unsigned int requestIndex;
 		TM_Team *requested;
 		bool isTeamSwitch;
@@ -277,7 +277,7 @@ protected:
 	JoinTeamType joinTeamType;
 	// Set by StoreLastTeams()
 	DataStructures::List<TM_Team*> lastTeams;
-	RakNet::Time whenJoinAnyRequested;
+	UncNet::Time whenJoinAnyRequested;
 	unsigned int joinAnyRequestIndex;
 	void *owner;
 
@@ -429,13 +429,13 @@ public:
 	TeamManager *GetTeamManager(void) const;
 
 	/// \brief Add a new system to send team and team member updates to.
-	/// \param[in] rakNetGUID GUID of the system you are adding. See Packet::rakNetGUID or RakPeerInterface::GetGUIDFromSystemAddress()
-	void AddParticipant(RakNetGUID rakNetGUID);
+	/// \param[in] uncNetGUID GUID of the system you are adding. See Packet::uncNetGUID or RakPeerInterface::GetGUIDFromSystemAddress()
+	void AddParticipant(UncNetGUID uncNetGUID);
 
 	/// \brief Remove a system that was previously added with AddParticipant()
 	/// \details Systems that disconnect are removed automatically
-	/// \param[in] rakNetGUID GUID of the system you are removing. See Packet::rakNetGUID or RakPeerInterface::GetGUIDFromSystemAddress()
-	void RemoveParticipant(RakNetGUID rakNetGUID);
+	/// \param[in] uncNetGUID GUID of the system you are removing. See Packet::uncNetGUID or RakPeerInterface::GetGUIDFromSystemAddress()
+	void RemoveParticipant(UncNetGUID uncNetGUID);
 
 	/// \brief If true, all new connections are added to this world using AddParticipant()
 	/// \details Defaults to true
@@ -444,7 +444,7 @@ public:
 
 	/// Get the participants added with AddParticipant()
 	/// \param[out] participantList Participants added with AddParticipant();
-	void GetParticipantList(DataStructures::List<RakNetGUID> &participantList);
+	void GetParticipantList(DataStructures::List<UncNetGUID> &participantList);
 
 	/// \brief Register a TM_Team object with this system.
 	/// \details Your game should contain instances of TM_Team, for example by using composition with your game's Team or PlayerList class
@@ -524,14 +524,14 @@ public:
 
 	/// \brief Set the host that will perform balancing calculations and send notifications
 	/// \details Operations that can cause conflicts due to latency, such as joining teams, are operated on by the host. The result is sent to all systems added with AddParticipant()
-	/// For a client/server game, call SetHost() with the server's RakNetGUID value on all systems (including the server itself). If you call TeamManager::SetTopology(TM_CLIENT_SERVER), the server will also relay messages between participants.
+	/// For a client/server game, call SetHost() with the server's UncNetGUID value on all systems (including the server itself). If you call TeamManager::SetTopology(TM_CLIENT_SERVER), the server will also relay messages between participants.
 	/// For a peer to peer game, call SetHost() on the same peer when host migration occurs. Use TeamManager::SetTopology(TM_PEER_TO_PEER) in this case.
 	/// \note If using FullyConnectedMesh2, SetHost() is called automatically when ID_FCM2_NEW_HOST is returned.
 	/// \param[in] _hostGuid The host, which is the system that will serialize and resolve team disputes and calculate team balancing.
-	void SetHost(RakNetGUID _hostGuid);
+	void SetHost(UncNetGUID _hostGuid);
 
-	/// \return Returns the current host, or UNASSIGNED_RAKNET_GUID if unknown
-	RakNetGUID GetHost(void) const;
+	/// \return Returns the current host, or UNASSIGNED_UNCNET_GUID if unknown
+	UncNetGUID GetHost(void) const;
 
 	/// \return The \a worldId passed to TeamManagr::AddWorld()
 	WorldId GetWorldId(void) const;
@@ -543,7 +543,7 @@ public:
 	/// \internal
 	struct JoinRequestHelper
 	{
-		RakNet::Time whenRequestMade;
+		UncNet::Time whenRequestMade;
 		unsigned int teamMemberIndex;
 		unsigned int indexIntoTeamsRequested;
 		unsigned int requestIndex;
@@ -552,8 +552,8 @@ public:
 	static int JoinRequestHelperComp(const TM_World::JoinRequestHelper &key, const TM_World::JoinRequestHelper &data);
 
 protected:
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
 
 	// Teams with too many members have those members go to other teams.
 	void EnforceTeamBalance(NoTeamId noTeamSubcategory);
@@ -565,8 +565,8 @@ protected:
 
 
 	// Send a message to all participants
-	void BroadcastToParticipants(RakNet::BitStream *bsOut, RakNetGUID exclusionGuid);
-	void BroadcastToParticipants(unsigned char *data, const int length, RakNetGUID exclusionGuid);
+	void BroadcastToParticipants(UncNet::BitStream *bsOut, UncNetGUID exclusionGuid);
+	void BroadcastToParticipants(unsigned char *data, const int length, UncNetGUID exclusionGuid);
 
 	// 1. If can join a team:
 	// A. teamMember->UpdateTeamsRequestedToNone();
@@ -585,11 +585,11 @@ protected:
 	DataStructures::Hash<NetworkID, TM_TeamMember*, 256, TM_TeamMember::ToUint32> teamMembersHash;
 
 	TeamManager *teamManager;
-	DataStructures::List<RakNetGUID> participants;
+	DataStructures::List<UncNetGUID> participants;
 	DataStructures::List<TM_Team*> teams;
 	DataStructures::List<TM_TeamMember*> teamMembers;
 	bool balanceTeamsIsActive;
-	RakNetGUID hostGuid;
+	UncNetGUID hostGuid;
 	WorldId worldId;
 	bool autoAddParticipants;
 	int teamRequestIndex;
@@ -698,20 +698,20 @@ protected:
 
 	virtual void Update(void);
 	virtual PluginReceiveResult OnReceive(Packet *packet);
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
-	void Send( const RakNet::BitStream * bitStream, const AddressOrGUID systemIdentifier, bool broadcast );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
+	void Send( const UncNet::BitStream * bitStream, const AddressOrGUID systemIdentifier, bool broadcast );
 
-	void EncodeTeamFullOrLocked(RakNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team);
-	void DecomposeTeamFullOrLocked(RakNet::BitStream *bsIn, TM_World **world, TM_TeamMember **teamMember, TM_Team **team,
+	void EncodeTeamFullOrLocked(UncNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team);
+	void DecomposeTeamFullOrLocked(UncNet::BitStream *bsIn, TM_World **world, TM_TeamMember **teamMember, TM_Team **team,
 		uint16_t &currentMembers, uint16_t &memberLimitIncludingBalancing, bool &balancingIsActive, JoinPermissions &joinPermissions);
-	void ProcessTeamAssigned(RakNet::BitStream *bsIn);
+	void ProcessTeamAssigned(UncNet::BitStream *bsIn);
 
-	void EncodeTeamAssigned(RakNet::BitStream *bitStream, TM_TeamMember *teamMember);
+	void EncodeTeamAssigned(UncNet::BitStream *bitStream, TM_TeamMember *teamMember);
 	void RemoveFromTeamsRequestedAndAddTeam(TM_TeamMember *teamMember, TM_Team *team, bool isTeamSwitch, TM_Team *teamToLeave);
 
 	void PushTeamAssigned(TM_TeamMember *teamMember);
-	void PushBitStream(RakNet::BitStream *bitStream);
+	void PushBitStream(UncNet::BitStream *bitStream);
 	void OnUpdateListsToNoTeam(Packet *packet, TM_World *world);
 	void OnUpdateTeamsRequestedToAny(Packet *packet, TM_World *world);
 	void OnJoinAnyTeam(Packet *packet, TM_World *world);
@@ -727,13 +727,13 @@ protected:
 	void OnSetBalanceTeamsInitial(Packet *packet, TM_World *world);
 
 
-	void EncodeTeamFull(RakNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team);
-	void EncodeTeamLocked(RakNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team);
+	void EncodeTeamFull(UncNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team);
+	void EncodeTeamLocked(UncNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team);
 
 	/// \brief When you get ID_TEAM_BALANCER_TEAM_ASSIGNED, pass the packet to this function to read out parameters
 	/// \param[in] A packet where packet->data[0]==ID_TEAM_BALANCER_TEAM_ASSIGNED
 	/// \return true on success, false on read error
-	void DecodeTeamAssigned(RakNet::BitStream *bsIn, TM_World **world, TM_TeamMember **teamMember, NoTeamId &noTeamSubcategory,
+	void DecodeTeamAssigned(UncNet::BitStream *bsIn, TM_World **world, TM_TeamMember **teamMember, NoTeamId &noTeamSubcategory,
 		JoinTeamType &joinTeamType, DataStructures::List<TM_Team *> &newTeam,
 		DataStructures::List<TM_Team *> &teamsLeft, DataStructures::List<TM_Team *> &teamsJoined);
 
@@ -749,9 +749,9 @@ protected:
 	friend class TM_Team;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif // __TEAM_MANAGER_H
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*
 

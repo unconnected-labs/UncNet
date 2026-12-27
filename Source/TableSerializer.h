@@ -15,38 +15,38 @@
 #include "DS_Table.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 	class BitStream;
 }
 
-namespace RakNet
+namespace UncNet
 {
 
 class RAK_DLL_EXPORT TableSerializer
 {
 public:
-	static void SerializeTable(DataStructures::Table *in, RakNet::BitStream *out);
+	static void SerializeTable(DataStructures::Table *in, UncNet::BitStream *out);
 	static bool DeserializeTable(unsigned char *serializedTable, unsigned int dataLength, DataStructures::Table *out);
-	static bool DeserializeTable(RakNet::BitStream *in, DataStructures::Table *out);
-	static void SerializeColumns(DataStructures::Table *in, RakNet::BitStream *out);
-	static void SerializeColumns(DataStructures::Table *in, RakNet::BitStream *out, DataStructures::List<int> &skipColumnIndices);
-	static bool DeserializeColumns(RakNet::BitStream *in, DataStructures::Table *out);	
-	static void SerializeRow(DataStructures::Table::Row *in, unsigned keyIn, const DataStructures::List<DataStructures::Table::ColumnDescriptor> &columns, RakNet::BitStream *out);
-	static void SerializeRow(DataStructures::Table::Row *in, unsigned keyIn, const DataStructures::List<DataStructures::Table::ColumnDescriptor> &columns, RakNet::BitStream *out, DataStructures::List<int> &skipColumnIndices);
-	static bool DeserializeRow(RakNet::BitStream *in, DataStructures::Table *out);
-	static void SerializeCell(RakNet::BitStream *out, DataStructures::Table::Cell *cell, DataStructures::Table::ColumnType columnType);
-	static bool DeserializeCell(RakNet::BitStream *in, DataStructures::Table::Cell *cell, DataStructures::Table::ColumnType columnType);
-	static void SerializeFilterQuery(RakNet::BitStream *in, DataStructures::Table::FilterQuery *query);
+	static bool DeserializeTable(UncNet::BitStream *in, DataStructures::Table *out);
+	static void SerializeColumns(DataStructures::Table *in, UncNet::BitStream *out);
+	static void SerializeColumns(DataStructures::Table *in, UncNet::BitStream *out, DataStructures::List<int> &skipColumnIndices);
+	static bool DeserializeColumns(UncNet::BitStream *in, DataStructures::Table *out);	
+	static void SerializeRow(DataStructures::Table::Row *in, unsigned keyIn, const DataStructures::List<DataStructures::Table::ColumnDescriptor> &columns, UncNet::BitStream *out);
+	static void SerializeRow(DataStructures::Table::Row *in, unsigned keyIn, const DataStructures::List<DataStructures::Table::ColumnDescriptor> &columns, UncNet::BitStream *out, DataStructures::List<int> &skipColumnIndices);
+	static bool DeserializeRow(UncNet::BitStream *in, DataStructures::Table *out);
+	static void SerializeCell(UncNet::BitStream *out, DataStructures::Table::Cell *cell, DataStructures::Table::ColumnType columnType);
+	static bool DeserializeCell(UncNet::BitStream *in, DataStructures::Table::Cell *cell, DataStructures::Table::ColumnType columnType);
+	static void SerializeFilterQuery(UncNet::BitStream *in, DataStructures::Table::FilterQuery *query);
 	// Note that this allocates query->cell->c!
-	static bool DeserializeFilterQuery(RakNet::BitStream *out, DataStructures::Table::FilterQuery *query);
-	static void SerializeFilterQueryList(RakNet::BitStream *in, DataStructures::Table::FilterQuery *query, unsigned int numQueries, unsigned int maxQueries);
+	static bool DeserializeFilterQuery(UncNet::BitStream *out, DataStructures::Table::FilterQuery *query);
+	static void SerializeFilterQueryList(UncNet::BitStream *in, DataStructures::Table::FilterQuery *query, unsigned int numQueries, unsigned int maxQueries);
 	// Note that this allocates queries, cells, and query->cell->c!. Use DeallocateQueryList to free.
-	static bool DeserializeFilterQueryList(RakNet::BitStream *out, DataStructures::Table::FilterQuery **query, unsigned int *numQueries, unsigned int maxQueries, int allocateExtraQueries=0);
+	static bool DeserializeFilterQueryList(UncNet::BitStream *out, DataStructures::Table::FilterQuery **query, unsigned int *numQueries, unsigned int maxQueries, int allocateExtraQueries=0);
 	static void DeallocateQueryList(DataStructures::Table::FilterQuery *query, unsigned int numQueries);
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
@@ -145,11 +145,11 @@ void main(void)
 	table.SortTable(queries, 4, rows);
 	unsigned i;
 	char out[256];
-	RAKNET_DEBUG_PRINTF("Sort: Ascending except for column index 3\n");
+	UNCNET_DEBUG_PRINTF("Sort: Ascending except for column index 3\n");
 	for (i=0; i < table.GetRowCount(); i++)
 	{
 		table.PrintRow(out,256,',',true, rows[i]);
-		RAKNET_DEBUG_PRINTF("%s\n", out);
+		UNCNET_DEBUG_PRINTF("%s\n", out);
 	}
 
 	// Test query:
@@ -161,11 +161,11 @@ void main(void)
 	columnsToReturn[3]=4;
 	DataStructures::Table resultsTable;
 	table.QueryTable(columnsToReturn,4,0,0,&resultsTable);
-	RAKNET_DEBUG_PRINTF("Query: Don't return column 3, and swap columns 0 and 2:\n");
+	UNCNET_DEBUG_PRINTF("Query: Don't return column 3, and swap columns 0 and 2:\n");
 	for (i=0; i < resultsTable.GetRowCount(); i++)
 	{
 		resultsTable.PrintRow(out,256,',',true, resultsTable.GetRowByIndex(i));
-		RAKNET_DEBUG_PRINTF("%s\n", out);
+		UNCNET_DEBUG_PRINTF("%s\n", out);
 	}
 
 	// Test filter:
@@ -175,11 +175,11 @@ void main(void)
 	inclusionFilters[0].operation=DataStructures::Table::QF_IS_EMPTY;
 	// inclusionFilters[0].cellValue; // Unused for IS_EMPTY
 	table.QueryTable(0,0,inclusionFilters,1,&resultsTable);
-	RAKNET_DEBUG_PRINTF("Filter: Only return rows with column index 4 empty:\n");
+	UNCNET_DEBUG_PRINTF("Filter: Only return rows with column index 4 empty:\n");
 	for (i=0; i < resultsTable.GetRowCount(); i++)
 	{
 		resultsTable.PrintRow(out,256,',',true, resultsTable.GetRowByIndex(i));
-		RAKNET_DEBUG_PRINTF("%s\n", out);
+		UNCNET_DEBUG_PRINTF("%s\n", out);
 	}
 
 	// Column 5 empty and column 0 == Kevin Jenkins
@@ -189,29 +189,29 @@ void main(void)
 	inclusionFilters[1].operation=DataStructures::Table::QF_EQUAL;
 	inclusionFilters[1].cellValue.Set("Kevin Jenkins");
 	table.QueryTable(0,0,inclusionFilters,2,&resultsTable);
-	RAKNET_DEBUG_PRINTF("Filter: Column 5 empty and column 0 == Kevin Jenkins:\n");
+	UNCNET_DEBUG_PRINTF("Filter: Column 5 empty and column 0 == Kevin Jenkins:\n");
 	for (i=0; i < resultsTable.GetRowCount(); i++)
 	{
 		resultsTable.PrintRow(out,256,',',true, resultsTable.GetRowByIndex(i));
-		RAKNET_DEBUG_PRINTF("%s\n", out);
+		UNCNET_DEBUG_PRINTF("%s\n", out);
 	}
 
-	RakNet::BitStream bs;
-	RAKNET_DEBUG_PRINTF("PreSerialize:\n");
+	UncNet::BitStream bs;
+	UNCNET_DEBUG_PRINTF("PreSerialize:\n");
 	for (i=0; i < table.GetRowCount(); i++)
 	{
 		table.PrintRow(out,256,',',true, table.GetRowByIndex(i));
-		RAKNET_DEBUG_PRINTF("%s\n", out);
+		UNCNET_DEBUG_PRINTF("%s\n", out);
 	}
 	StringCompressor::AddReference();
 	TableSerializer::Serialize(&table, &bs);
 	TableSerializer::Deserialize(&bs, &table);
 	StringCompressor::RemoveReference();
-	RAKNET_DEBUG_PRINTF("PostDeserialize:\n");
+	UNCNET_DEBUG_PRINTF("PostDeserialize:\n");
 	for (i=0; i < table.GetRowCount(); i++)
 	{
 		table.PrintRow(out,256,',',true, table.GetRowByIndex(i));
-		RAKNET_DEBUG_PRINTF("%s\n", out);
+		UNCNET_DEBUG_PRINTF("%s\n", out);
 	}
 	int a=5;
 }

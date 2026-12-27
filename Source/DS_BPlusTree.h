@@ -36,7 +36,7 @@
 #include "RakMemoryOverride.h"
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	/// Used in the BPlusTree.  Used for both leaf and index nodes.
@@ -998,9 +998,9 @@ namespace DataStructures
 		void BPlusTree<KeyType, DataType, order>::PrintLeaf(Page<KeyType, DataType, order> * leaf, int index)
 	{
 		int i;
-		RAKNET_DEBUG_PRINTF("%i] SELF=%p\n", index+1, leaf);
+		UNCNET_DEBUG_PRINTF("%i] SELF=%p\n", index+1, leaf);
 		for (i=0; i < leaf->size; i++)
-			RAKNET_DEBUG_PRINTF(" %i. %i\n", i+1, leaf->data[i]);
+			UNCNET_DEBUG_PRINTF(" %i. %i\n", i+1, leaf->data[i]);
 	}
 	template<class KeyType, class DataType, int order>
 		void BPlusTree<KeyType, DataType, order>::PrintLeaves(void)
@@ -1038,35 +1038,35 @@ namespace DataStructures
 		int i,j;
 		if (root)
 		{
-			RAKNET_DEBUG_PRINTF("%p(", root);
+			UNCNET_DEBUG_PRINTF("%p(", root);
 			for (i=0; i < root->size; i++)
 			{
-				RAKNET_DEBUG_PRINTF("%i ", root->keys[i]);
+				UNCNET_DEBUG_PRINTF("%i ", root->keys[i]);
 			}
-			RAKNET_DEBUG_PRINTF(") ");
-			RAKNET_DEBUG_PRINTF("\n");
+			UNCNET_DEBUG_PRINTF(") ");
+			UNCNET_DEBUG_PRINTF("\n");
 		}
 		while (queue.Size())
 		{
 			ptr=queue.Pop();
 			if (ptr==0)
-				RAKNET_DEBUG_PRINTF("\n");
+				UNCNET_DEBUG_PRINTF("\n");
 			else if (ptr->isLeaf==false)
 			{
 				for (i=0; i < ptr->size+1; i++)
 				{
-					RAKNET_DEBUG_PRINTF("%p(", ptr->children[i]);
-					//RAKNET_DEBUG_PRINTF("(", ptr->children[i]);
+					UNCNET_DEBUG_PRINTF("%p(", ptr->children[i]);
+					//UNCNET_DEBUG_PRINTF("(", ptr->children[i]);
 					for (j=0; j < ptr->children[i]->size; j++)
-						RAKNET_DEBUG_PRINTF("%i ", ptr->children[i]->keys[j]);
-					RAKNET_DEBUG_PRINTF(") ");
+						UNCNET_DEBUG_PRINTF("%i ", ptr->children[i]->keys[j]);
+					UNCNET_DEBUG_PRINTF(") ");
 					queue.Push(ptr->children[i],_FILE_AND_LINE_);
 				}
 			 	queue.Push(0,_FILE_AND_LINE_);
-				RAKNET_DEBUG_PRINTF(" -- ");
+				UNCNET_DEBUG_PRINTF(" -- ");
 			}
 		}
-		RAKNET_DEBUG_PRINTF("\n");
+		UNCNET_DEBUG_PRINTF("\n");
 	}
 }
 #ifdef _MSC_VER
@@ -1097,7 +1097,7 @@ void main(void)
 
 	for (testSize=0; testSize < 514; testSize++)
 	{
-		RAKNET_DEBUG_PRINTF("TestSize=%i\n", testSize);
+		UNCNET_DEBUG_PRINTF("TestSize=%i\n", testSize);
 
 		for (i=0; i < testSize; i++)
 			haveList.Insert(i);
@@ -1147,7 +1147,7 @@ void main(void)
 		haveList.Clear(_FILE_AND_LINE_);
 	}
 
-	RAKNET_DEBUG_PRINTF("Done. %i\n", btree.Size());
+	UNCNET_DEBUG_PRINTF("Done. %i\n", btree.Size());
 	char ch[256];
 	Gets(ch, sizeof(ch));
 }

@@ -31,7 +31,7 @@ struct FileListNodeContext
 	unsigned int dataLength;
 };
 
-inline RakNet::BitStream& operator<<(RakNet::BitStream& out, FileListNodeContext& in)
+inline UncNet::BitStream& operator<<(UncNet::BitStream& out, FileListNodeContext& in)
 {
 	out.Write(in.op);
 	out.Write(in.flnc_extraData1);
@@ -39,7 +39,7 @@ inline RakNet::BitStream& operator<<(RakNet::BitStream& out, FileListNodeContext
 	out.Write(in.flnc_extraData3);
 	return out;
 }
-inline RakNet::BitStream& operator>>(RakNet::BitStream& in, FileListNodeContext& out)
+inline UncNet::BitStream& operator>>(UncNet::BitStream& in, FileListNodeContext& out)
 {
 	in.Read(out.op);
 	bool success = in.Read(out.flnc_extraData1);

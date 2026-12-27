@@ -30,7 +30,7 @@
 
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 class RAK_DLL_EXPORT SignaledEvent
@@ -64,6 +64,6 @@ protected:
 #endif
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

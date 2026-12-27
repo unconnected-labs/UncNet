@@ -25,26 +25,26 @@
 #include "DS_Queue.h"
 #include "BitStream.h"
 #include "InternalPacket.h"
-#include "RakNetStatistics.h"
+#include "UncNetStatistics.h"
 #include "DR_SHA1.h"
 #include "DS_OrderedList.h"
 #include "DS_RangeList.h"
 #include "DS_BPlusTree.h"
 #include "DS_MemoryPool.h"
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #include "DS_Heap.h"
 #include "BitStream.h"
 #include "NativeFeatureIncludes.h"
 #include "SecureHandshake.h"
 #include "PluginInterface2.h"
 #include "Rand.h"
-#include "RakNetSocket2.h"
+#include "UncNetSocket2.h"
 
 #if USE_SLIDING_WINDOW_CONGESTION_CONTROL!=1
-#include "CCRakNetUDT.h"
+#include "CCUncNetUDT.h"
 #define INCLUDE_TIMESTAMP_WITH_DATAGRAMS 1
 #else
-#include "CCRakNetSlidingWindow.h"
+#include "CCUncNetSlidingWindow.h"
 #define INCLUDE_TIMESTAMP_WITH_DATAGRAMS 0
 #endif
 
@@ -53,11 +53,11 @@
 
 #define RESEND_TREE_ORDER 32
 
-namespace RakNet {
+namespace UncNet {
 
 	/// Forward declarations
 class PluginInterface2;
-class RakNetRandom;
+class UncNetRandom;
 typedef uint64_t reliabilityHeapWeightType;
 
 // int SplitPacketIndexComp( SplitPacketIndexType const &key, InternalPacket* const &data );
@@ -87,11 +87,11 @@ struct BPSTracker
 	~BPSTracker();
 	void Reset(const char *file, unsigned int line);
 	inline void Push1(CCTimeType time, uint64_t value1) {dataQueue.Push(TimeAndValue2(time,value1),_FILE_AND_LINE_); total1+=value1; lastSec1+=value1;}
-//	void Push2(RakNet::TimeUS time, uint64_t value1, uint64_t value2);
+//	void Push2(UncNet::TimeUS time, uint64_t value1, uint64_t value2);
 	inline uint64_t GetBPS1(CCTimeType time) {(void) time; return lastSec1;}
 	inline uint64_t GetBPS1Threadsafe(CCTimeType time) {(void) time; return lastSec1;}
-//	uint64_t GetBPS2(RakNetTimeUS time);
-//	void GetBPS1And2(RakNetTimeUS time, uint64_t &out1, uint64_t &out2);
+//	uint64_t GetBPS2(UncNetTimeUS time);
+//	void GetBPS1And2(UncNetTimeUS time, uint64_t &out1, uint64_t &out2);
 	uint64_t GetTotal1(void) const;
 //	uint64_t GetTotal2(void) const;
 
@@ -100,7 +100,7 @@ struct BPSTracker
 		TimeAndValue2();
 		~TimeAndValue2();
 		TimeAndValue2(CCTimeType t, uint64_t v1);
-	//	TimeAndValue2(RakNet::TimeUS t, uint64_t v1, uint64_t v2);
+	//	TimeAndValue2(UncNet::TimeUS t, uint64_t v1, uint64_t v2);
 	//	uint64_t value1, value2;
 		uint64_t value1;
 		CCTimeType time;
@@ -110,7 +110,7 @@ struct BPSTracker
 //	uint64_t total2, lastSec2;
 	DataStructures::Queue<TimeAndValue2> dataQueue;
 	void ClearExpired1(CCTimeType time);
-//	void ClearExpired2(RakNet::TimeUS time);
+//	void ClearExpired2(UncNet::TimeUS time);
 };
 
 /// Datagram reliable, ordered, unordered and sequenced sends.  Flow control.  Message splitting, reassembly, and coalescence.
@@ -130,11 +130,11 @@ public:
 	/// Set the time, in MS, to use before considering ourselves disconnected after not being able to deliver a reliable packet
 	/// Default time is 10,000 or 10 seconds in release and 30,000 or 30 seconds in debug.
 	/// \param[in] time Time, in MS
-	void SetTimeoutTime( RakNet::TimeMS time );
+	void SetTimeoutTime( UncNet::TimeMS time );
 
 	/// Returns the value passed to SetTimeoutTime. or the default if it was never called
 	/// \param[out] the value passed to SetTimeoutTime
-	RakNet::TimeMS GetTimeoutTime(void);
+	UncNet::TimeMS GetTimeoutTime(void);
 
 	/// Packets are read directly from the socket layer and skip the reliability layer because unconnected players do not use the reliability layer
 	/// This function takes packet data after a player has been confirmed as connected.
@@ -147,7 +147,7 @@ public:
 	/// \retval false Modified packet
 	bool HandleSocketReceiveFromConnectedPlayer(
 		const char *buffer, unsigned int length, SystemAddress &systemAddress, DataStructures::List<PluginInterface2*> &messageHandlerList, int MTUSize,
-		RakNetSocket2 *s, RakNetRandom *rnr, CCTimeType timeRead, BitStream &updateBitStream);
+		UncNetSocket2 *s, UncNetRandom *rnr, CCTimeType timeRead, BitStream &updateBitStream);
 
 	/// This allocates bytes and writes a user-level message to those bytes.
 	/// \param[out] data The message
@@ -162,7 +162,7 @@ public:
 	/// \param[in] orderingChannel 0 to 31.  Specifies what channel to use, for relational ordering and sequencing of packets.
 	/// \param[in] makeDataCopy If true \a data will be copied.  Otherwise, only a pointer will be stored.
 	/// \param[in] MTUSize maximum datagram size
-	/// \param[in] currentTime Current time, as per RakNet::GetTimeMS()
+	/// \param[in] currentTime Current time, as per UncNet::GetTimeMS()
 	/// \param[in] receipt This number will be returned back with ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS and is only returned with the reliability types that contain RECEIPT in the name
 	/// \return True or false for success or failure.
 	bool Send( char *data, BitSize_t numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, unsigned char orderingChannel, bool makeDataCopy, int MTUSize, CCTimeType currentTime, uint32_t receipt );
@@ -174,10 +174,10 @@ public:
 	/// \param[in] time current system time
 	/// \param[in] maxBitsPerSecond if non-zero, enforces that outgoing bandwidth does not exceed this amount
 	/// \param[in] messageHandlerList A list of registered plugins
-	void Update( RakNetSocket2 *s, SystemAddress &systemAddress, int MTUSize, CCTimeType time,
+	void Update( UncNetSocket2 *s, SystemAddress &systemAddress, int MTUSize, CCTimeType time,
 		unsigned bitsPerSecondLimit,
 		DataStructures::List<PluginInterface2*> &messageHandlerList,
-		RakNetRandom *rnr, BitStream &updateBitStream);
+		UncNetRandom *rnr, BitStream &updateBitStream);
 	
 	/// Were you ever unable to deliver a packet despite retries?
 	/// \return true means the connection has been lost.  Otherwise not.
@@ -188,50 +188,50 @@ public:
 
 	/// Get Statistics
 	/// \return A pointer to a static struct, filled out with current statistical information.
-	RakNetStatistics * GetStatistics( RakNetStatistics *rns );
+	UncNetStatistics * GetStatistics( UncNetStatistics *rns );
 
 	///Are we waiting for any data to be sent out or be processed by the player?
 	bool IsOutgoingDataWaiting(void);
 	bool AreAcksWaiting(void);
 
 	// Set outgoing lag and packet loss properties
-	void ApplyNetworkSimulator( double _maxSendBPS, RakNet::TimeMS _minExtraPing, RakNet::TimeMS _extraPingVariance );
+	void ApplyNetworkSimulator( double _maxSendBPS, UncNet::TimeMS _minExtraPing, UncNet::TimeMS _extraPingVariance );
 
 	/// Returns if you previously called ApplyNetworkSimulator
 	/// \return If you previously called ApplyNetworkSimulator
 	bool IsNetworkSimulatorActive( void );
 
 	void SetSplitMessageProgressInterval(int interval);
-	void SetUnreliableTimeout(RakNet::TimeMS timeoutMS);
+	void SetUnreliableTimeout(UncNet::TimeMS timeoutMS);
 	/// Has a lot of time passed since the last ack
-	bool AckTimeout(RakNet::Time curTime);
+	bool AckTimeout(UncNet::Time curTime);
 	CCTimeType GetNextSendTime(void) const;
 	CCTimeType GetTimeBetweenPackets(void) const;
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
 	CCTimeType GetAckPing(void) const;
 #endif
-	RakNet::TimeMS GetTimeLastDatagramArrived(void) const {return timeLastDatagramArrived;}
+	UncNet::TimeMS GetTimeLastDatagramArrived(void) const {return timeLastDatagramArrived;}
 
 	// If true, will update time between packets quickly based on ping calculations
 	//void SetDoFastThroughputReactions(bool fast);
 
 	// Encoded as numMessages[unsigned int], message1BitLength[unsigned int], message1Data (aligned), ...
-	//void GetUndeliveredMessages(RakNet::BitStream *messages, int MTUSize);
+	//void GetUndeliveredMessages(UncNet::BitStream *messages, int MTUSize);
 
 private:
 	/// Send the contents of a bitstream to the socket
 	/// \param[in] s The socket used for sending data
 	/// \param[in] systemAddress The address and port to send to
 	/// \param[in] bitStream The data to send.
-	void SendBitStream( RakNetSocket2 *s, SystemAddress &systemAddress, RakNet::BitStream *bitStream, RakNetRandom *rnr, CCTimeType currentTime);
+	void SendBitStream( UncNetSocket2 *s, SystemAddress &systemAddress, UncNet::BitStream *bitStream, UncNetRandom *rnr, CCTimeType currentTime);
 
 	///Parse an internalPacket and create a bitstream to represent this data
 	/// \return Returns number of bits used
-	BitSize_t WriteToBitStreamFromInternalPacket( RakNet::BitStream *bitStream, const InternalPacket *const internalPacket, CCTimeType curTime );
+	BitSize_t WriteToBitStreamFromInternalPacket( UncNet::BitStream *bitStream, const InternalPacket *const internalPacket, CCTimeType curTime );
 
 
 	/// Parse a bitstream and create an internal packet to represent this data
-	InternalPacket* CreateInternalPacketFromBitStream( RakNet::BitStream *bitStream, CCTimeType time );
+	InternalPacket* CreateInternalPacketFromBitStream( UncNet::BitStream *bitStream, CCTimeType time );
 
 	/// Does what the function name says
 	unsigned RemovePacketFromResendListAndDeleteOlderReliableSequenced( const MessageNumberType messageNumber, CCTimeType time, DataStructures::List<PluginInterface2*> &messageHandlerList, const SystemAddress &systemAddress );
@@ -271,11 +271,11 @@ private:
 	void SplitPacket( InternalPacket *internalPacket );
 
 	/// Insert a packet into the split packet list
-	void InsertIntoSplitPacketList( InternalPacket * internalPacket, CCTimeType time );
+	bool InsertIntoSplitPacketList( InternalPacket * internalPacket, CCTimeType time );
 
 	/// Take all split chunks with the specified splitPacketId and try to reconstruct a packet. If we can, allocate and return it.  Otherwise return 0
 	InternalPacket * BuildPacketFromSplitPacketList( SplitPacketIdType splitPacketId, CCTimeType time,
-		RakNetSocket2 *s, SystemAddress &systemAddress, RakNetRandom *rnr, BitStream &updateBitStream);
+		UncNetSocket2 *s, SystemAddress &systemAddress, UncNetRandom *rnr, BitStream &updateBitStream);
 	InternalPacket * BuildPacketFromSplitPacketList( SplitPacketChannel *splitPacketChannel, CCTimeType time );
 
 	/// Delete any unreliable split packets that have long since expired
@@ -311,7 +311,7 @@ private:
 
 
 	/// Does this packet number represent a packet that was skipped (out of order?)
-	//unsigned int IsReceivedPacketHole(unsigned int input, RakNet::TimeMS currentTime) const;
+	//unsigned int IsReceivedPacketHole(unsigned int input, UncNet::TimeMS currentTime) const;
 
 	/// Skip an element in the received packets list
 	//unsigned int MakeReceivedPacketHole(unsigned int input) const;
@@ -355,12 +355,12 @@ private:
 	struct UnreliableWithAckReceiptNode
 	{
 		UnreliableWithAckReceiptNode() {}
-		UnreliableWithAckReceiptNode(DatagramSequenceNumberType _datagramNumber, uint32_t _sendReceiptSerial, RakNet::TimeUS _nextActionTime) :
+		UnreliableWithAckReceiptNode(DatagramSequenceNumberType _datagramNumber, uint32_t _sendReceiptSerial, UncNet::TimeUS _nextActionTime) :
 			datagramNumber(_datagramNumber), sendReceiptSerial(_sendReceiptSerial), nextActionTime(_nextActionTime)
 		{}
 		DatagramSequenceNumberType datagramNumber;
 		uint32_t sendReceiptSerial;
-		RakNet::TimeUS nextActionTime;
+		UncNet::TimeUS nextActionTime;
 	};
 	DataStructures::List<UnreliableWithAckReceiptNode> unreliableWithAckReceiptHistory;
 
@@ -388,7 +388,7 @@ private:
 	// Set to the current time if it is not zero, and we get incoming data
 	// If the current time - timeResendQueueNonEmpty is greater than a threshold, we are disconnected
 //	CCTimeType timeResendQueueNonEmpty;
-	RakNet::TimeMS timeLastDatagramArrived;
+	UncNet::TimeMS timeLastDatagramArrived;
 
 
 	// If we backoff due to packetloss, don't remeasure until all waiting resends have gone out or else we overcount
@@ -411,14 +411,14 @@ private:
 	MessageNumberType sendReliableMessageNumberIndex;
 	MessageNumberType internalOrderIndex;
 	//unsigned int windowSize;
-	//RakNet::BitStream updateBitStream;
+	//UncNet::BitStream updateBitStream;
 	bool deadConnection, cheater;
 	SplitPacketIdType splitPacketId;
-	RakNet::TimeMS timeoutTime; // How long to wait in MS before timing someone out
+	UncNet::TimeMS timeoutTime; // How long to wait in MS before timing someone out
 	//int MAX_AVERAGE_PACKETS_PER_SECOND; // Name says it all
 //	int RECEIVED_PACKET_LOG_LENGTH, requestedReceivedPacketLogLength; // How big the receivedPackets array is
 //	unsigned int *receivedPackets;
-	RakNetStatistics statistics;
+	UncNetStatistics statistics;
 
 	// Algorithm for blending ordered and sequenced on the same channel:
 	// 1. Each ordered message transmits OrderingIndexType orderedWriteIndex. There are NUMBER_OF_ORDERED_STREAMS independent values of these. The value
@@ -498,19 +498,19 @@ private:
 #ifdef _DEBUG
 	struct DataAndTime//<InternalPacket>
 	{
-		RakNetSocket2 *s;
+		UncNetSocket2 *s;
 		char data[ MAXIMUM_MTU_SIZE ];
 		unsigned int length;
-		RakNet::TimeMS sendTime;
+		UncNet::TimeMS sendTime;
 		//	SystemAddress systemAddress;
-		unsigned short remotePortRakNetWasStartedOn_PS3;
+		unsigned short remotePortUncNetWasStartedOn_PS3;
 		unsigned int extraSocketOptions;
 	};
 	DataStructures::Queue<DataAndTime*> delayList;
 
 	// Internet simulator
 	double packetloss;
-	RakNet::TimeMS minExtraPing, extraPingVariance;
+	UncNet::TimeMS minExtraPing, extraPingVariance;
 #endif
 
 	CCTimeType elapsedTimeSinceLastUpdate;
@@ -519,9 +519,9 @@ private:
 
 	
 #if USE_SLIDING_WINDOW_CONGESTION_CONTROL==1
-	RakNet::CCRakNetSlidingWindow congestionManager;
+	UncNet::CCUncNetSlidingWindow congestionManager;
 #else
-	RakNet::CCRakNetUDT congestionManager;
+	UncNet::CCUncNetUDT congestionManager;
 #endif
 
 
@@ -540,7 +540,7 @@ private:
 	void PopListHead(bool modifyUnacknowledgedBytes);
 	bool IsResendQueueEmpty(void) const;
 	void SortSplitPacketList(DataStructures::List<InternalPacket*> &data, unsigned int leftEdge, unsigned int rightEdge) const;
-	void SendACKs(RakNetSocket2 *s, SystemAddress &systemAddress, CCTimeType time, RakNetRandom *rnr, BitStream &updateBitStream);
+	void SendACKs(UncNetSocket2 *s, SystemAddress &systemAddress, CCTimeType time, UncNetRandom *rnr, BitStream &updateBitStream);
 
 	DataStructures::List<InternalPacket*> packetsToSendThisUpdate;
 	DataStructures::List<bool> packetsToDeallocThisUpdate;
@@ -591,6 +591,6 @@ protected:
 #endif // LIBCAT_SECURITY
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

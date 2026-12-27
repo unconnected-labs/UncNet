@@ -132,6 +132,6 @@ void ByteQueue::Print(void)
 {
 	unsigned i;
 	for (i=readOffset; i!=writeOffset; i++)
-		RAKNET_DEBUG_PRINTF("%i ", data[i]);
-	RAKNET_DEBUG_PRINTF("\n");
+		UNCNET_DEBUG_PRINTF("%i ", data[i]);
+	UNCNET_DEBUG_PRINTF("\n");
 }

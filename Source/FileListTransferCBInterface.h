@@ -22,7 +22,7 @@
 #pragma warning( push )
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 
 /// \brief Used by FileListTransfer plugin as a callback for when we get a file.
@@ -70,7 +70,7 @@ public:
 		SystemAddress senderSystemAddress;
 
 		/// \brief Who sent this file. Not valid when using TCP, only RakPeer (UDP)
-		RakNetGUID senderGuid;
+		UncNetGUID senderGuid;
 	};
 
 	// Note: If this structure is changed the struct in the swig files need to be changed as well
@@ -80,7 +80,7 @@ public:
 		OnFileStruct *onFileStruct;
 		/// \param[out] partCount The zero based index into partTotal. The percentage complete done of this file is 100 * (partCount+1)/partTotal
 		unsigned int partCount;
-		/// \param[out] partTotal The total number of parts this file was split into. Each part will be roughly the MTU size, minus the UDP header and RakNet headers
+		/// \param[out] partTotal The total number of parts this file was split into. Each part will be roughly the MTU size, minus the UDP header and UncNet headers
 		unsigned int partTotal;
 		/// \param[out] dataChunkLength How many bytes long firstDataChunk and iriDataChunk are
 		unsigned int dataChunkLength;
@@ -93,8 +93,8 @@ public:
 		/// \param[out] Who sent this file
 		SystemAddress senderSystemAddress;
 		/// \param[out] Who sent this file. Not valid when using TCP, only RakPeer (UDP)
-		RakNetGUID senderGuid;
-		/// \param[in] allocateIrIDataChunkAutomatically If true, then RakNet will hold iriDataChunk for you and return it in OnFile. Defaults to true
+		UncNetGUID senderGuid;
+		/// \param[in] allocateIrIDataChunkAutomatically If true, then UncNet will hold iriDataChunk for you and return it in OnFile. Defaults to true
 		bool allocateIrIDataChunkAutomatically;
 	};
 
@@ -114,7 +114,7 @@ public:
 		SystemAddress senderSystemAddress;
 
 		/// \brief Who sent this file. Not valid when using TCP, only RakPeer (UDP)
-		RakNetGUID senderGuid;
+		UncNetGUID senderGuid;
 	};
 
 	FileListTransferCBInterface() {}
@@ -122,16 +122,16 @@ public:
 
 	/// \brief Got a file.
 	/// \details This structure is only valid for the duration of this function call.
-	/// \return Return true to have RakNet delete the memory allocated to hold this file for this function call.
+	/// \return Return true to have UncNet delete the memory allocated to hold this file for this function call.
 	virtual bool OnFile(OnFileStruct *onFileStruct)=0;
 
-	/// \brief Got part of a big file internally in RakNet
+	/// \brief Got part of a big file internally in UncNet
 	/// \details This is called in one of two circumstances: Either the transport layer is returning ID_PROGRESS_NOTIFICATION, or you got a block via IncrementalReadInterface
 	/// If the transport layer is returning ID_PROGRESS_NOTIFICATION (see RakPeer::SetSplitMessageProgressInterval()) then FileProgressStruct::iriDataChunk will be 0.
 	/// If this is a block via IncrementalReadInterface, then iriDataChunk will point to the block just downloaded.
 	/// If not using IncrementalReadInterface, then you only care about partCount and partTotal to tell how far the download has progressed. YOu can use firstDataChunk to read the first part of the file if desired. The file is usable when you get the OnFile callback.
-	/// If using IncrementalReadInterface and you let RakNet buffer the files in memory (default), then it is the same as above. The file is usable when you get the OnFile callback.
-	/// If using IncrementalReadInterface and you do not let RakNet buffer the files in memory, then set allocateIrIDataChunkAutomatically to false. Write the file to disk whenever you get OnFileProgress and iriDataChunk is not 0, and ignore OnFile.
+	/// If using IncrementalReadInterface and you let UncNet buffer the files in memory (default), then it is the same as above. The file is usable when you get the OnFile callback.
+	/// If using IncrementalReadInterface and you do not let UncNet buffer the files in memory, then set allocateIrIDataChunkAutomatically to false. Write the file to disk whenever you get OnFileProgress and iriDataChunk is not 0, and ignore OnFile.
 	virtual void OnFileProgress(FileProgressStruct *fps)=0;
 
 	/// \brief Called while the handler is active by FileListTransfer
@@ -152,7 +152,7 @@ public:
 	virtual void OnDereference(void) {}
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #ifdef _MSC_VER
 #pragma warning( pop )

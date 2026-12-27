@@ -13,7 +13,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_FileOperations==1
 
 #ifndef __FILE_LIST
 #define __FILE_LIST
@@ -21,7 +21,7 @@
 #include "Export.h"
 #include "DS_List.h"
 #include "RakMemoryOverride.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "FileListNodeContext.h"
 #include "RakString.h"
 
@@ -29,12 +29,12 @@
 #pragma warning( push )
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 	class BitStream;
 }
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -45,10 +45,10 @@ class FileList;
 struct FileListNode
 {
 	/// Name of the file
-	RakNet::RakString filename;
+	UncNet::RakString filename;
 
 	/// Full path to the file, which may be different than filename
-	RakNet::RakString fullPathToFile;
+	UncNet::RakString fullPathToFile;
 
 	/// File data (may be null if not ready)
 	char *data;
@@ -129,7 +129,7 @@ public:
 	}
 };
 
-/// Implementation of FileListProgress to use RAKNET_DEBUG_PRINTF
+/// Implementation of FileListProgress to use UNCNET_DEBUG_PRINTF
 class RAK_DLL_EXPORT FLP_Printf : public FileListProgress
 {
 public:
@@ -173,10 +173,10 @@ public:
 	void Clear(void);
 
 	/// Write all encoded data into a bitstream
-	void Serialize(RakNet::BitStream *outBitStream);
+	void Serialize(UncNet::BitStream *outBitStream);
 
 	/// Read all encoded data from a bitstream. Clear() is called before deserializing.
-	bool Deserialize(RakNet::BitStream *inBitStream);
+	bool Deserialize(UncNet::BitStream *inBitStream);
 
 	/// \brief Given the existing set of files, search applicationDirectory for the same files.
 	/// \details For each file that is missing or different, add that file to \a missingOrChangedFiles. Note: the file contents are not written, and only the hash if written if \a alwaysWriteHash is true
@@ -255,7 +255,7 @@ protected:
 	DataStructures::List<FileListProgress*> fileListProgressCallbacks;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #ifdef _MSC_VER
 #pragma warning( pop )
@@ -263,4 +263,4 @@ protected:
 
 #endif
 
-#endif // _RAKNET_SUPPORT_FileOperations
+#endif // _UNCNET_SUPPORT_FileOperations

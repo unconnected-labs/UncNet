@@ -15,7 +15,7 @@
 
 #include "SocketLayer.h"
 #include "RakAssert.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakPeer.h"
 #include "GetTime.h"
 #include "LinuxStrings.h"
@@ -24,7 +24,7 @@
 #include <netdb.h>
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 /*
 #if defined(__native_client__)
@@ -33,9 +33,9 @@ using namespace pp;
 */
 
 #if USE_SLIDING_WINDOW_CONGESTION_CONTROL!=1
-#include "CCRakNetUDT.h"
+#include "CCUncNetUDT.h"
 #else
-#include "CCRakNetSlidingWindow.h"
+#include "CCUncNetSlidingWindow.h"
 #endif
 
 //SocketLayerOverride *SocketLayer::slo=0;
@@ -47,7 +47,7 @@ using namespace pp;
 #include <fcntl.h>
 #include <arpa/inet.h>
 #include <errno.h>  // error numbers
-#include <stdio.h> // RAKNET_DEBUG_PRINTF
+#include <stdio.h> // UNCNET_DEBUG_PRINTF
 #if !defined(ANDROID)
 #include <ifaddrs.h>
 #endif
@@ -87,10 +87,10 @@ using namespace pp;
 #pragma warning( push )
 #endif
 
-namespace RakNet
+namespace UncNet
 {
-	extern void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNet::TimeUS timeRead );
-	//extern void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNetSocket* rakNetSocket, RakNet::TimeUS timeRead );
+	extern void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNet::TimeUS timeRead );
+	//extern void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNetSocket* uncNetSocket, UncNet::TimeUS timeRead );
 }
 
 #ifdef _DEBUG
@@ -102,7 +102,7 @@ namespace RakNet
 // http://beej.us/guide/bgnet/output/html/singlepage/bgnet.html#ip4to6
 // http://beej.us/guide/bgnet/output/html/singlepage/bgnet.html#getaddrinfo
 
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 void PrepareAddrInfoHints(addrinfo *hints)
 {
 	memset(hints, 0, sizeof (addrinfo)); // make sure the struct is empty
@@ -167,7 +167,7 @@ void SocketLayer::SetSocketOptions( __UDPSOCKET__ listenSocket, bool blockingSoc
 				NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 				( LPTSTR ) & messageBuffer, 0, NULL );
 			// something has gone wrong here...
-			RAKNET_DEBUG_PRINTF( "setsockopt__(SO_BROADCAST) failed:Error code - %d\n%s", dwIOError, messageBuffer );
+			UNCNET_DEBUG_PRINTF( "setsockopt__(SO_BROADCAST) failed:Error code - %d\n%s", dwIOError, messageBuffer );
 			//Free the buffer.
 			LocalFree( messageBuffer );
 #endif
@@ -181,10 +181,10 @@ void SocketLayer::SetSocketOptions( __UDPSOCKET__ listenSocket, bool blockingSoc
 }
  
 
-RakNet::RakString SocketLayer::GetSubNetForSocketAndIp(__UDPSOCKET__ inSock, RakNet::RakString inIpString)
+UncNet::RakString SocketLayer::GetSubNetForSocketAndIp(__UDPSOCKET__ inSock, UncNet::RakString inIpString)
 {
-	RakNet::RakString netMaskString;
-	RakNet::RakString ipString;
+	UncNet::RakString netMaskString;
+	UncNet::RakString ipString;
 
 
 
@@ -368,7 +368,7 @@ void GetMyIP_Win32( SystemAddress addresses[MAXIMUM_NUMBER_OF_INTERNAL_IDS] )
 			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 			( LPTSTR ) & messageBuffer, 0, NULL );
 		// something has gone wrong here...
-		RAKNET_DEBUG_PRINTF( "gethostname failed:Error code - %d\n%s", dwIOError, messageBuffer );
+		UNCNET_DEBUG_PRINTF( "gethostname failed:Error code - %d\n%s", dwIOError, messageBuffer );
 		//Free the buffer.
 		LocalFree( messageBuffer );
 		#endif
@@ -376,7 +376,7 @@ void GetMyIP_Win32( SystemAddress addresses[MAXIMUM_NUMBER_OF_INTERNAL_IDS] )
 	}
 
 
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 	struct addrinfo hints;
 	struct addrinfo *servinfo=0, *aip;  // will point to the results
 	PrepareAddrInfoHints(&hints);
@@ -410,7 +410,7 @@ void GetMyIP_Win32( SystemAddress addresses[MAXIMUM_NUMBER_OF_INTERNAL_IDS] )
 			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 			( LPTSTR ) & messageBuffer, 0, NULL );
 		// something has gone wrong here...
-		RAKNET_DEBUG_PRINTF( "gethostbyname failed:Error code - %d\n%s", dwIOError, messageBuffer );
+		UNCNET_DEBUG_PRINTF( "gethostbyname failed:Error code - %d\n%s", dwIOError, messageBuffer );
 
 		//Free the buffer.
 		LocalFree( messageBuffer );
@@ -425,7 +425,7 @@ void GetMyIP_Win32( SystemAddress addresses[MAXIMUM_NUMBER_OF_INTERNAL_IDS] )
 		memcpy(&addresses[idx].address.addr4.sin_addr,phe->h_addr_list[ idx ],sizeof(struct in_addr));
 
 	}
-#endif // else RAKNET_SUPPORT_IPV6==1
+#endif // else UNCNET_SUPPORT_IPV6==1
 
 	while (idx < MAXIMUM_NUMBER_OF_INTERNAL_IDS)
 	{
@@ -457,7 +457,7 @@ void SocketLayer::GetMyIP( SystemAddress addresses[MAXIMUM_NUMBER_OF_INTERNAL_ID
 
 
 /*
-unsigned short SocketLayer::GetLocalPort(RakNetSocket *s)
+unsigned short SocketLayer::GetLocalPort(UncNetSocket *s)
 {
 	SystemAddress sa;
 	GetSystemAddress(s,&sa);
@@ -487,7 +487,7 @@ void SocketLayer::GetSystemAddress_Old ( __UDPSOCKET__ s, SystemAddress *systemA
 			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 			( LPTSTR ) & messageBuffer, 0, NULL );
 		// something has gone wrong here...
-		RAKNET_DEBUG_PRINTF( "getsockname failed:Error code - %d\n%s", dwIOError, messageBuffer );
+		UNCNET_DEBUG_PRINTF( "getsockname failed:Error code - %d\n%s", dwIOError, messageBuffer );
 
 		//Free the buffer.
 		LocalFree( messageBuffer );
@@ -501,14 +501,14 @@ void SocketLayer::GetSystemAddress_Old ( __UDPSOCKET__ s, SystemAddress *systemA
 #endif
 }
 /*
-void SocketLayer::GetSystemAddress_Old ( RakNetSocket *s, SystemAddress *systemAddressOut )
+void SocketLayer::GetSystemAddress_Old ( UncNetSocket *s, SystemAddress *systemAddressOut )
 {
 	return GetSystemAddress_Old(s->s, systemAddressOut);
 }
 */
 void SocketLayer::GetSystemAddress ( __UDPSOCKET__ s, SystemAddress *systemAddressOut )
 {
-#if RAKNET_SUPPORT_IPV6!=1
+#if UNCNET_SUPPORT_IPV6!=1
 	GetSystemAddress_Old(s, systemAddressOut);
 #else
 	socklen_t slen;
@@ -524,7 +524,7 @@ void SocketLayer::GetSystemAddress ( __UDPSOCKET__ s, SystemAddress *systemAddre
 			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 			( LPTSTR ) & messageBuffer, 0, NULL );
 		// something has gone wrong here...
-		RAKNET_DEBUG_PRINTF( "getsockname failed:Error code - %d\n%s", dwIOError, messageBuffer );
+		UNCNET_DEBUG_PRINTF( "getsockname failed:Error code - %d\n%s", dwIOError, messageBuffer );
 
 		//Free the buffer.
 		LocalFree( messageBuffer );
@@ -555,10 +555,10 @@ void SocketLayer::GetSystemAddress ( __UDPSOCKET__ s, SystemAddress *systemAddre
 
 		//	systemAddressOut->address.addr6.sin6_port=ntohs(systemAddressOut->address.addr6.sin6_port);
 	}
-#endif // #if RAKNET_SUPPORT_IPV6!=1
+#endif // #if UNCNET_SUPPORT_IPV6!=1
 }
 /*
-void SocketLayer::GetSystemAddress ( RakNetSocket *s, SystemAddress *systemAddressOut )
+void SocketLayer::GetSystemAddress ( UncNetSocket *s, SystemAddress *systemAddressOut )
 {
 	return GetSystemAddress(s->s, systemAddressOut);
 }
@@ -596,7 +596,7 @@ bool SocketLayer::GetFirstBindableIP(char firstBindable[128], int ipProto)
 
 	if (ipList[l]==UNASSIGNED_SYSTEM_ADDRESS || l==MAXIMUM_NUMBER_OF_INTERNAL_IDS)
 		return false;
-// 	RAKNET_DEBUG_PRINTF("%i %i %i %i\n",
+// 	UNCNET_DEBUG_PRINTF("%i %i %i %i\n",
 // 		((char*)(&ipList[l].address.addr4.sin_addr.s_addr))[0],
 // 		((char*)(&ipList[l].address.addr4.sin_addr.s_addr))[1],
 // 		((char*)(&ipList[l].address.addr4.sin_addr.s_addr))[2],

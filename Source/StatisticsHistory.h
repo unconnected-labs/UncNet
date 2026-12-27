@@ -13,7 +13,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_StatisticsHistory==1
+#if _UNCNET_SUPPORT_StatisticsHistory==1
 
 #ifndef __STATISTICS_HISTORY_H
 #define __STATISTICS_HISTORY_H
@@ -22,14 +22,14 @@
 #include "RakMemoryOverride.h"
 #include "NativeTypes.h"
 #include "DS_List.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "DS_OrderedList.h"
 #include "RakString.h"
 #include "DS_Queue.h"
 #include "DS_Hash.h"
 #include <float.h>
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -190,7 +190,7 @@ protected:
 		TrackedObject();
 		~TrackedObject();
 		TrackedObjectData trackedObjectData;
-		DataStructures::Hash<RakNet::RakString, TimeAndValueQueue*, 32, RakNet::RakString::ToInteger> dataQueues;
+		DataStructures::Hash<UncNet::RakString, TimeAndValueQueue*, 32, UncNet::RakString::ToInteger> dataQueues;
 	};
 
 	DataStructures::OrderedList<uint64_t, TrackedObject*,TrackedObjectComp> objects;
@@ -214,8 +214,8 @@ public:
 	
 protected:
 	virtual void Update(void);
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
 
 	// Too slow
 // 	virtual bool UsesReliabilityLayer(void) const {return true;}
@@ -228,8 +228,8 @@ protected:
 	int newConnectionsObjectType;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif // __STATISTICS_HISTORY_H
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

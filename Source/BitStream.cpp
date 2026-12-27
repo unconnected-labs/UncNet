@@ -23,7 +23,7 @@
 #include <stdlib.h>
 
 #include "SocketIncludes.h"
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 
 
 
@@ -52,7 +52,7 @@
 #define _copysign copysign
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 #ifdef _MSC_VER
 #pragma warning( push )
@@ -878,7 +878,7 @@ void BitStream::PrintBits( void ) const
 {
 	char out[2048];
 	PrintBits(out);
-	RAKNET_DEBUG_PRINTF("%s", out);
+	UNCNET_DEBUG_PRINTF("%s", out);
 }
 void BitStream::PrintHex( char *out ) const
 {
@@ -892,7 +892,7 @@ void BitStream::PrintHex( void ) const
 {
 	char out[2048];
 	PrintHex(out);
-	RAKNET_DEBUG_PRINTF("%s", out);
+	UNCNET_DEBUG_PRINTF("%s", out);
 }
 
 // Exposes the data for you to look at, like PrintBits does.

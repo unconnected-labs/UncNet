@@ -9,11 +9,11 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_NatTypeDetectionServer==1
+#if _UNCNET_SUPPORT_NatTypeDetectionServer==1
 
 #include "NatTypeDetectionServer.h"
 #include "SocketLayer.h"
-#include "RakNetSmartPtr.h"
+#include "UncNetSmartPtr.h"
 #include "SocketIncludes.h"
 #include "RakPeerInterface.h"
 #include "MessageIdentifiers.h"
@@ -23,7 +23,7 @@
 
 // #define NTDS_VERBOSE
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(NatTypeDetectionServer,NatTypeDetectionServer);
 
@@ -36,15 +36,15 @@ NatTypeDetectionServer::~NatTypeDetectionServer()
 	Shutdown();
 }
 void NatTypeDetectionServer::Startup(
-									 const char *nonRakNetIP2,
-									 const char *nonRakNetIP3,
-									 const char *nonRakNetIP4
+									 const char *nonUncNetIP2,
+									 const char *nonUncNetIP3,
+									 const char *nonUncNetIP4
 #ifdef __native_client__
 									 ,_PP_Instance_ chromeInstance
 #endif
 									 )
 {
-	DataStructures::List<RakNetSocket2* > sockets;
+	DataStructures::List<UncNetSocket2* > sockets;
 	rakPeerInterface->GetSockets(sockets);
 	char str[64];
 	sockets[0]->GetBoundAddress().ToString(false,str);
@@ -56,7 +56,7 @@ void NatTypeDetectionServer::Startup(
 		this);
 
 	s2p3=
-		CreateNonblockingBoundSocket(nonRakNetIP2,
+		CreateNonblockingBoundSocket(nonUncNetIP2,
 #ifdef __native_client__
 		chromeInstance, 
 #endif
@@ -64,20 +64,20 @@ void NatTypeDetectionServer::Startup(
 
 
 	s3p4=
-		CreateNonblockingBoundSocket(nonRakNetIP3,
+		CreateNonblockingBoundSocket(nonUncNetIP3,
 #ifdef __native_client__
 		chromeInstance, 
 #endif
 		this);
 
 	s4p5=
-		CreateNonblockingBoundSocket(nonRakNetIP4,
+		CreateNonblockingBoundSocket(nonUncNetIP4,
 #ifdef __native_client__
 		chromeInstance, 
 #endif
 		this);
 
-	strcpy(s3p4Address, nonRakNetIP3);
+	strcpy(s3p4Address, nonUncNetIP3);
 
 
 	#if !defined(__native_client__) && !defined(WINDOWS_STORE_RT)
@@ -89,12 +89,12 @@ void NatTypeDetectionServer::Shutdown()
 {
 	if (s1p2!=0)
 	{
-		RakNet::OP_DELETE(s1p2,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(s1p2,_FILE_AND_LINE_);
 		s1p2=0;
 	}
 	if (s2p3!=0)
 	{
-		RakNet::OP_DELETE(s2p3,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(s2p3,_FILE_AND_LINE_);
 		s2p3=0;
 	}
 	if (s3p4!=0)
@@ -104,24 +104,24 @@ void NatTypeDetectionServer::Shutdown()
 			((RNS2_Berkley *)s3p4)->BlockOnStopRecvPollingThread();
 #endif
 
-		RakNet::OP_DELETE(s3p4,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(s3p4,_FILE_AND_LINE_);
 		s3p4=0;
 	}
 	if (s4p5!=0)
 	{
-		RakNet::OP_DELETE(s4p5,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(s4p5,_FILE_AND_LINE_);
 		s4p5=0;
 	}
 	bufferedPacketsMutex.Lock();
 	while (bufferedPackets.Size())
-		RakNet::OP_DELETE(bufferedPackets.Pop(), _FILE_AND_LINE_);
+		UncNet::OP_DELETE(bufferedPackets.Pop(), _FILE_AND_LINE_);
 	bufferedPacketsMutex.Unlock();
 }
 void NatTypeDetectionServer::Update(void)
 {
 	int i=0;
-	RakNet::TimeMS time = RakNet::GetTimeMS();
-	RakNet::BitStream bs;
+	UncNet::TimeMS time = UncNet::GetTimeMS();
+	UncNet::BitStream bs;
 	SystemAddress boundAddress;
 
 	RNS2RecvStruct *recvStruct;
@@ -137,8 +137,8 @@ void NatTypeDetectionServer::Update(void)
 		char *data = recvStruct->data;
 		if (data[0]==NAT_TYPE_PORT_RESTRICTED && recvStruct->socket==s3p4)
 		{
-			RakNet::BitStream bsIn((unsigned char*) data,recvStruct->bytesRead,false);
-			RakNetGUID senderGuid;
+			UncNet::BitStream bsIn((unsigned char*) data,recvStruct->bytesRead,false);
+			UncNetGUID senderGuid;
 			bsIn.IgnoreBytes(sizeof(MessageID));
 			bool readSuccess = bsIn.Read(senderGuid);
 			RakAssert(readSuccess);
@@ -203,8 +203,8 @@ void NatTypeDetectionServer::Update(void)
 	// Client is asking us if this is port restricted. Only client requests of this type come in on s3p4
 	while (len>0 && data[0]==NAT_TYPE_PORT_RESTRICTED)
 	{
-		RakNet::BitStream bsIn((unsigned char*) data,len,false);
-		RakNetGUID senderGuid;
+		UncNet::BitStream bsIn((unsigned char*) data,len,false);
+		UncNetGUID senderGuid;
 		bsIn.IgnoreBytes(sizeof(MessageID));
 		bool readSuccess = bsIn.Read(senderGuid);
 		RakAssert(readSuccess);
@@ -357,10 +357,10 @@ PluginReceiveResult NatTypeDetectionServer::OnReceive(Packet *packet)
 	}
 	return RR_CONTINUE_PROCESSING;
 }
-void NatTypeDetectionServer::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void NatTypeDetectionServer::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 
 	unsigned int i = GetDetectionAttemptIndex(systemAddress);
 	if (i==(unsigned int)-1)
@@ -371,7 +371,7 @@ void NatTypeDetectionServer::OnDetectionRequest(Packet *packet)
 {
 	unsigned int i = GetDetectionAttemptIndex(packet->systemAddress);
 
-	RakNet::BitStream bsIn(packet->data, packet->length, false);
+	UncNet::BitStream bsIn(packet->data, packet->length, false);
 	bsIn.IgnoreBytes(1);
 	bool isRequest=false;
 	bsIn.Read(isRequest);
@@ -407,7 +407,7 @@ unsigned int NatTypeDetectionServer::GetDetectionAttemptIndex(const SystemAddres
 	}
 	return (unsigned int) -1;
 }
-unsigned int NatTypeDetectionServer::GetDetectionAttemptIndex(RakNetGUID guid)
+unsigned int NatTypeDetectionServer::GetDetectionAttemptIndex(UncNetGUID guid)
 {
 	for (unsigned int i=0; i < natDetectionAttempts.Size(); i++)
 	{
@@ -420,12 +420,12 @@ unsigned int NatTypeDetectionServer::GetDetectionAttemptIndex(RakNetGUID guid)
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void NatTypeDetectionServer::DeallocRNS2RecvStruct(RNS2RecvStruct *s, const char *file, unsigned int line)
 {
-	RakNet::OP_DELETE(s, file, line);
+	UncNet::OP_DELETE(s, file, line);
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 RNS2RecvStruct *NatTypeDetectionServer::AllocRNS2RecvStruct(const char *file, unsigned int line)
 {
-	return RakNet::OP_NEW<RNS2RecvStruct>(file,line);
+	return UncNet::OP_NEW<RNS2RecvStruct>(file,line);
 }
 
 void NatTypeDetectionServer::OnRNS2Recv(RNS2RecvStruct *recvStruct)
@@ -435,4 +435,4 @@ void NatTypeDetectionServer::OnRNS2Recv(RNS2RecvStruct *recvStruct)
 	bufferedPacketsMutex.Unlock();
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

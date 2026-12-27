@@ -13,35 +13,35 @@
 #include <limits>
 #include <limits.h>
 
-namespace RakNet
+namespace UncNet
 {
 
-RakNetRandomSync::RakNetRandomSync()
+UncNetRandomSync::UncNetRandomSync()
 {
 	seed = (uint32_t) -1;
 	callCount = 0;
 	usedValueBufferCount = 0;
 }
-RakNetRandomSync::~RakNetRandomSync()
+UncNetRandomSync::~UncNetRandomSync()
 {
 }
-void RakNetRandomSync::SeedMT( uint32_t _seed )
+void UncNetRandomSync::SeedMT( uint32_t _seed )
 {
 	seed = _seed;
 	rnr.SeedMT( seed );
 	callCount = 0;
 	usedValueBufferCount = 0;
 }
-void RakNetRandomSync::SeedMT( uint32_t _seed, uint32_t skipValues )
+void UncNetRandomSync::SeedMT( uint32_t _seed, uint32_t skipValues )
 {
 	SeedMT(_seed);
 	Skip(skipValues);
 }
-float RakNetRandomSync::FrandomMT( void )
+float UncNetRandomSync::FrandomMT( void )
 {
 	return ( float ) ( ( double ) RandomMT() / (double) UINT_MAX );
 }
-unsigned int RakNetRandomSync::RandomMT( void )
+unsigned int UncNetRandomSync::RandomMT( void )
 {
 	if (usedValueBufferCount > 0)
 	{
@@ -68,24 +68,24 @@ unsigned int RakNetRandomSync::RandomMT( void )
 		return usedValues[usedValues.Size()-1];		
 	}
 }
-uint32_t RakNetRandomSync::GetSeed( void ) const
+uint32_t UncNetRandomSync::GetSeed( void ) const
 {
 	return seed;
 }
-uint32_t RakNetRandomSync::GetCallCount( void ) const
+uint32_t UncNetRandomSync::GetCallCount( void ) const
 {
 	return callCount;
 }
-void RakNetRandomSync::SetCallCount( uint32_t i )
+void UncNetRandomSync::SetCallCount( uint32_t i )
 {
 	callCount = i;
 }
-void RakNetRandomSync::SerializeConstruction(RakNet::BitStream *constructionBitstream)
+void UncNetRandomSync::SerializeConstruction(UncNet::BitStream *constructionBitstream)
 {
 	constructionBitstream->Write(seed);
 	constructionBitstream->Write(callCount);
 }
-bool RakNetRandomSync::DeserializeConstruction(RakNet::BitStream *constructionBitstream)
+bool UncNetRandomSync::DeserializeConstruction(UncNet::BitStream *constructionBitstream)
 {
 	uint32_t _seed;
 	uint32_t _skipValues;
@@ -95,11 +95,11 @@ bool RakNetRandomSync::DeserializeConstruction(RakNet::BitStream *constructionBi
 		SeedMT(_seed, _skipValues);
 	return success;
 }
-void RakNetRandomSync::Serialize(RakNet::BitStream *outputBitstream)
+void UncNetRandomSync::Serialize(UncNet::BitStream *outputBitstream)
 {
 	outputBitstream->Write(callCount);
 }
-void RakNetRandomSync::Deserialize(RakNet::BitStream *outputBitstream)
+void UncNetRandomSync::Deserialize(UncNet::BitStream *outputBitstream)
 {
 	uint32_t _callCount;
 	outputBitstream->Read(_callCount);
@@ -119,17 +119,17 @@ void RakNetRandomSync::Deserialize(RakNet::BitStream *outputBitstream)
 			Skip(diff);
 	}
 }
-void RakNetRandomSync::Skip( uint32_t count )
+void UncNetRandomSync::Skip( uint32_t count )
 {
 	for (uint32_t i = 0; i < count; i++)
 		rnr.RandomMT();
 	callCount+=count;
 }
 
-} // namespace RakNet
+} // namespace UncNet
 
 /*
-RakNetRandomSync r1, r2;
+UncNetRandomSync r1, r2;
 BitStream bsTest;
 r1.SeedMT(0);
 r1.SerializeConstruction(&bsTest);

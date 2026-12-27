@@ -14,12 +14,12 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_NatPunchthroughServer==1
+#if _UNCNET_SUPPORT_NatPunchthroughServer==1
 
 #ifndef __NAT_PUNCHTHROUGH_SERVER_H
 #define __NAT_PUNCHTHROUGH_SERVER_H
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 #include "PluginInterface2.h"
 #include "PacketPriority.h"
@@ -27,12 +27,12 @@
 #include "DS_OrderedList.h"
 #include "RakString.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
 struct Packet;
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 class PacketLogger;
 #endif
 
@@ -55,7 +55,7 @@ struct RAK_DLL_EXPORT NatPunchthroughServerDebugInterface_Printf : public NatPun
 	virtual void OnServerMessage(const char *msg);
 };
 
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 /// \ingroup NAT_PUNCHTHROUGH_GROUP
 struct RAK_DLL_EXPORT NatPunchthroughServerDebugInterface_PacketLogger : public NatPunchthroughServerDebugInterface
 {
@@ -98,8 +98,8 @@ public:
 	virtual PluginReceiveResult OnReceive(Packet *packet);
 
 	/// \internal For plugin handling
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
 
 	// Each connected user has a ready state. Ready means ready for nat punchthrough.
 	struct User;
@@ -108,7 +108,7 @@ public:
 		ConnectionAttempt() {sender=0; recipient=0; startTime=0; attemptPhase=NAT_ATTEMPT_PHASE_NOT_STARTED;}
 		User *sender, *recipient;
 		uint16_t sessionId;
-		RakNet::Time startTime;
+		UncNet::Time startTime;
 		enum
 		{
 			NAT_ATTEMPT_PHASE_NOT_STARTED,
@@ -117,23 +117,23 @@ public:
 	};
 	struct User
 	{
-		RakNetGUID guid;
+		UncNetGUID guid;
 		SystemAddress systemAddress;
 		unsigned short mostRecentPort;
 		bool isReady;
-		DataStructures::OrderedList<RakNetGUID,RakNetGUID> groupPunchthroughRequests;
+		DataStructures::OrderedList<UncNetGUID,UncNetGUID> groupPunchthroughRequests;
 
 		DataStructures::List<ConnectionAttempt *> connectionAttempts;
 		bool HasConnectionAttemptToUser(User *user);
 		void DerefConnectionAttempt(ConnectionAttempt *ca);
 		void DeleteConnectionAttempt(ConnectionAttempt *ca);
-		void LogConnectionAttempts(RakNet::RakString &rs);
+		void LogConnectionAttempts(UncNet::RakString &rs);
 	};
-	RakNet::Time lastUpdate;
-	static int NatPunchthroughUserComp( const RakNetGUID &key, User * const &data );
+	UncNet::Time lastUpdate;
+	static int NatPunchthroughUserComp( const UncNetGUID &key, User * const &data );
 protected:
 	void OnNATPunchthroughRequest(Packet *packet);
-	DataStructures::OrderedList<RakNetGUID, User*, NatPunchthroughServer::NatPunchthroughUserComp> users;
+	DataStructures::OrderedList<UncNetGUID, User*, NatPunchthroughServer::NatPunchthroughUserComp> users;
 
 	void OnGetMostRecentPort(Packet *packet);
 	void OnClientReady(Packet *packet);
@@ -149,8 +149,8 @@ protected:
 
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

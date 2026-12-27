@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include "Itoa.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 //DataStructures::MemoryPool<RakString::SharedString> RakString::pool;
 RakString::SharedString RakString::emptyString={0,0,0,(char*) "",(char*) ""};
@@ -33,7 +33,7 @@ class RakStringCleanup
 public:
 	~RakStringCleanup()
 	{
-		RakNet::RakString::FreeMemoryNoMutex();
+		UncNet::RakString::FreeMemoryNoMutex();
 	}
 };
 
@@ -45,7 +45,7 @@ SimpleMutex& GetPoolMutex(void)
 	return poolMutex;
 }
 
-int RakNet::RakString::RakStringComp( RakString const &key, RakString const &data )
+int UncNet::RakString::RakStringComp( RakString const &key, RakString const &data )
 {
 	return key.StrCmp(data);
 }
@@ -273,7 +273,7 @@ bool RakString::operator!=(char *str) const
 {
 	return strcmp(sharedString->c_str,str)!=0;
 }
-const RakNet::RakString operator+(const RakNet::RakString &lhs, const RakNet::RakString &rhs)
+const UncNet::RakString operator+(const UncNet::RakString &lhs, const UncNet::RakString &rhs)
 {
 	if (lhs.IsEmpty() && rhs.IsEmpty())
 	{
@@ -323,7 +323,7 @@ const RakNet::RakString operator+(const RakNet::RakString &lhs, const RakNet::Ra
 		//	RakString::freeList.Insert(RakString::sharedStringFreeList+i+RakString::sharedStringFreeListAllocationCount);
 			RakString::SharedString *ss;
 			ss = (RakString::SharedString*) rakMalloc_Ex(sizeof(RakString::SharedString), _FILE_AND_LINE_);
-			ss->refCountMutex=RakNet::OP_NEW<SimpleMutex>(_FILE_AND_LINE_);
+			ss->refCountMutex=UncNet::OP_NEW<SimpleMutex>(_FILE_AND_LINE_);
 			RakString::freeList.Insert(ss, _FILE_AND_LINE_);
 
 		}
@@ -438,12 +438,12 @@ void RakString::SetChar( unsigned index, unsigned char c )
 	Clone();
 	sharedString->c_str[index]=c;
 }
-void RakString::SetChar( unsigned index, RakNet::RakString s )
+void RakString::SetChar( unsigned index, UncNet::RakString s )
 {
 	RakAssert(index < GetLength());
 	Clone();
-	RakNet::RakString firstHalf = SubStr(0, index);
-	RakNet::RakString secondHalf = SubStr(index+1, (unsigned int)-1);
+	UncNet::RakString firstHalf = SubStr(0, index);
+	UncNet::RakString secondHalf = SubStr(index+1, (unsigned int)-1);
 	*this = firstHalf;
 	*this += s;
 	*this += secondHalf;
@@ -483,7 +483,7 @@ WCHAR * RakString::ToWideChar(void)
 	//
 	// Allocate destination buffer to store UTF-16 string
 	//
-	WCHAR * pszUTF16 = RakNet::OP_NEW_ARRAY<WCHAR>(cchUTF16,__FILE__,__LINE__);
+	WCHAR * pszUTF16 = UncNet::OP_NEW_ARRAY<WCHAR>(cchUTF16,__FILE__,__LINE__);
 
 	//
 	// Do the conversion from UTF-8 to UTF-16
@@ -508,7 +508,7 @@ WCHAR * RakString::ToWideChar(void)
 }
 void RakString::DeallocWideChar(WCHAR * w)
 {
-	RakNet::OP_DELETE_ARRAY(w,__FILE__,__LINE__);
+	UncNet::OP_DELETE_ARRAY(w,__FILE__,__LINE__);
 }
 void RakString::FromWideChar(const wchar_t *source)
 {
@@ -530,9 +530,9 @@ void RakString::FromWideChar(const wchar_t *source)
 
 
 }
-RakNet::RakString RakString::FromWideChar_S(const wchar_t *source)
+UncNet::RakString RakString::FromWideChar_S(const wchar_t *source)
 {
-	RakNet::RakString rs;
+	UncNet::RakString rs;
 	rs.FromWideChar(source);
 	return rs;
 }
@@ -743,7 +743,7 @@ int RakString::StrICmp(const RakString &rhs) const
 }
 void RakString::Printf(void)
 {
-	RAKNET_DEBUG_PRINTF("%s", sharedString->c_str);
+	UNCNET_DEBUG_PRINTF("%s", sharedString->c_str);
 }
 void RakString::FPrintf(FILE *fp)
 {
@@ -851,7 +851,7 @@ bool RakString::IsEmailAddress(void) const
 	// There's more I could check, but this is good enough
 	return true;
 }
-RakNet::RakString& RakString::URLEncode(void)
+UncNet::RakString& RakString::URLEncode(void)
 {
 	RakString result;
 	size_t strLen = strlen(sharedString->c_str);
@@ -887,7 +887,7 @@ RakNet::RakString& RakString::URLEncode(void)
 	*this = result;
 	return *this;
 }
-RakNet::RakString& RakString::URLDecode(void)
+UncNet::RakString& RakString::URLDecode(void)
 {
 	RakString result;
 	size_t strLen = strlen(sharedString->c_str);
@@ -936,7 +936,7 @@ RakNet::RakString& RakString::URLDecode(void)
 	*this = result;
 	return *this;
 }
-void RakString::SplitURI(RakNet::RakString &header, RakNet::RakString &domain, RakNet::RakString &path)
+void RakString::SplitURI(UncNet::RakString &header, UncNet::RakString &domain, UncNet::RakString &path)
 {
 	header.Clear();
 	domain.Clear();
@@ -989,7 +989,7 @@ void RakString::SplitURI(RakNet::RakString &header, RakNet::RakString &domain, R
 	}
 	pathOutput[outputIndex]=0;
 }
-RakNet::RakString& RakString::SQLEscape(void)
+UncNet::RakString& RakString::SQLEscape(void)
 {
 	int strLen=(int)GetLength();
 	int escapedCharacterCount=0;
@@ -1025,12 +1025,12 @@ RakNet::RakString& RakString::SQLEscape(void)
 	}
 	return *this;
 }
-RakNet::RakString RakString::FormatForPUTOrPost(const char* type, const char* uri, const char* contentType, const char* body, const char* extraHeaders)
+UncNet::RakString RakString::FormatForPUTOrPost(const char* type, const char* uri, const char* contentType, const char* body, const char* extraHeaders)
 {
 	RakString out;
 	RakString host;
 	RakString remotePath;
-	RakNet::RakString header;
+	UncNet::RakString header;
 	RakString uriRs;
 	uriRs = uri;
 	uriRs.SplitURI(header, host, remotePath);
@@ -1093,8 +1093,8 @@ RakString RakString::FormatForGET(const char* uri, const char* extraHeaders)
 	RakString out;
 	RakString host;
 	RakString remotePath;
-	RakNet::RakString header;
-	RakNet::RakString uriRs;
+	UncNet::RakString header;
+	UncNet::RakString uriRs;
 	uriRs = uri;
 
 	uriRs.SplitURI(header, host, remotePath);
@@ -1129,8 +1129,8 @@ RakString RakString::FormatForDELETE(const char* uri, const char* extraHeaders)
 	RakString out;
 	RakString host;
 	RakString remotePath;
-	RakNet::RakString header;
-	RakNet::RakString uriRs;
+	UncNet::RakString header;
+	UncNet::RakString uriRs;
 	uriRs = uri;
 
 	uriRs.SplitURI(header, host, remotePath);
@@ -1162,12 +1162,12 @@ RakString RakString::FormatForDELETE(const char* uri, const char* extraHeaders)
 
 	return out;
 }
-RakNet::RakString& RakString::MakeFilePath(void)
+UncNet::RakString& RakString::MakeFilePath(void)
 {
 	if (IsEmpty())
 		return *this;
 
-	RakNet::RakString fixedString = *this;
+	UncNet::RakString fixedString = *this;
 	fixedString.Clone();
 	for (int i=0; fixedString.sharedString->c_str[i]; i++)
 	{
@@ -1206,7 +1206,7 @@ void RakString::FreeMemoryNoMutex(void)
 {
 	for (unsigned int i=0; i < freeList.Size(); i++)
 	{
-		RakNet::OP_DELETE(freeList[i]->refCountMutex,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(freeList[i]->refCountMutex,_FILE_AND_LINE_);
 		rakFree_Ex(freeList[i], _FILE_AND_LINE_ );
 	}
 	freeList.Clear(false, _FILE_AND_LINE_);
@@ -1330,7 +1330,7 @@ void RakString::Allocate(size_t len)
 
 			RakString::SharedString *ss;
 			ss = (RakString::SharedString*) rakMalloc_Ex(sizeof(RakString::SharedString), _FILE_AND_LINE_);
-			ss->refCountMutex=RakNet::OP_NEW<SimpleMutex>(_FILE_AND_LINE_);
+			ss->refCountMutex=UncNet::OP_NEW<SimpleMutex>(_FILE_AND_LINE_);
 			RakString::freeList.Insert(ss, _FILE_AND_LINE_);
 		}
 		//RakString::sharedStringFreeListAllocationCount+=1024;
@@ -1413,7 +1413,7 @@ void RakString::Assign(const char *str, va_list ap)
 		buffSize*=2;
 	}
 }
-RakNet::RakString RakString::Assign(const char *str,size_t pos, size_t n )
+UncNet::RakString RakString::Assign(const char *str,size_t pos, size_t n )
 {
 	size_t incomingLen=strlen(str);
 
@@ -1440,9 +1440,9 @@ RakNet::RakString RakString::Assign(const char *str,size_t pos, size_t n )
 	return (*this);
 }
 
-RakNet::RakString RakString::NonVariadic(const char *str)
+UncNet::RakString RakString::NonVariadic(const char *str)
 {
-	RakNet::RakString rs;
+	UncNet::RakString rs;
 	rs=str;
 	return rs;
 }
@@ -1564,7 +1564,7 @@ void RakString::UnlockMutex(void)
 #include <string>
 #include "GetTime.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 int main(void)
 {
@@ -1601,7 +1601,7 @@ int main(void)
 	s5.Clear(_FILE_AND_LINE_);
 	s6.Printf();
 	s7.Printf();
-	RAKNET_DEBUG_PRINTF("\n");
+	UNCNET_DEBUG_PRINTF("\n");
 
 	static const int repeatCount=750;
 	DataStructures::List<RakString> rakStringList;
@@ -1609,73 +1609,73 @@ int main(void)
 	DataStructures::List<char*> referenceStringList;
 	char *c;
 	unsigned i;
-	RakNet::TimeMS beforeReferenceList, beforeRakString, beforeStdString, afterStdString;
+	UncNet::TimeMS beforeReferenceList, beforeRakString, beforeStdString, afterStdString;
 
 	unsigned loop;
 	for (loop=0; loop<2; loop++)
 	{
-		beforeReferenceList=RakNet::GetTimeMS();
+		beforeReferenceList=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 		{
-			c = RakNet::OP_NEW_ARRAY<char >(56,_FILE_AND_LINE_ );
+			c = UncNet::OP_NEW_ARRAY<char >(56,_FILE_AND_LINE_ );
 			strcpy(c, "Aalsdkj alsdjf laksdjf ;lasdfj ;lasjfd");
 			referenceStringList.Insert(c);
 		}
-		beforeRakString=RakNet::GetTimeMS();
+		beforeRakString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			rakStringList.Insert("Aalsdkj alsdjf laksdjf ;lasdfj ;lasjfd");
-		beforeStdString=RakNet::GetTimeMS();
+		beforeStdString=UncNet::GetTimeMS();
 
 		for (i=0; i < repeatCount; i++)
 			stdStringList.Insert("Aalsdkj alsdjf laksdjf ;lasdfj ;lasjfd");
-		afterStdString=RakNet::GetTimeMS();
-		RAKNET_DEBUG_PRINTF("Insertion 1 Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
+		afterStdString=UncNet::GetTimeMS();
+		UNCNET_DEBUG_PRINTF("Insertion 1 Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
 
-		beforeReferenceList=RakNet::GetTimeMS();
+		beforeReferenceList=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 		{
-			RakNet::OP_DELETE_ARRAY(referenceStringList[0], _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(referenceStringList[0], _FILE_AND_LINE_);
 			referenceStringList.RemoveAtIndex(0);
 		}
-		beforeRakString=RakNet::GetTimeMS();
+		beforeRakString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			rakStringList.RemoveAtIndex(0);
-		beforeStdString=RakNet::GetTimeMS();
+		beforeStdString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			stdStringList.RemoveAtIndex(0);
-		afterStdString=RakNet::GetTimeMS();
-		RAKNET_DEBUG_PRINTF("RemoveHead Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
+		afterStdString=UncNet::GetTimeMS();
+		UNCNET_DEBUG_PRINTF("RemoveHead Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
 
-		beforeReferenceList=RakNet::GetTimeMS();
+		beforeReferenceList=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 		{
-			c = RakNet::OP_NEW_ARRAY<char >(56, _FILE_AND_LINE_ );
+			c = UncNet::OP_NEW_ARRAY<char >(56, _FILE_AND_LINE_ );
 			strcpy(c, "Aalsdkj alsdjf laksdjf ;lasdfj ;lasjfd");
 			referenceStringList.Insert(0);
 		}
-		beforeRakString=RakNet::GetTimeMS();
+		beforeRakString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			rakStringList.Insert("Aalsdkj alsdjf laksdjf ;lasdfj ;lasjfd");
-		beforeStdString=RakNet::GetTimeMS();
+		beforeStdString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			stdStringList.Insert("Aalsdkj alsdjf laksdjf ;lasdfj ;lasjfd");
-		afterStdString=RakNet::GetTimeMS();
-		RAKNET_DEBUG_PRINTF("Insertion 2 Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
+		afterStdString=UncNet::GetTimeMS();
+		UNCNET_DEBUG_PRINTF("Insertion 2 Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
 
-		beforeReferenceList=RakNet::GetTimeMS();
+		beforeReferenceList=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 		{
-			RakNet::OP_DELETE_ARRAY(referenceStringList[referenceStringList.Size()-1], _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(referenceStringList[referenceStringList.Size()-1], _FILE_AND_LINE_);
 			referenceStringList.RemoveAtIndex(referenceStringList.Size()-1);
 		}
-		beforeRakString=RakNet::GetTimeMS();
+		beforeRakString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			rakStringList.RemoveAtIndex(rakStringList.Size()-1);
-		beforeStdString=RakNet::GetTimeMS();
+		beforeStdString=UncNet::GetTimeMS();
 		for (i=0; i < repeatCount; i++)
 			stdStringList.RemoveAtIndex(stdStringList.Size()-1);
-		afterStdString=RakNet::GetTimeMS();
-		RAKNET_DEBUG_PRINTF("RemoveTail Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
+		afterStdString=UncNet::GetTimeMS();
+		UNCNET_DEBUG_PRINTF("RemoveTail Ref=%i Rak=%i, Std=%i\n", beforeRakString-beforeReferenceList, beforeStdString-beforeRakString, afterStdString-beforeStdString);
 
 	}
 

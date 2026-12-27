@@ -15,12 +15,12 @@
 #include "GetTime.h"
 
 #if USE_SLIDING_WINDOW_CONGESTION_CONTROL!=1
-#include "CCRakNetUDT.h"
+#include "CCUncNetUDT.h"
 #else
-#include "CCRakNetSlidingWindow.h"
+#include "CCUncNetSlidingWindow.h"
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 int SendToThread::refCount=0;
 DataStructures::ThreadsafeAllocatingQueue<SendToThread::SendToThreadBlock> SendToThread::objectQueue;
@@ -30,8 +30,8 @@ SendToThread::SendToThreadBlock* SendToWorkerThread(SendToThread::SendToThreadBl
 {
 	(void) perThreadData;
 	*returnOutput=false;
-//	RakNet::TimeUS *mostRecentTime=(RakNet::TimeUS *)input->data;
-//	*mostRecentTime=RakNet::GetTimeUS();
+//	UncNet::TimeUS *mostRecentTime=(UncNet::TimeUS *)input->data;
+//	*mostRecentTime=UncNet::GetTimeUS();
 	SocketLayer::SendTo(input->s, input->data, input->dataWriteOffset, input->systemAddress, _FILE_AND_LINE_);
 	SendToThread::objectQueue.Push(input);
 	return 0;

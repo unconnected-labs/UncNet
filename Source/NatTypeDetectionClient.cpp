@@ -9,10 +9,10 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_NatTypeDetectionClient==1
+#if _UNCNET_SUPPORT_NatTypeDetectionClient==1
 
 #include "NatTypeDetectionClient.h"
-#include "RakNetSmartPtr.h"
+#include "UncNetSmartPtr.h"
 #include "BitStream.h"
 #include "SocketIncludes.h"
 #include "RakString.h"
@@ -21,7 +21,7 @@
 #include "SocketLayer.h"
 #include "SocketDefines.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(NatTypeDetectionClient,NatTypeDetectionClient);
 
@@ -33,7 +33,7 @@ NatTypeDetectionClient::~NatTypeDetectionClient()
 {
 	if (c2!=0)
 	{
-		RakNet::OP_DELETE(c2,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(c2,_FILE_AND_LINE_);
 	}
 }
 void NatTypeDetectionClient::DetectNATType(SystemAddress _serverAddress)
@@ -43,7 +43,7 @@ void NatTypeDetectionClient::DetectNATType(SystemAddress _serverAddress)
 
 	if (c2==0)
 	{
-		DataStructures::List<RakNetSocket2* > sockets;
+		DataStructures::List<UncNetSocket2* > sockets;
 		rakPeerInterface->GetSockets(sockets);
 		//SystemAddress sockAddr;
 		//SocketLayer::GetSystemAddress(sockets[0], &sockAddr);
@@ -66,7 +66,7 @@ void NatTypeDetectionClient::DetectNATType(SystemAddress _serverAddress)
 
 	serverAddress=_serverAddress;
 
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	bs.Write((unsigned char)ID_NAT_TYPE_DETECTION_REQUEST);
 	bs.Write(true); // IsRequest
 	bs.Write(c2->GetBoundAddress().GetPort());
@@ -88,7 +88,7 @@ void NatTypeDetectionClient::OnCompletion(NATTypeDetectionResult result)
 	if (result!=NAT_TYPE_PORT_RESTRICTED && result!=NAT_TYPE_SYMMETRIC)
 	{
 		// Otherwise tell the server we got this message, so it stops sending tests to us
-		RakNet::BitStream bs;
+		UncNet::BitStream bs;
 		bs.Write((unsigned char)ID_NAT_TYPE_DETECTION_REQUEST);
 		bs.Write(false); // Done
 		rakPeerInterface->Send(&bs,HIGH_PRIORITY,RELIABLE,0,serverAddress,false);
@@ -160,10 +160,10 @@ PluginReceiveResult NatTypeDetectionClient::OnReceive(Packet *packet)
 
 	return RR_CONTINUE_PROCESSING;
 }
-void NatTypeDetectionClient::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void NatTypeDetectionClient::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 
 	if (IsInProgress() && systemAddress==serverAddress)
 		Shutdown();
@@ -178,21 +178,21 @@ void NatTypeDetectionClient::OnDetach(void)
 }
 void NatTypeDetectionClient::OnTestPortRestricted(Packet *packet)
 {
-	RakNet::BitStream bsIn(packet->data,packet->length,false);
+	UncNet::BitStream bsIn(packet->data,packet->length,false);
 	bsIn.IgnoreBytes(sizeof(MessageID));
-	RakNet::RakString s3p4StrAddress;
+	UncNet::RakString s3p4StrAddress;
 	bsIn.Read(s3p4StrAddress);
 	unsigned short s3p4Port;
 	bsIn.Read(s3p4Port);
 
-	DataStructures::List<RakNetSocket2* > sockets;
+	DataStructures::List<UncNetSocket2* > sockets;
 	rakPeerInterface->GetSockets(sockets);
 	SystemAddress s3p4Addr = sockets[0]->GetBoundAddress();
 	s3p4Addr.FromStringExplicitPort(s3p4StrAddress.C_String(), s3p4Port);
 
-	// Send off the RakNet socket to the specified address, message is unformatted
+	// Send off the UncNet socket to the specified address, message is unformatted
 	// Server does this twice, so don't have to unduly worry about packetloss
-	RakNet::BitStream bsOut;
+	UncNet::BitStream bsOut;
 	bsOut.Write((MessageID) NAT_TYPE_PORT_RESTRICTED);
 	bsOut.Write(rakPeerInterface->GetGuidFromSystemAddress(UNASSIGNED_SYSTEM_ADDRESS));
 //	SocketLayer::SendTo_PC( sockets[0], (const char*) bsOut.GetData(), bsOut.GetNumberOfBytesUsed(), s3p4Addr, __FILE__, __LINE__ );
@@ -214,25 +214,25 @@ void NatTypeDetectionClient::Shutdown(void)
 			((RNS2_Berkley *)c2)->BlockOnStopRecvPollingThread();
 #endif
 
-		RakNet::OP_DELETE(c2, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(c2, _FILE_AND_LINE_);
 		c2=0;
 	}
 
 	bufferedPacketsMutex.Lock();
 	while (bufferedPackets.Size())
-		RakNet::OP_DELETE(bufferedPackets.Pop(), _FILE_AND_LINE_);
+		UncNet::OP_DELETE(bufferedPackets.Pop(), _FILE_AND_LINE_);
 	bufferedPacketsMutex.Unlock();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void NatTypeDetectionClient::DeallocRNS2RecvStruct(RNS2RecvStruct *s, const char *file, unsigned int line)
 {
-	RakNet::OP_DELETE(s, file, line);
+	UncNet::OP_DELETE(s, file, line);
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 RNS2RecvStruct *NatTypeDetectionClient::AllocRNS2RecvStruct(const char *file, unsigned int line)
 {
-	return RakNet::OP_NEW<RNS2RecvStruct>(file,line);
+	return UncNet::OP_NEW<RNS2RecvStruct>(file,line);
 }
 void NatTypeDetectionClient::OnRNS2Recv(RNS2RecvStruct *recvStruct)
 {
@@ -241,4 +241,4 @@ void NatTypeDetectionClient::OnRNS2Recv(RNS2RecvStruct *recvStruct)
 	bufferedPacketsMutex.Unlock();
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

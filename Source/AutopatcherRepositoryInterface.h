@@ -20,7 +20,7 @@
 #include "IncrementalReadInterface.h"
 #include "SimpleMutex.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class FileList;
@@ -56,7 +56,7 @@ public:
 	/// \param[out] whenPatched time in seconds since epoch when patched. Use time() function to get this in C
 	/// \return true on success, false on failure
 	virtual bool GetMostRecentChangelistWithPatches(
-		RakNet::RakString &applicationName,
+		UncNet::RakString &applicationName,
 		FileList *patchedFiles,
 		FileList *updatedFiles,
 		FileList *addedOrModifiedFileHashes,
@@ -71,7 +71,7 @@ public:
 	virtual const int GetIncrementalReadChunkSize(void) const=0;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 

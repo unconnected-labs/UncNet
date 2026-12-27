@@ -13,8 +13,8 @@
 ///
 
 
-// TODO - RakNet 4 - Add network simulator
-// TODO - RakNet 4 - Enable disabling flow control per connections
+// TODO - UncNet 4 - Add network simulator
+// TODO - UncNet 4 - Enable disabling flow control per connections
 
 #ifndef __RAK_PEER_H
 #define __RAK_PEER_H
@@ -28,8 +28,8 @@
 #include "Export.h"
 #include "RakString.h"
 #include "RakThread.h"
-//#include "RakNetSocket.h"
-#include "RakNetSmartPtr.h"
+//#include "UncNetSocket.h"
+#include "UncNetSmartPtr.h"
 #include "DS_ThreadsafeAllocatingQueue.h"
 #include "SignaledEvent.h"
 #include "NativeFeatureIncludes.h"
@@ -37,7 +37,7 @@
 #include "LocklessTypes.h"
 #include "DS_Queue.h"
 
-namespace RakNet {
+namespace UncNet {
 /// Forward declarations
 class HuffmanEncodingTree;
 class PluginInterface2;
@@ -48,7 +48,7 @@ struct RemoteSystemIndex{unsigned index; RemoteSystemIndex *next;};
 //int RAK_DLL_EXPORT SystemAddressAndIndexComp( const SystemAddress &key, const RemoteSystemIndex &data ); // GCC requires RakPeer::RemoteSystemIndex or it won't compile
 
 ///\brief Main interface for network communications.
-/// \details It implements most of RakNet's functionality and is the primary interface for RakNet.
+/// \details It implements most of UncNet's functionality and is the primary interface for UncNet.
 ///
 /// Inherits RakPeerInterface.
 ///
@@ -71,10 +71,10 @@ public:
 	/// \note Call SetMaximumIncomingConnections if you want to accept incoming connections.
 	/// \param[in] maxConnections Maximum number of connections between this instance of RakPeer and another instance of RakPeer. Required so that the network can preallocate and for thread safety. A pure client would set this to 1.  A pure server would set it to the number of allowed clients.A hybrid would set it to the sum of both types of connections.
 	/// \param[in] localPort The port to listen for connections on. On linux the system may be set up so thast ports under 1024 are restricted for everything but the root user. Use a higher port for maximum compatibility. 
-	/// \param[in] socketDescriptors An array of SocketDescriptor structures to force RakNet to listen on a particular IP address or port (or both).  Each SocketDescriptor will represent one unique socket.  Do not pass redundant structures.  To listen on a specific port, you can pass SocketDescriptor(myPort,0); such as for a server.  For a client, it is usually OK to just pass SocketDescriptor(); However, on the XBOX be sure to use IPPROTO_VDP
+	/// \param[in] socketDescriptors An array of SocketDescriptor structures to force UncNet to listen on a particular IP address or port (or both).  Each SocketDescriptor will represent one unique socket.  Do not pass redundant structures.  To listen on a specific port, you can pass SocketDescriptor(myPort,0); such as for a server.  For a client, it is usually OK to just pass SocketDescriptor(); However, on the XBOX be sure to use IPPROTO_VDP
 	/// \param[in] socketDescriptorCount The size of the \a socketDescriptors array.  Pass 1 if you are not sure what to pass.
 	/// \param[in] threadPriority Passed to the thread creation routine. Use THREAD_PRIORITY_NORMAL for Windows. For Linux based systems, you MUST pass something reasonable based on the thread priorities for your application.
-	/// \return RAKNET_STARTED on success, otherwise appropriate failure enumeration.
+	/// \return UNCNET_STARTED on success, otherwise appropriate failure enumeration.
 	StartupResult Startup( unsigned int maxConnections, SocketDescriptor *socketDescriptors, unsigned socketDescriptorCount, int threadPriority=-99999 );
 
 	/// If you accept connections, you must call this or else security will not be enabled for incoming connections.
@@ -159,7 +159,7 @@ public:
 	/// \return CONNECTION_ATTEMPT_STARTED on successful initiation. Otherwise, an appropriate enumeration indicating failure.
 	/// \note CONNECTION_ATTEMPT_STARTED does not mean you are already connected!
 	/// \note It is possible to immediately get back ID_CONNECTION_ATTEMPT_FAILED if you exceed the maxConnections parameter passed to Startup(). This could happen if you call CloseConnection() with sendDisconnectionNotificaiton true, then immediately call Connect() before the connection has closed.
-	ConnectionAttemptResult Connect( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey=0, unsigned connectionSocketIndex=0, unsigned sendConnectionAttemptCount=6, unsigned timeBetweenSendConnectionAttemptsMS=1000, RakNet::TimeMS timeoutTime=0 );
+	ConnectionAttemptResult Connect( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey=0, unsigned connectionSocketIndex=0, unsigned sendConnectionAttemptCount=6, unsigned timeBetweenSendConnectionAttemptsMS=1000, UncNet::TimeMS timeoutTime=0 );
 
 	/// \brief Connect to the specified host (ip or domain name) and server port.
 	/// \param[in] host Either a dotted IP address or a domain name.
@@ -172,7 +172,7 @@ public:
 	/// \param[in] timeoutTime Time to elapse before dropping the connection if a reliable message could not be sent. 0 to use the default from SetTimeoutTime(UNASSIGNED_SYSTEM_ADDRESS);
 	/// \return CONNECTION_ATTEMPT_STARTED on successful initiation. Otherwise, an appropriate enumeration indicating failure.
 	/// \note CONNECTION_ATTEMPT_STARTED does not mean you are already connected!
-	virtual ConnectionAttemptResult ConnectWithSocket(const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, RakNetSocket2* socket, PublicKey *publicKey=0, unsigned sendConnectionAttemptCount=6, unsigned timeBetweenSendConnectionAttemptsMS=1000, RakNet::TimeMS timeoutTime=0);
+	virtual ConnectionAttemptResult ConnectWithSocket(const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, UncNetSocket2* socket, PublicKey *publicKey=0, unsigned sendConnectionAttemptCount=6, unsigned timeBetweenSendConnectionAttemptsMS=1000, UncNet::TimeMS timeoutTime=0);
 
 	/* /// \brief Connect to the specified network ID (Platform specific console function)
 	/// \details Does built-in NAT traversal
@@ -215,7 +215,7 @@ public:
 	/// \param[in] priority Priority level to send on.  See PacketPriority.h
 	/// \param[in] reliability How reliably to send this data.  See PacketPriority.h
 	/// \param[in] orderingChannel When using ordered or sequenced messages, the channel to order these on. Messages are only ordered relative to other messages on the same stream.
-	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a RakNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
+	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a UncNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 	/// \param[in] forceReceipt If 0, will automatically determine the receipt number to return. If non-zero, will return what you give it.
 	/// \return 0 on bad input. Otherwise a number that identifies this message. If \a reliability is a type that returns a receipt, on a later call to Receive() you will get ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS with bytes 1-4 inclusive containing this number
@@ -236,17 +236,17 @@ public:
 	/// \param[in] priority Priority level to send on.  See PacketPriority.h
 	/// \param[in] reliability How reliably to send this data.  See PacketPriority.h
 	/// \param[in] orderingChannel Channel to order the messages on, when using ordered or sequenced messages. Messages are only ordered relative to other messages on the same stream.
-	/// \param[in] systemIdentifier System Address or RakNetGUID to send this packet to, or in the case of broadcasting, the address not to send it to.  Use UNASSIGNED_SYSTEM_ADDRESS to specify none.
+	/// \param[in] systemIdentifier System Address or UncNetGUID to send this packet to, or in the case of broadcasting, the address not to send it to.  Use UNASSIGNED_SYSTEM_ADDRESS to specify none.
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 	/// \param[in] forceReceipt If 0, will automatically determine the receipt number to return. If non-zero, will return what you give it.
 	/// \return 0 on bad input. Otherwise a number that identifies this message. If \a reliability is a type that returns a receipt, on a later call to Receive() you will get ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS with bytes 1-4 inclusive containing this number
 	/// \note COMMON MISTAKE: When writing the first byte, bitStream->Write((unsigned char) ID_MY_TYPE) be sure it is casted to a byte, and you are not writing a 4 byte enumeration.
-	uint32_t Send( const RakNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, uint32_t forceReceiptNumber=0 );
+	uint32_t Send( const UncNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, uint32_t forceReceiptNumber=0 );
 
 	/// \brief Sends multiple blocks of data, concatenating them automatically.
 	///
 	/// This is equivalent to:
-	/// RakNet::BitStream bs;
+	/// UncNet::BitStream bs;
 	/// bs.WriteAlignedBytes(block1, blockLength1);
 	/// bs.WriteAlignedBytes(block2, blockLength2);
 	/// bs.WriteAlignedBytes(block3, blockLength3);
@@ -259,7 +259,7 @@ public:
 	/// \param[in] priority Priority level to send on.  See PacketPriority.h
 	/// \param[in] reliability How reliably to send this data.  See PacketPriority.h
 	/// \param[in] orderingChannel Channel to order the messages on, when using ordered or sequenced messages. Messages are only ordered relative to other messages on the same stream.
-	/// \param[in] systemIdentifier System Address or RakNetGUID to send this packet to, or in the case of broadcasting, the address not to send it to.  Use UNASSIGNED_SYSTEM_ADDRESS to specify none.
+	/// \param[in] systemIdentifier System Address or UncNetGUID to send this packet to, or in the case of broadcasting, the address not to send it to.  Use UNASSIGNED_SYSTEM_ADDRESS to specify none.
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 	/// \param[in] forceReceipt If 0, will automatically determine the receipt number to return. If non-zero, will return what you give it.
 	/// \return 0 on bad input. Otherwise a number that identifies this message. If \a reliability is a type that returns a receipt, on a later call to Receive() you will get ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS with bytes 1-4 inclusive containing this number
@@ -270,7 +270,7 @@ public:
 	/// User-thread functions, such as RPC calls and the plugin function PluginInterface::Update occur here.
 	/// \return 0 if no packets are waiting to be handled, otherwise a pointer to a packet.
 	/// \note COMMON MISTAKE: Be sure to call this in a loop, once per game tick, until it returns 0. If you only process one packet per game tick they will buffer up.
-	/// \sa RakNetTypes.h contains struct Packet.
+	/// \sa UncNetTypes.h contains struct Packet.
 	Packet* Receive( void );
 
 	/// \brief Call this to deallocate a message returned by Receive() when you are done handling it.
@@ -314,22 +314,22 @@ public:
 	/// \return The SystemAddress structure corresponding to \a index in remoteSystemList.
 	SystemAddress GetSystemAddressFromIndex( unsigned int index );
 
-	/// \brief Same as GetSystemAddressFromIndex but returns RakNetGUID
+	/// \brief Same as GetSystemAddressFromIndex but returns UncNetGUID
 	/// \param[in] index Index should range between 0 and the maximum number of players allowed - 1.
-	/// \return The RakNetGUID
-	RakNetGUID GetGUIDFromIndex( unsigned int index );
+	/// \return The UncNetGUID
+	UncNetGUID GetGUIDFromIndex( unsigned int index );
 
 	/// \brief Same as calling GetSystemAddressFromIndex and GetGUIDFromIndex for all systems, but more efficient
 	/// Indices match each other, so \a addresses[0] and \a guids[0] refer to the same system
 	/// \param[out] addresses All system addresses. Size of the list is the number of connections. Size of the \a addresses list will match the size of the \a guids list.
 	/// \param[out] guids All guids. Size of the list is the number of connections. Size of the list will match the size of the \a addresses list.
-	void GetSystemList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<RakNetGUID> &guids) const;
+	void GetSystemList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<UncNetGUID> &guids) const;
 
 	/// \brief Bans an IP from connecting.
 	/// \details Banned IPs persist between connections but are not saved on shutdown nor loaded on startup.
 	/// \param[in] IP Dotted IP address. You can use * for a wildcard address, such as 128.0.0. * will ban all IP addresses starting with 128.0.0.
 	/// \param[in] milliseconds Gives time in milli seconds for a temporary ban of the IP address.  Use 0 for a permanent ban.
-	void AddToBanList( const char *IP, RakNet::TimeMS milliseconds=0 );
+	void AddToBanList( const char *IP, UncNet::TimeMS milliseconds=0 );
 
 	/// \brief Allows a previously banned IP to connect. 
 	/// param[in] Dotted IP address. You can use * as a wildcard. An IP such as 128.0.0.* will ban all IP addresses starting with 128.0.0.
@@ -355,7 +355,7 @@ public:
 	void Ping( const SystemAddress target );
 
 	/// \brief Send a ping to the specified unconnected system. 
-	/// \details The remote system, if it is Initialized, will respond with ID_PONG followed by sizeof(RakNet::TimeMS) containing the system time the ping was sent. Default is 4 bytes - See __GET_TIME_64BIT in RakNetTypes.h
+	/// \details The remote system, if it is Initialized, will respond with ID_PONG followed by sizeof(UncNet::TimeMS) containing the system time the ping was sent. Default is 4 bytes - See __GET_TIME_64BIT in UncNetTypes.h
 	/// System should reply with ID_PONG if it is active
 	/// \param[in] host Either a dotted IP address or a domain name.  Can be 255.255.255.255 for LAN broadcast.
 	/// \param[in] remotePort Which port to connect to on the remote machine.
@@ -389,7 +389,7 @@ public:
 	/// Subtract GetClockDifferential() from a time returned by the remote system to get that time relative to your own system
 	/// Returns 0 if the system is unknown
 	/// \param[in] systemIdentifier Which system we are referring to
-	RakNet::Time GetClockDifferential( const AddressOrGUID systemIdentifier );
+	UncNet::Time GetClockDifferential( const AddressOrGUID systemIdentifier );
 	
 	// --------------------------------------------------------------------------------------------Static Data Functions - Functions dealing with API defined synchronized memory--------------------------------------------------------------------------------------------
 	/// \brief Sets the data to send along with a LAN server discovery or offline ping reply.
@@ -423,7 +423,7 @@ public:
 	SystemAddress GetExternalID( const SystemAddress target ) const;
 
 	/// Return my own GUID
-	const RakNetGUID GetMyGUID(void) const;
+	const UncNetGUID GetMyGUID(void) const;
 
 	/// Return the address bound to a socket at the specified index
 	SystemAddress GetMyBoundAddress(const int socketIndex=0);
@@ -432,20 +432,20 @@ public:
 	/// This will be the same on all systems connected to that instance of RakPeer, even if the external system addresses are different.
 	/// Complexity is O(log2(n)).
 	/// If \a input is UNASSIGNED_SYSTEM_ADDRESS, will return your own GUID
-	/// \pre Call Startup() first, or the function will return UNASSIGNED_RAKNET_GUID
+	/// \pre Call Startup() first, or the function will return UNASSIGNED_UNCNET_GUID
 	/// \param[in] input The system address of the target system we are connected to.
-	const RakNetGUID& GetGuidFromSystemAddress( const SystemAddress input ) const;
+	const UncNetGUID& GetGuidFromSystemAddress( const SystemAddress input ) const;
 
 	/// \brief Gives the system address of a connected system, given its GUID.
 	/// The GUID will be the same on all systems connected to that instance of RakPeer, even if the external system addresses are different.
 	/// Currently O(log(n)), but this may be improved in the future
-	/// If \a input is UNASSIGNED_RAKNET_GUID, UNASSIGNED_SYSTEM_ADDRESS is returned.
-	/// \param[in] input The RakNetGUID of the target system.
-	SystemAddress GetSystemAddressFromGuid( const RakNetGUID input ) const;
+	/// If \a input is UNASSIGNED_UNCNET_GUID, UNASSIGNED_SYSTEM_ADDRESS is returned.
+	/// \param[in] input The UncNetGUID of the target system.
+	SystemAddress GetSystemAddressFromGuid( const UncNetGUID input ) const;
 
 	/// Given the SystemAddress of a connected system, get the public key they provided as an identity
 	/// Returns false if system address was not found or client public key is not known
-	/// \param[in] input The RakNetGUID of the system
+	/// \param[in] input The UncNetGUID of the system
 	/// \param[in] client_public_key The connected client's public key is copied to this address.  Buffer must be cat::EasyHandshake::PUBLIC_KEY_BYTES bytes in length.
 	bool GetClientPublicKeyFromSystemAddress( const SystemAddress input, char *client_public_key ) const;
 
@@ -456,12 +456,19 @@ public:
 	/// Do not set different values for different computers that are connected to each other, or you won't be able to reconnect after ID_CONNECTION_LOST
     /// \param[in] timeMS Time, in MS
 	/// \param[in] target SystemAddress structure of the target system. Pass UNASSIGNED_SYSTEM_ADDRESS for all systems.
-	void SetTimeoutTime( RakNet::TimeMS timeMS, const SystemAddress target );
+	void SetPacketReadyCallback( void (*callback)(void *), void *data ) { packetReadyData=data; packetReadyCallback=callback; }
+	void (*packetReadyCallback)(void *) = nullptr;
+	void *packetReadyData = nullptr;
+	void SetAdmissionLimits( unsigned int maxPerIP, unsigned int maxHandshaking ) { admissionMaxPerIP=maxPerIP; admissionMaxHandshaking=maxHandshaking; }
+	unsigned int admissionMaxPerIP = 0;
+	unsigned int admissionMaxHandshaking = 0;
+
+	void SetTimeoutTime( UncNet::TimeMS timeMS, const SystemAddress target );
 	
 	/// \brief Returns the Timeout time for the given system.
 	/// \param[in] target Target system to get the TimeoutTime for. Pass UNASSIGNED_SYSTEM_ADDRESS to get the default value.
 	/// \return Timeout time for a given system.
-	RakNet::TimeMS GetTimeoutTime( const SystemAddress target );
+	UncNet::TimeMS GetTimeoutTime( const SystemAddress target );
 
 	/// \brief Returns the current MTU size
 	/// \param[in] target Which system to get MTU for.  UNASSIGNED_SYSTEM_ADDRESS to get the default
@@ -514,7 +521,7 @@ public:
 	/// Useful if the network is clogged up.
 	/// Set to 0 or less to never timeout.  Defaults to 0.
 	/// \param[in] timeoutMS How many ms to wait before simply not sending an unreliable message.
-	void SetUnreliableTimeout(RakNet::TimeMS timeoutMS);
+	void SetUnreliableTimeout(UncNet::TimeMS timeoutMS);
 
 	/// \brief Send a message to a host, with the IP socket option TTL set to 3.
 	/// \details This message will not reach the host, but will open the router.
@@ -548,7 +555,7 @@ public:
 	/// \brief For a given system identified by \a guid, change the SystemAddress to send to.
 	/// \param[in] guid The connection we are referring to
 	/// \param[in] systemAddress The new address to send to
-	void ChangeSystemAddress(RakNetGUID guid, const SystemAddress &systemAddress);
+	void ChangeSystemAddress(UncNetGUID guid, const SystemAddress &systemAddress);
 
 	/// \brief Returns a packet for you to write to if you want to create a Packet for some reason.
 	/// You can add it to the receive buffer with PushBackPacket
@@ -557,22 +564,22 @@ public:
 	Packet* AllocatePacket(unsigned dataSize);
 
 	/// \brief Get the socket used with a particular active connection.
-	/// The smart pointer reference counts the RakNetSocket object, so the socket will remain active as long as the smart pointer does, even if RakNet were to shutdown or close the connection.
+	/// The smart pointer reference counts the UncNetSocket object, so the socket will remain active as long as the smart pointer does, even if UncNet were to shutdown or close the connection.
 	/// \note This sends a query to the thread and blocks on the return value for up to one second. In practice it should only take a millisecond or so.
 	/// \param[in] target Which system.
 	/// \return A smart pointer object containing the socket information about the target. Be sure to check IsNull() which is returned if the update thread is unresponsive, shutting down, or if this system is not connected.
-	virtual RakNetSocket2* GetSocket( const SystemAddress target );
+	virtual UncNetSocket2* GetSocket( const SystemAddress target );
 
 	/// \brief Gets all sockets in use.
 	/// \note This sends a query to the thread and blocks on the return value for up to one second. In practice it should only take a millisecond or so.
-	/// \param[out] sockets List of RakNetSocket structures in use.
-	virtual void GetSockets( DataStructures::List<RakNetSocket2* > &sockets );
-	virtual void ReleaseSockets( DataStructures::List<RakNetSocket2* > &sockets );
+	/// \param[out] sockets List of UncNetSocket structures in use.
+	virtual void GetSockets( DataStructures::List<UncNetSocket2* > &sockets );
+	virtual void ReleaseSockets( DataStructures::List<UncNetSocket2* > &sockets );
 
 	/// \internal
-	virtual void WriteOutOfBandHeader(RakNet::BitStream *bitStream);
+	virtual void WriteOutOfBandHeader(UncNet::BitStream *bitStream);
 
-	/// If you need code to run in the same thread as RakNet's update thread, this function can be used for that
+	/// If you need code to run in the same thread as UncNet's update thread, this function can be used for that
 	/// \param[in] _userUpdateThreadPtr C callback function
 	/// \param[in] _userUpdateThreadData Passed to C callback function
 	virtual void SetUserUpdateThread(void (*_userUpdateThreadPtr)(RakPeerInterface *, void *), void *_userUpdateThreadData);
@@ -611,17 +618,17 @@ public:
 	/// \param[in] systemAddress Which connected system to get statistics for.
 	/// \param[in] rns If you supply this structure,the network statistics will be written to it. Otherwise the method uses a static struct to write the data, which is not threadsafe.
 	/// \return 0 if the specified system can't be found. Otherwise a pointer to the struct containing the specified system's network statistics.
-	/// \sa RakNetStatistics.h
-	RakNetStatistics * GetStatistics( const SystemAddress systemAddress, RakNetStatistics *rns=0 );
+	/// \sa UncNetStatistics.h
+	UncNetStatistics * GetStatistics( const SystemAddress systemAddress, UncNetStatistics *rns=0 );
 	/// \brief Returns the network statistics of the system at the given index in the remoteSystemList.
 	///	\return True if the index is less than the maximum number of peers allowed and the system is active. False otherwise.
-	bool GetStatistics( const unsigned int index, RakNetStatistics *rns );
+	bool GetStatistics( const unsigned int index, UncNetStatistics *rns );
 	/// \brief Returns the list of systems, and statistics for each of those systems
 	/// Each system has one entry in each of the lists, in the same order
 	/// \param[out] addresses SystemAddress for each connected system
-	/// \param[out] guids RakNetGUID for each connected system
-	/// \param[out] statistics Calculated RakNetStatistics for each connected system
-	virtual void GetStatisticsList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<RakNetGUID> &guids, DataStructures::List<RakNetStatistics> &statistics);
+	/// \param[out] guids UncNetGUID for each connected system
+	/// \param[out] statistics Calculated UncNetStatistics for each connected system
+	virtual void GetStatisticsList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<UncNetGUID> &guids, DataStructures::List<UncNetStatistics> &statistics);
 
 	/// \Returns how many messages are waiting when you call Receive()
 	virtual unsigned int GetReceiveBufferSize(void);
@@ -642,8 +649,8 @@ public:
 	/// \internal
 	// Call manually if RAKPEER_USER_THREADED==1 at least every 30 milliseconds.
 	// Call in a loop until returns false if the socket is non-blocking
-	// remotePortRakNetWasStartedOn_PS3 and extraSocketOptions are from SocketDescriptor when the socket was created
-	// bool RunRecvFromOnce( RakNetSocket *s );
+	// remotePortUncNetWasStartedOn_PS3 and extraSocketOptions are from SocketDescriptor when the socket was created
+	// bool RunRecvFromOnce( UncNetSocket *s );
 
 	/// \internal
 	bool SendOutOfBand(const char *host, unsigned short remotePort, const char *data, BitSize_t dataLength, unsigned connectionSocketIndex=0 );
@@ -655,7 +662,7 @@ public:
 	struct PingAndClockDifferential
 	{
 		unsigned short pingTime;
-		RakNet::Time clockDifferential;
+		UncNet::Time clockDifferential;
 	};
 
 	/// \internal
@@ -669,16 +676,16 @@ public:
 		ReliabilityLayer reliabilityLayer;  /// The reliability layer associated with this player
 		bool weInitiatedTheConnection; /// True if we started this connection via Connect.  False if someone else connected to us.
 		PingAndClockDifferential pingAndClockDifferential[ PING_TIMES_ARRAY_SIZE ];  /// last x ping times and calculated clock differentials with it
-		RakNet::Time pingAndClockDifferentialWriteIndex;  /// The index we are writing into the pingAndClockDifferential circular buffer
+		UncNet::Time pingAndClockDifferentialWriteIndex;  /// The index we are writing into the pingAndClockDifferential circular buffer
 		unsigned short lowestPing; ///The lowest ping value encountered
-		RakNet::Time nextPingTime;  /// When to next ping this player
-		RakNet::Time lastReliableSend; /// When did the last reliable send occur.  Reliable sends must occur at least once every timeoutTime/2 units to notice disconnects
-		RakNet::Time connectionTime; /// connection time, if active.
+		UncNet::Time nextPingTime;  /// When to next ping this player
+		UncNet::Time lastReliableSend; /// When did the last reliable send occur.  Reliable sends must occur at least once every timeoutTime/2 units to notice disconnects
+		UncNet::Time connectionTime; /// connection time, if active.
 //		int connectionSocketIndex; // index into connectionSockets to send back on.
-		RakNetGUID guid;
+		UncNetGUID guid;
 		int MTUSize;
 		// Reference counted socket to send back on
-		RakNetSocket2* rakNetSocket;
+		UncNetSocket2* uncNetSocket;
 		SystemIndex remoteSystemIndex;
 
 #if LIBCAT_SECURITY==1
@@ -694,7 +701,7 @@ public:
 	};
 
 	// DS_APR
-	//void ProcessChromePacket(RakNetSocket2 *s, const char *buffer, int dataSize, const SystemAddress& recvFromAddress, RakNet::TimeUS timeRead);
+	//void ProcessChromePacket(UncNetSocket2 *s, const char *buffer, int dataSize, const SystemAddress& recvFromAddress, UncNet::TimeUS timeRead);
 	// /DS_APR
 protected:
 
@@ -702,27 +709,27 @@ protected:
 	//friend RAK_THREAD_DECLARATION(RecvFromLoop);
 	friend RAK_THREAD_DECLARATION(UDTConnect);
 
-	friend bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNetSocket2* rakNetSocket, bool *isOfflineMessage, RakNet::TimeUS timeRead );
-	friend void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNet::TimeUS timeRead, BitStream &updateBitStream );
-	friend void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, RakNetSocket2* rakNetSocket, RakNet::TimeUS timeRead, BitStream &updateBitStream );
+	friend bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNetSocket2* uncNetSocket, bool *isOfflineMessage, UncNet::TimeUS timeRead );
+	friend void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNet::TimeUS timeRead, BitStream &updateBitStream );
+	friend void ProcessNetworkPacket( const SystemAddress systemAddress, const char *data, const int length, RakPeer *rakPeer, UncNetSocket2* uncNetSocket, UncNet::TimeUS timeRead, BitStream &updateBitStream );
 
 	int GetIndexFromSystemAddress( const SystemAddress systemAddress, bool calledFromNetworkThread ) const;
-	int GetIndexFromGuid( const RakNetGUID guid );
+	int GetIndexFromGuid( const UncNetGUID guid );
 
 	//void RemoveFromRequestedConnectionsList( const SystemAddress systemAddress );
 	// Two versions needed because some buggy compilers strip the last parameter if unused, and crashes
-	ConnectionAttemptResult SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, RakNet::TimeMS timeoutTime, RakNetSocket2* socket );
-	ConnectionAttemptResult SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, RakNet::TimeMS timeoutTime );
+	ConnectionAttemptResult SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, UncNet::TimeMS timeoutTime, UncNetSocket2* socket );
+	ConnectionAttemptResult SendConnectionRequest( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey, unsigned connectionSocketIndex, unsigned int extraData, unsigned sendConnectionAttemptCount, unsigned timeBetweenSendConnectionAttemptsMS, UncNet::TimeMS timeoutTime );
 	///Get the reliability layer associated with a systemAddress.  
 	/// \param[in] systemAddress The player identifier 
 	/// \return 0 if none
 	RemoteSystemStruct *GetRemoteSystemFromSystemAddress( const SystemAddress systemAddress, bool calledFromNetworkThread, bool onlyActive ) const;
 	RakPeer::RemoteSystemStruct *GetRemoteSystem( const AddressOrGUID systemIdentifier, bool calledFromNetworkThread, bool onlyActive ) const;
 	void ValidateRemoteSystemLookup(void) const;
-	RemoteSystemStruct *GetRemoteSystemFromGUID( const RakNetGUID guid, bool onlyActive ) const;
+	RemoteSystemStruct *GetRemoteSystemFromGUID( const UncNetGUID guid, bool onlyActive ) const;
 	///Parse out a connection request packet
 	void ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteSystem, const SystemAddress &systemAddress, const char *data, int byteSize);
-	void OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, RakNet::Time incomingTimestamp );
+	void OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, UncNet::Time incomingTimestamp );
 	///Send a reliable disconnect packet to this player and disconnect them when it is delivered
 	void NotifyAndFlagForShutdown( const SystemAddress systemAddress, bool performImmediate, unsigned char orderingChannel, PacketPriority disconnectionNotificationPriority );
 	///Returns how many remote systems initiated a connection to us
@@ -731,11 +738,11 @@ protected:
 	/// \note Should only be called from the update thread - not the user thread.
 	/// \param[in] systemAddress	systemAddress to be assigned
 	/// \param[in] connectionMode	connection mode of the RemoteSystem.
-	/// \param[in] rakNetSocket 
+	/// \param[in] uncNetSocket 
 	/// \param[in] thisIPConnectedRecently	Is this IP connected recently? set to False;
 	/// \param[in] bindingAddress	Address to be binded with the remote system
 	/// \param[in] incomingMTU	MTU for the remote system
-	RemoteSystemStruct * AssignSystemAddressToRemoteSystemList( const SystemAddress systemAddress, RemoteSystemStruct::ConnectMode connectionMode, RakNetSocket2* incomingRakNetSocket, bool *thisIPConnectedRecently, SystemAddress bindingAddress, int incomingMTU, RakNetGUID guid, bool useSecurity );
+	RemoteSystemStruct * AssignSystemAddressToRemoteSystemList( const SystemAddress systemAddress, RemoteSystemStruct::ConnectMode connectionMode, UncNetSocket2* incomingUncNetSocket, bool *thisIPConnectedRecently, SystemAddress bindingAddress, int incomingMTU, UncNetGUID guid, bool useSecurity );
 	///	\brief Adjust the timestamp of the incoming packet to be relative to this system.
 	/// \param[in] data	Data in the incoming packet.
 	/// \param[in] systemAddress Sender of the incoming packet.
@@ -743,7 +750,7 @@ protected:
 	/// Get the most accurate clock differential for a certain player.
 	/// \param[in] systemAddress The player with whose clock the time difference is calculated.
 	/// \returns The clock differential for a certain player.
-	RakNet::Time GetBestClockDifferential( const SystemAddress systemAddress ) const;
+	UncNet::Time GetBestClockDifferential( const SystemAddress systemAddress ) const;
 
 	bool IsLoopbackAddress(const AddressOrGUID &systemIdentifier, bool matchPort) const;
 	SystemAddress GetLoopbackAddress(void) const;
@@ -753,7 +760,7 @@ protected:
 	///true if the peer thread is active. 
 	volatile bool isMainLoopThreadActive;
 	
-	// RakNet::LocklessUint32_t isRecvFromLoopThreadActive;
+	// UncNet::LocklessUint32_t isRecvFromLoopThreadActive;
 
 
 	bool occasionalPing;  /// Do we occasionally ping the other systems?*/
@@ -764,7 +771,7 @@ protected:
 	//unsigned short remoteSystemListSize;
 	///Store the maximum incoming connection allowed 
 	unsigned int maximumIncomingConnections;
-	RakNet::BitStream offlinePingResponse;
+	UncNet::BitStream offlinePingResponse;
 	///Local Player ID
 	// SystemAddress mySystemAddress[MAXIMUM_NUMBER_OF_INTERNAL_IDS];
 	char incomingPassword[256];
@@ -825,13 +832,13 @@ protected:
 	struct BanStruct
 	{
 		char *IP;
-		RakNet::TimeMS timeout; // 0 for none
+		UncNet::TimeMS timeout; // 0 for none
 	};
 
 	struct RequestedConnectionStruct
 	{
 		SystemAddress systemAddress;
-		RakNet::Time nextRequestTime;
+		UncNet::Time nextRequestTime;
 		unsigned char requestsMade;
 		char *data;
 		unsigned short dataLength;
@@ -841,9 +848,9 @@ protected:
 		unsigned int extraData;
 		unsigned sendConnectionAttemptCount;
 		unsigned timeBetweenSendConnectionAttemptsMS;
-		RakNet::TimeMS timeoutTime;
+		UncNet::TimeMS timeoutTime;
 		PublicKeyMode publicKeyMode;
-		RakNetSocket2* socket;
+		UncNetSocket2* socket;
 		enum {CONNECT=1, /*PING=2, PING_OPEN_CONNECTIONS=4,*/ /*ADVERTISE_SYSTEM=2*/} actionToTake;
 
 #if LIBCAT_SECURITY==1
@@ -880,11 +887,11 @@ protected:
 		NetworkID networkID;
 		bool blockingCommand; // Only used for RPC
 		char *data;
-		bool haveRakNetCloseSocket;
+		bool haveUncNetCloseSocket;
 		unsigned connectionSocketIndex;
-		unsigned short remotePortRakNetWasStartedOn_PS3;
+		unsigned short remotePortUncNetWasStartedOn_PS3;
 		unsigned int extraSocketOptions;
-		RakNetSocket2* socket;
+		UncNetSocket2* socket;
 		unsigned short port;
 		uint32_t receipt;
 		enum {BCS_SEND, BCS_CLOSE_CONNECTION, BCS_GET_SOCKET, BCS_CHANGE_SYSTEM_ADDRESS,/* BCS_USE_USER_SOCKET, BCS_REBIND_SOCKET_ADDRESS, BCS_RPC, BCS_RPC_SHIFT,*/ BCS_DO_NOTHING} command;
@@ -899,9 +906,9 @@ protected:
 	// DataStructures::ThreadsafeAllocatingQueue<RNS2RecvStruct> bufferedPackets;
 
 	DataStructures::Queue<RNS2RecvStruct*> bufferedPacketsFreePool;
-	RakNet::SimpleMutex bufferedPacketsFreePoolMutex;
+	UncNet::SimpleMutex bufferedPacketsFreePoolMutex;
 	DataStructures::Queue<RNS2RecvStruct*> bufferedPacketsQueue;
-	RakNet::SimpleMutex bufferedPacketsQueueMutex;
+	UncNet::SimpleMutex bufferedPacketsQueueMutex;
 
 	virtual void DeallocRNS2RecvStruct(RNS2RecvStruct *s, const char *file, unsigned int line);
 	virtual RNS2RecvStruct *AllocRNS2RecvStruct(const char *file, unsigned int line);
@@ -913,7 +920,7 @@ protected:
 	{
 		SocketQueryOutput() {}
 		~SocketQueryOutput() {}
-		DataStructures::List<RakNetSocket2* > sockets;
+		DataStructures::List<UncNetSocket2* > sockets;
 	};
 
 	DataStructures::ThreadsafeAllocatingQueue<SocketQueryOutput> socketQueryOutput;
@@ -926,15 +933,15 @@ protected:
 	void CloseConnectionInternal( const AddressOrGUID& systemIdentifier, bool sendDisconnectionNotification, bool performImmediate, unsigned char orderingChannel, PacketPriority disconnectionNotificationPriority );
 	void SendBuffered( const char *data, BitSize_t numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, RemoteSystemStruct::ConnectMode connectionMode, uint32_t receipt );
 	void SendBufferedList( const char **data, const int *lengths, const int numParameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, RemoteSystemStruct::ConnectMode connectionMode, uint32_t receipt );
-	bool SendImmediate( char *data, BitSize_t numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, bool useCallerDataAllocation, RakNet::TimeUS currentTime, uint32_t receipt );
-	//bool HandleBufferedRPC(BufferedCommandStruct *bcs, RakNet::TimeMS time);
+	bool SendImmediate( char *data, BitSize_t numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, bool useCallerDataAllocation, UncNet::TimeUS currentTime, uint32_t receipt );
+	//bool HandleBufferedRPC(BufferedCommandStruct *bcs, UncNet::TimeMS time);
 	void ClearBufferedCommands(void);
 	void ClearBufferedPackets(void);
 	void ClearSocketQueryOutput(void);
 	void ClearRequestedConnectionList(void);
-	void AddPacketToProducer(RakNet::Packet *p);
+	void AddPacketToProducer(UncNet::Packet *p);
 	unsigned int GenerateSeedFromGuid(void);
-	RakNet::Time GetClockDifferentialInt(RemoteSystemStruct *remoteSystem) const;
+	UncNet::Time GetClockDifferentialInt(RemoteSystemStruct *remoteSystem) const;
 	SimpleMutex securityExceptionMutex;
 
 	//DataStructures::AVLBalancedBinarySearchTree<RPCNode> rpcTree;
@@ -942,20 +949,20 @@ protected:
 	bool trackFrequencyTable;
 
 	// Smart pointer so I can return the object to the user
-	DataStructures::List<RakNetSocket2* > socketList;
+	DataStructures::List<UncNetSocket2* > socketList;
 	void DerefAllSockets(void);
-	unsigned int GetRakNetSocketFromUserConnectionSocketIndex(unsigned int userIndex) const;
+	unsigned int GetUncNetSocketFromUserConnectionSocketIndex(unsigned int userIndex) const;
 	// Used for RPC replies
-	RakNet::BitStream *replyFromTargetBS;
+	UncNet::BitStream *replyFromTargetBS;
 	SystemAddress replyFromTargetPlayer;
 	bool replyFromTargetBroadcast;
 
-	RakNet::TimeMS defaultTimeoutTime;
+	UncNet::TimeMS defaultTimeoutTime;
 
 	// Generate and store a unique GUID
 	void GenerateGUID(void);
-	unsigned int GetSystemIndexFromGuid( const RakNetGUID input ) const;
-	RakNetGUID myGuid;
+	unsigned int GetSystemIndexFromGuid( const UncNetGUID input ) const;
+	UncNetGUID myGuid;
 
 	unsigned maxOutgoingBPS;
 
@@ -972,12 +979,12 @@ protected:
 
 	SystemAddress firstExternalID;
 	int splitMessageProgressInterval;
-	RakNet::TimeMS unreliableTimeout;
+	UncNet::TimeMS unreliableTimeout;
 
 	bool (*incomingDatagramEventHandler)(RNS2RecvStruct *);
 
 	// Systems in this list will not go through the secure connection process, even when secure connections are turned on. Wildcards are accepted.
-	DataStructures::List<RakNet::RakString> securityExceptionList;
+	DataStructures::List<UncNet::RakString> securityExceptionList;
 
 	SystemAddress ipList[ MAXIMUM_NUMBER_OF_INTERNAL_IDS ];
 
@@ -1004,7 +1011,7 @@ protected:
 	SimpleMutex sendReceiptSerialMutex;
 	uint32_t sendReceiptSerial;
 	void ResetSendReceipt(void);
-	void OnConnectedPong(RakNet::Time sendPingTime, RakNet::Time sendPongTime, RemoteSystemStruct *remoteSystem);
+	void OnConnectedPong(UncNet::Time sendPingTime, UncNet::Time sendPongTime, RemoteSystemStruct *remoteSystem);
 	void CallPluginCallbacks(DataStructures::List<PluginInterface2*> &pluginList, Packet *packet);
 
 #if LIBCAT_SECURITY==1
@@ -1029,6 +1036,6 @@ protected:
 // #endif
 ;
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

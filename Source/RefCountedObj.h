@@ -26,7 +26,7 @@ class RefCountedObj
 		RefCountedObj() {refCount=1;}
 		virtual ~RefCountedObj() {}
 		void AddRef(void) {refCount++;}
-		void Deref(void) {if (--refCount==0) RakNet::OP_DELETE(this, _FILE_AND_LINE_);}
+		void Deref(void) {if (--refCount==0) UncNet::OP_DELETE(this, _FILE_AND_LINE_);}
 		int refCount;
 };
 

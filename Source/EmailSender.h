@@ -13,18 +13,18 @@
 ///
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_EmailSender==1 && _RAKNET_SUPPORT_TCPInterface==1 && _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_EmailSender==1 && _UNCNET_SUPPORT_TCPInterface==1 && _UNCNET_SUPPORT_FileOperations==1
 
 #ifndef __EMAIL_SENDER_H
 #define __EMAIL_SENDER_H
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakMemoryOverride.h"
 #include "Export.h"
 #include "Rand.h"
 #include "TCPInterface.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class FileList;
@@ -54,12 +54,12 @@ public:
 
 protected:
 	const char *GetResponse(TCPInterface *tcpInterface, const SystemAddress &emailServer, bool doPrintf);
-	RakNetRandom rakNetRandom;
+	UncNetRandom uncNetRandom;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

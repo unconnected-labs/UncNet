@@ -14,7 +14,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_ReadyEvent==1
+#if _UNCNET_SUPPORT_ReadyEvent==1
 
 #ifndef __READY_EVENT_H
 #define __READY_EVENT_H
@@ -22,7 +22,7 @@
 #include "PluginInterface2.h"
 #include "DS_OrderedList.h"
 
-namespace RakNet {
+namespace UncNet {
 
 class RakPeerInterface;
 
@@ -139,19 +139,19 @@ public:
 	/// \param[in] eventId A user-defined number previously passed to SetEvent that has not yet completed
 	/// \param[in] guid An address to wait for event replies from.  Pass UNASSIGNED_SYSTEM_ADDRESS for all currently connected systems. Until all systems in this list have called SetEvent with this ID and true, and have this system in the list, we won't get ID_READY_EVENT_COMPLETE
 	/// \return True on success, false on unknown eventId (this should be considered an error)
-	bool AddToWaitList(int eventId, RakNetGUID guid);
+	bool AddToWaitList(int eventId, UncNetGUID guid);
 	
 	/// Removes systems from the wait list, which should have been previously added with AddToWaitList
 	/// \note Systems that directly or indirectly disconnect from us are automatically removed from the wait list
-	/// \param[in] guid The system to remove from the wait list. Pass UNASSIGNED_RAKNET_GUID for all currently connected systems.
+	/// \param[in] guid The system to remove from the wait list. Pass UNASSIGNED_UNCNET_GUID for all currently connected systems.
 	/// \return True on success, false on unknown eventId (this should be considered an error)
-	bool RemoveFromWaitList(int eventId, RakNetGUID guid);
+	bool RemoveFromWaitList(int eventId, UncNetGUID guid);
 
 	/// Returns if a particular system is waiting on a particular event.
 	/// \param[in] eventId A user-defined identifier
 	/// \param[in] guid The system we are checking up on
 	/// \return True if this system is waiting on this event, false otherwise.
-	bool IsInWaitList(int eventId, RakNetGUID guid);
+	bool IsInWaitList(int eventId, UncNetGUID guid);
 	
 	/// Returns the total number of systems we are waiting on for this event.
 	/// Does not include yourself
@@ -163,13 +163,13 @@ public:
 	/// \param[in] eventId A user-defined identifier
 	/// \param[in] index Index into the array, from 0 to GetWaitListSize()
 	/// \return The system address of a system at a particular index, for this event.
-	RakNetGUID GetFromWaitListAtIndex(int eventId, unsigned index) const;
+	UncNetGUID GetFromWaitListAtIndex(int eventId, unsigned index) const;
 		
 	/// For a remote system, find out what their ready status is (waiting, signaled, complete).
 	/// \param[in] eventId A user-defined identifier
 	/// \param[in] guid Which system we are checking up on
 	/// \return The status of this system, for this particular event. \sa ReadyEventSystemStatus
-	ReadyEventSystemStatus GetReadyStatus(int eventId, RakNetGUID guid);
+	ReadyEventSystemStatus GetReadyStatus(int eventId, UncNetGUID guid);
 
 	/// This channel will be used for all RakPeer::Send calls
 	/// \param[in] newChannel The channel to use for internal RakPeer::Send calls from this system.  Defaults to 0.
@@ -181,16 +181,16 @@ public:
 	struct RemoteSystem
 	{
 		MessageID lastSentStatus, lastReceivedStatus;
-		RakNetGUID rakNetGuid;
+		UncNetGUID uncNetGuid;
 	};
-	static int RemoteSystemCompByGuid( const RakNetGUID &key, const RemoteSystem &data );
+	static int RemoteSystemCompByGuid( const UncNetGUID &key, const RemoteSystem &data );
 	/// \internal
 	/// An event, with a set of systems we are waiting for, a set of systems that are signaled, and a set of systems with completed events
 	struct ReadyEventNode
 	{
 		int eventId; // Sorted on this
 		MessageID eventStatus;
-		DataStructures::OrderedList<RakNetGUID,RemoteSystem,ReadyEvent::RemoteSystemCompByGuid> systemList;
+		DataStructures::OrderedList<UncNetGUID,RemoteSystem,ReadyEvent::RemoteSystemCompByGuid> systemList;
 	};
 	static int ReadyEventNodeComp( const int &key, ReadyEvent::ReadyEventNode * const &data );
 
@@ -200,7 +200,7 @@ protected:
 	// Packet handling functions
 	// --------------------------------------------------------------------------------------------
 	virtual PluginReceiveResult OnReceive(Packet *packet);
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 	virtual void OnRakPeerShutdown(void);
 	
 	void Clear(void);
@@ -208,22 +208,22 @@ protected:
 	bool AnyWaitersCompleted(unsigned eventIndex) const;
 	bool AllWaitersCompleted(unsigned eventIndex) const;
 	bool AllWaitersReady(unsigned eventIndex) const;
-	void SendAllReady(unsigned eventId, RakNetGUID guid);
+	void SendAllReady(unsigned eventId, UncNetGUID guid);
 	void BroadcastAllReady(unsigned eventIndex);
-	void SendReadyStateQuery(unsigned eventId, RakNetGUID guid);
+	void SendReadyStateQuery(unsigned eventId, UncNetGUID guid);
 	void BroadcastReadyUpdate(unsigned eventIndex);
-	bool AddToWaitListInternal(unsigned eventIndex, RakNetGUID guid);
+	bool AddToWaitListInternal(unsigned eventIndex, UncNetGUID guid);
 	bool IsLocked(unsigned eventIndex) const;
 	bool IsAllReadyByIndex(unsigned eventIndex) const;
 	*/
 
-	void SendReadyStateQuery(unsigned eventId, RakNetGUID guid);
+	void SendReadyStateQuery(unsigned eventId, UncNetGUID guid);
 	void SendReadyUpdate(unsigned eventIndex, unsigned systemIndex, bool forceIfNotDefault);
 	void BroadcastReadyUpdate(unsigned eventIndex, bool forceIfNotDefault);
-	void RemoveFromAllLists(RakNetGUID guid);
+	void RemoveFromAllLists(UncNetGUID guid);
 	void OnReadyEventQuery(Packet *packet);
 	void PushCompletionPacket(unsigned eventId);
-	bool AddToWaitListInternal(unsigned eventIndex, RakNetGUID guid);
+	bool AddToWaitListInternal(unsigned eventIndex, UncNetGUID guid);
 	void OnReadyEventForceAllSet(Packet *packet);
 	void OnReadyEventPacketUpdate(Packet *packet);
 	void UpdateReadyStatus(unsigned eventIndex);
@@ -235,8 +235,8 @@ protected:
 	unsigned char channel;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

@@ -14,20 +14,20 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPProxyCoordinator==1 && _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_UDPProxyCoordinator==1 && _UNCNET_SUPPORT_UDPForwarder==1
 
 #ifndef __UDP_PROXY_COORDINATOR_H
 #define __UDP_PROXY_COORDINATOR_H
 
 #include "Export.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "PluginInterface2.h"
 #include "RakString.h"
 #include "BitStream.h"
 #include "DS_Queue.h"
 #include "DS_OrderedList.h"
 
-namespace RakNet
+namespace UncNet
 {
 	/// When NAT Punchthrough fails, it is possible to use a non-NAT system to forward messages from us to the recipient, and vice-versa
 	/// The class to forward messages is UDPForwarder, and it is triggered over the network via the UDPProxyServer plugin.
@@ -46,19 +46,19 @@ namespace RakNet
 		/// For UDPProxyServers logging in remotely, they must pass a password to UDPProxyServer::LoginToCoordinator(). It must match the password set here.
 		/// If no password is set, they cannot login remotely.
 		/// By default, no password is set
-		void SetRemoteLoginPassword(RakNet::RakString password);
+		void SetRemoteLoginPassword(UncNet::RakString password);
 
 		/// \internal
 		virtual void Update(void);
 		virtual PluginReceiveResult OnReceive(Packet *packet);
-		virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+		virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 
 		struct SenderAndTargetAddress
 		{
 			SystemAddress senderClientAddress;
-			RakNetGUID senderClientGuid;
+			UncNetGUID senderClientGuid;
 			SystemAddress targetClientAddress;
-			RakNetGUID targetClientGuid;
+			UncNetGUID targetClientGuid;
 		};
 
 		struct ServerWithPing
@@ -69,16 +69,16 @@ namespace RakNet
 
 		struct ForwardingRequest
 		{
-			RakNet::TimeMS timeoutOnNoDataMS;
-			RakNet::TimeMS timeoutAfterSuccess;
+			UncNet::TimeMS timeoutOnNoDataMS;
+			UncNet::TimeMS timeoutAfterSuccess;
 			SenderAndTargetAddress sata;
 			SystemAddress requestingAddress; // Which system originally sent the network message to start forwarding
 			SystemAddress currentlyAttemptedServerAddress;
 			DataStructures::Queue<SystemAddress> remainingServersToTry;
-			RakNet::BitStream serverSelectionBitstream;
+			UncNet::BitStream serverSelectionBitstream;
 
 			DataStructures::List<ServerWithPing> sourceServerPings, targetServerPings;
-			RakNet::TimeMS timeRequestedPings;
+			UncNet::TimeMS timeRequestedPings;
 			// Order based on sourceServerPings and targetServerPings
 			void OrderRemainingServersToTry(void);
 		
@@ -93,10 +93,10 @@ namespace RakNet
 		void OnForwardingReplyFromServerToCoordinator(Packet *packet);
 		void OnPingServersReplyFromClientToCoordinator(Packet *packet);
 		void TryNextServer(SenderAndTargetAddress sata, ForwardingRequest *fw);
-		void SendAllBusy(SystemAddress senderClientAddress, SystemAddress targetClientAddress, RakNetGUID targetClientGuid, SystemAddress requestingAddress);
+		void SendAllBusy(SystemAddress senderClientAddress, SystemAddress targetClientAddress, UncNetGUID targetClientGuid, SystemAddress requestingAddress);
 		void Clear(void);
 
-		void SendForwardingRequest(SystemAddress sourceAddress, SystemAddress targetAddress, SystemAddress serverAddress, RakNet::TimeMS timeoutOnNoDataMS);
+		void SendForwardingRequest(SystemAddress sourceAddress, SystemAddress targetAddress, SystemAddress serverAddress, UncNet::TimeMS timeoutOnNoDataMS);
 
 		// Logged in servers
 		//DataStructures::Multilist<ML_UNORDERED_LIST, SystemAddress> serverList;
@@ -106,7 +106,7 @@ namespace RakNet
 		//DataStructures::Multilist<ML_ORDERED_LIST, ForwardingRequest*, SenderAndTargetAddress> forwardingRequestList;
 		DataStructures::OrderedList<SenderAndTargetAddress, ForwardingRequest*, ForwardingRequestComp> forwardingRequestList;
 
-		RakNet::RakString remoteLoginPassword;
+		UncNet::RakString remoteLoginPassword;
 
 	};
 
@@ -114,4 +114,4 @@ namespace RakNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

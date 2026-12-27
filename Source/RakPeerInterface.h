@@ -18,25 +18,25 @@
 #define __RAK_PEER_INTERFACE_H
 
 #include "PacketPriority.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakMemoryOverride.h"
 #include "Export.h"
 #include "DS_List.h"
-#include "RakNetSmartPtr.h"
-#include "RakNetSocket2.h"
+#include "UncNetSmartPtr.h"
+#include "UncNetSocket2.h"
 
-namespace RakNet
+namespace UncNet
 {
 // Forward declarations
 class BitStream;
 class PluginInterface2;
 struct RPCMap;
-struct RakNetStatistics;
-struct RakNetBandwidth;
+struct UncNetStatistics;
+struct UncNetBandwidth;
 class RouterInterface;
 class NetworkIDManager;
 
-/// The primary interface for RakNet, RakPeer contains all major functions for the library.
+/// The primary interface for UncNet, RakPeer contains all major functions for the library.
 /// See the individual functions for what the class can do.
 /// \brief The main interface for network communications
 class RAK_DLL_EXPORT RakPeerInterface
@@ -57,10 +57,10 @@ public:
 	/// \note Call SetMaximumIncomingConnections if you want to accept incoming connections
 	/// \param[in] maxConnections The maximum number of connections between this instance of RakPeer and another instance of RakPeer. Required so the network can preallocate and for thread safety. A pure client would set this to 1.  A pure server would set it to the number of allowed clients.- A hybrid would set it to the sum of both types of connections
 	/// \param[in] localPort The port to listen for connections on. On linux the system may be set up so thast ports under 1024 are restricted for everything but the root user. Use a higher port for maximum compatibility. 
-	/// \param[in] socketDescriptors An array of SocketDescriptor structures to force RakNet to listen on a particular IP address or port (or both).  Each SocketDescriptor will represent one unique socket.  Do not pass redundant structures.  To listen on a specific port, you can pass SocketDescriptor(myPort,0); such as for a server.  For a client, it is usually OK to just pass SocketDescriptor(); However, on the XBOX be sure to use IPPROTO_VDP
+	/// \param[in] socketDescriptors An array of SocketDescriptor structures to force UncNet to listen on a particular IP address or port (or both).  Each SocketDescriptor will represent one unique socket.  Do not pass redundant structures.  To listen on a specific port, you can pass SocketDescriptor(myPort,0); such as for a server.  For a client, it is usually OK to just pass SocketDescriptor(); However, on the XBOX be sure to use IPPROTO_VDP
 	/// \param[in] socketDescriptorCount The size of the \a socketDescriptors array.  Pass 1 if you are not sure what to pass.
 	/// \param[in] threadPriority Passed to the thread creation routine. Use THREAD_PRIORITY_NORMAL for Windows. For Linux based systems, you MUST pass something reasonable based on the thread priorities for your application.
-	/// \return RAKNET_STARTED on success, otherwise appropriate failure enumeration.
+	/// \return UNCNET_STARTED on success, otherwise appropriate failure enumeration.
 	virtual StartupResult Startup( unsigned int maxConnections, SocketDescriptor *socketDescriptors, unsigned socketDescriptorCount, int threadPriority=-99999 )=0;
 
 	/// If you accept connections, you must call this or else security will not be enabled for incoming connections.
@@ -136,9 +136,9 @@ public:
 	/// \return CONNECTION_ATTEMPT_STARTED on successful initiation. Otherwise, an appropriate enumeration indicating failure.
 	/// \note CONNECTION_ATTEMPT_STARTED does not mean you are already connected!
 	/// \note It is possible to immediately get back ID_CONNECTION_ATTEMPT_FAILED if you exceed the maxConnections parameter passed to Startup(). This could happen if you call CloseConnection() with sendDisconnectionNotificaiton true, then immediately call Connect() before the connection has closed.
-	virtual ConnectionAttemptResult Connect( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey=0, unsigned connectionSocketIndex=0, unsigned sendConnectionAttemptCount=12, unsigned timeBetweenSendConnectionAttemptsMS=500, RakNet::TimeMS timeoutTime=0 )=0;
+	virtual ConnectionAttemptResult Connect( const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, PublicKey *publicKey=0, unsigned connectionSocketIndex=0, unsigned sendConnectionAttemptCount=12, unsigned timeBetweenSendConnectionAttemptsMS=500, UncNet::TimeMS timeoutTime=0 )=0;
 
-	/// \brief Connect to the specified host (ip or domain name) and server port, using a shared socket from another instance of RakNet
+	/// \brief Connect to the specified host (ip or domain name) and server port, using a shared socket from another instance of UncNet
 	/// \param[in] host Either a dotted IP address or a domain name
 	/// \param[in] remotePort Which port to connect to on the remote machine.
 	/// \param[in] passwordData A data block that must match the data block on the server passed to SetIncomingPassword.  This can be a string or can be a stream of data.  Use 0 for no password.
@@ -149,7 +149,7 @@ public:
 	/// \param[in] timeoutTime How long to keep the connection alive before dropping it on unable to send a reliable message. 0 to use the default from SetTimeoutTime(UNASSIGNED_SYSTEM_ADDRESS);
 	/// \return CONNECTION_ATTEMPT_STARTED on successful initiation. Otherwise, an appropriate enumeration indicating failure.
 	/// \note CONNECTION_ATTEMPT_STARTED does not mean you are already connected!
-	virtual ConnectionAttemptResult ConnectWithSocket(const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, RakNetSocket2* socket, PublicKey *publicKey=0, unsigned sendConnectionAttemptCount=12, unsigned timeBetweenSendConnectionAttemptsMS=500, RakNet::TimeMS timeoutTime=0)=0;
+	virtual ConnectionAttemptResult ConnectWithSocket(const char* host, unsigned short remotePort, const char *passwordData, int passwordDataLength, UncNetSocket2* socket, PublicKey *publicKey=0, unsigned sendConnectionAttemptCount=12, unsigned timeBetweenSendConnectionAttemptsMS=500, UncNet::TimeMS timeoutTime=0)=0;
 
 	/// \brief Connect to the specified network ID (Platform specific console function)
 	/// \details Does built-in NAt traversal
@@ -191,7 +191,7 @@ public:
 	/// \param[in] priority What priority level to send on.  See PacketPriority.h
 	/// \param[in] reliability How reliability to send this data.  See PacketPriority.h
 	/// \param[in] orderingChannel When using ordered or sequenced messages, what channel to order these on. Messages are only ordered relative to other messages on the same stream
-	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to.  Pass either a SystemAddress structure or a RakNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
+	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to.  Pass either a SystemAddress structure or a UncNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 	/// \param[in] forceReceipt If 0, will automatically determine the receipt number to return. If non-zero, will return what you give it.
 	/// \return 0 on bad input. Otherwise a number that identifies this message. If \a reliability is a type that returns a receipt, on a later call to Receive() you will get ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS with bytes 1-4 inclusive containing this number
@@ -209,17 +209,17 @@ public:
 	/// \param[in] priority What priority level to send on.  See PacketPriority.h
 	/// \param[in] reliability How reliability to send this data.  See PacketPriority.h
 	/// \param[in] orderingChannel When using ordered or sequenced messages, what channel to order these on. Messages are only ordered relative to other messages on the same stream
-	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a RakNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
+	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a UncNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 	/// \param[in] forceReceipt If 0, will automatically determine the receipt number to return. If non-zero, will return what you give it.
 	/// \return 0 on bad input. Otherwise a number that identifies this message. If \a reliability is a type that returns a receipt, on a later call to Receive() you will get ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS with bytes 1-4 inclusive containing this number
 	/// \note COMMON MISTAKE: When writing the first byte, bitStream->Write((unsigned char) ID_MY_TYPE) be sure it is casted to a byte, and you are not writing a 4 byte enumeration.
-	virtual uint32_t Send( const RakNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, uint32_t forceReceiptNumber=0 )=0;
+	virtual uint32_t Send( const UncNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast, uint32_t forceReceiptNumber=0 )=0;
 
 	/// Sends multiple blocks of data, concatenating them automatically.
 	///
 	/// This is equivalent to:
-	/// RakNet::BitStream bs;
+	/// UncNet::BitStream bs;
 	/// bs.WriteAlignedBytes(block1, blockLength1);
 	/// bs.WriteAlignedBytes(block2, blockLength2);
 	/// bs.WriteAlignedBytes(block3, blockLength3);
@@ -232,7 +232,7 @@ public:
 	/// \param[in] priority What priority level to send on.  See PacketPriority.h
 	/// \param[in] reliability How reliability to send this data.  See PacketPriority.h
 	/// \param[in] orderingChannel When using ordered or sequenced messages, what channel to order these on. Messages are only ordered relative to other messages on the same stream
-	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a RakNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
+	/// \param[in] systemIdentifier Who to send this packet to, or in the case of broadcasting who not to send it to. Pass either a SystemAddress structure or a UncNetGUID structure. Use UNASSIGNED_SYSTEM_ADDRESS or to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then systemAddress specifies who not to send the packet to.
 	/// \param[in] forceReceipt If 0, will automatically determine the receipt number to return. If non-zero, will return what you give it.
 	/// \return 0 on bad input. Otherwise a number that identifies this message. If \a reliability is a type that returns a receipt, on a later call to Receive() you will get ID_SND_RECEIPT_ACKED or ID_SND_RECEIPT_LOSS with bytes 1-4 inclusive containing this number
@@ -243,7 +243,7 @@ public:
 	/// User-thread functions, such as RPC calls and the plugin function PluginInterface::Update occur here.
 	/// \return 0 if no packets are waiting to be handled, otherwise a pointer to a packet.
 	/// \note COMMON MISTAKE: Be sure to call this in a loop, once per game tick, until it returns 0. If you only process one packet per game tick they will buffer up.
-	/// sa RakNetTypes.h contains struct Packet
+	/// sa UncNetTypes.h contains struct Packet
 	virtual Packet* Receive( void )=0;
 
 	/// Call this to deallocate a message returned by Receive() when you are done handling it.
@@ -283,21 +283,21 @@ public:
 	/// \return The SystemAddress
 	virtual SystemAddress GetSystemAddressFromIndex( unsigned int index )=0;
 
-	/// Same as GetSystemAddressFromIndex but returns RakNetGUID
+	/// Same as GetSystemAddressFromIndex but returns UncNetGUID
 	/// \param[in] index Index should range between 0 and the maximum number of players allowed - 1.
-	/// \return The RakNetGUID
-	virtual RakNetGUID GetGUIDFromIndex( unsigned int index )=0;
+	/// \return The UncNetGUID
+	virtual UncNetGUID GetGUIDFromIndex( unsigned int index )=0;
 
 	/// Same as calling GetSystemAddressFromIndex and GetGUIDFromIndex for all systems, but more efficient
 	/// Indices match each other, so \a addresses[0] and \a guids[0] refer to the same system
 	/// \param[out] addresses All system addresses. Size of the list is the number of connections. Size of the list will match the size of the \a guids list.
 	/// \param[out] guids All guids. Size of the list is the number of connections. Size of the list will match the size of the \a addresses list.
-	virtual void GetSystemList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<RakNetGUID> &guids) const=0;
+	virtual void GetSystemList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<UncNetGUID> &guids) const=0;
 
 	/// Bans an IP from connecting.  Banned IPs persist between connections but are not saved on shutdown nor loaded on startup.
 	/// param[in] IP Dotted IP address. Can use * as a wildcard, such as 128.0.0.* will ban all IP addresses starting with 128.0.0
 	/// \param[in] milliseconds how many ms for a temporary ban.  Use 0 for a permanent ban
-	virtual void AddToBanList( const char *IP, RakNet::TimeMS milliseconds=0 )=0;
+	virtual void AddToBanList( const char *IP, UncNet::TimeMS milliseconds=0 )=0;
 
 	/// Allows a previously banned IP to connect. 
 	/// param[in] Dotted IP address. Can use * as a wildcard, such as 128.0.0.* will banAll IP addresses starting with 128.0.0
@@ -322,7 +322,7 @@ public:
 	/// \param[in] target Which system to ping
 	virtual void Ping( const SystemAddress target )=0;
 
-	/// Send a ping to the specified unconnected system. The remote system, if it is Initialized, will respond with ID_PONG followed by sizeof(RakNet::TimeMS) containing the system time the ping was sent.(Default is 4 bytes - See __GET_TIME_64BIT in RakNetTypes.h
+	/// Send a ping to the specified unconnected system. The remote system, if it is Initialized, will respond with ID_PONG followed by sizeof(UncNet::TimeMS) containing the system time the ping was sent.(Default is 4 bytes - See __GET_TIME_64BIT in UncNetTypes.h
 	/// System should reply with ID_PONG if it is active
 	/// \param[in] host Either a dotted IP address or a domain name.  Can be 255.255.255.255 for LAN broadcast.
 	/// \param[in] remotePort Which port to connect to on the remote machine.
@@ -356,7 +356,7 @@ public:
 	/// Subtract GetClockDifferential() from a time returned by the remote system to get that time relative to your own system
 	/// Returns 0 if the system is unknown
 	/// \param[in] systemIdentifier Which system we are referring to
-	virtual RakNet::Time GetClockDifferential( const AddressOrGUID systemIdentifier )=0;
+	virtual UncNet::Time GetClockDifferential( const AddressOrGUID systemIdentifier )=0;
 
 	// --------------------------------------------------------------------------------------------Static Data Functions - Functions dealing with API defined synchronized memory--------------------------------------------------------------------------------------------
 	/// Sets the data to send along with a LAN server discovery or offline ping reply.
@@ -391,7 +391,7 @@ public:
 	virtual SystemAddress GetExternalID( const SystemAddress target ) const=0;
 
 	/// Return my own GUID
-	virtual const RakNetGUID GetMyGUID(void) const=0;
+	virtual const UncNetGUID GetMyGUID(void) const=0;
 
 	/// Return the address bound to a socket at the specified index
 	virtual SystemAddress GetMyBoundAddress(const int socketIndex=0)=0;
@@ -402,22 +402,22 @@ public:
 	/// Given a connected system, give us the unique GUID representing that instance of RakPeer.
 	/// This will be the same on all systems connected to that instance of RakPeer, even if the external system addresses are different
 	/// Currently O(log(n)), but this may be improved in the future. If you use this frequently, you may want to cache the value as it won't change.
-	/// Returns UNASSIGNED_RAKNET_GUID if system address can't be found.
+	/// Returns UNASSIGNED_UNCNET_GUID if system address can't be found.
 	/// If \a input is UNASSIGNED_SYSTEM_ADDRESS, will return your own GUID
-	/// \pre Call Startup() first, or the function will return UNASSIGNED_RAKNET_GUID
+	/// \pre Call Startup() first, or the function will return UNASSIGNED_UNCNET_GUID
 	/// \param[in] input The system address of the system we are connected to
-	virtual const RakNetGUID& GetGuidFromSystemAddress( const SystemAddress input ) const=0;
+	virtual const UncNetGUID& GetGuidFromSystemAddress( const SystemAddress input ) const=0;
 
 	/// Given the GUID of a connected system, give us the system address of that system.
 	/// The GUID will be the same on all systems connected to that instance of RakPeer, even if the external system addresses are different
 	/// Currently O(log(n)), but this may be improved in the future. If you use this frequently, you may want to cache the value as it won't change.
-	/// If \a input is UNASSIGNED_RAKNET_GUID, will return UNASSIGNED_SYSTEM_ADDRESS
-	/// \param[in] input The RakNetGUID of the system we are checking to see if we are connected to
-	virtual SystemAddress GetSystemAddressFromGuid( const RakNetGUID input ) const=0;
+	/// If \a input is UNASSIGNED_UNCNET_GUID, will return UNASSIGNED_SYSTEM_ADDRESS
+	/// \param[in] input The UncNetGUID of the system we are checking to see if we are connected to
+	virtual SystemAddress GetSystemAddressFromGuid( const UncNetGUID input ) const=0;
 
 	/// Given the SystemAddress of a connected system, get the public key they provided as an identity
 	/// Returns false if system address was not found or client public key is not known
-	/// \param[in] input The RakNetGUID of the system
+	/// \param[in] input The UncNetGUID of the system
 	/// \param[in] client_public_key The connected client's public key is copied to this address.  Buffer must be cat::EasyHandshake::PUBLIC_KEY_BYTES bytes in length.
 	virtual bool GetClientPublicKeyFromSystemAddress( const SystemAddress input, char *client_public_key ) const=0;
 
@@ -426,11 +426,19 @@ public:
 	/// Do not set different values for different computers that are connected to each other, or you won't be able to reconnect after ID_CONNECTION_LOST
 	/// \param[in] timeMS Time, in MS
 	/// \param[in] target Which system to do this for. Pass UNASSIGNED_SYSTEM_ADDRESS for all systems.
-	virtual void SetTimeoutTime( RakNet::TimeMS timeMS, const SystemAddress target )=0;
+	/// Called from UncNet's network thread after a packet is queued for Receive().
+	/// Set before Startup(). The callback must not block or call into UncNet.
+	virtual void SetPacketReadyCallback( void (*callback)(void *), void *data )=0;
+
+	/// Caps connection slots per source IP, and for connections still handshaking. 0 disables a cap.
+	/// Set before Startup().
+	virtual void SetAdmissionLimits( unsigned int maxPerIP, unsigned int maxHandshaking )=0;
+
+	virtual void SetTimeoutTime( UncNet::TimeMS timeMS, const SystemAddress target )=0;
 
 	/// \param[in] target Which system to do this for. Pass UNASSIGNED_SYSTEM_ADDRESS to get the default value
 	/// \return timeoutTime for a given system.
-	virtual RakNet::TimeMS GetTimeoutTime( const SystemAddress target )=0;
+	virtual UncNet::TimeMS GetTimeoutTime( const SystemAddress target )=0;
 
 	/// Returns the current MTU size
 	/// \param[in] target Which system to get this for.  UNASSIGNED_SYSTEM_ADDRESS to get the default
@@ -481,7 +489,7 @@ public:
 	/// Useful if the network is clogged up.
 	/// Set to 0 or less to never timeout.  Defaults to 0.
 	/// \param[in] timeoutMS How many ms to wait before simply not sending an unreliable message.
-	virtual void SetUnreliableTimeout(RakNet::TimeMS timeoutMS)=0;
+	virtual void SetUnreliableTimeout(UncNet::TimeMS timeoutMS)=0;
 
 	/// Send a message to host, with the IP socket option TTL set to 3
 	/// This message will not reach the host, but will open the router.
@@ -510,7 +518,7 @@ public:
 	/// \brief For a given system identified by \a guid, change the SystemAddress to send to.
 	/// \param[in] guid The connection we are referring to
 	/// \param[in] systemAddress The new address to send to
-	virtual void ChangeSystemAddress(RakNetGUID guid, const SystemAddress &systemAddress)=0;
+	virtual void ChangeSystemAddress(UncNetGUID guid, const SystemAddress &systemAddress)=0;
 
 	/// \returns a packet for you to write to if you want to create a Packet for some reason.
 	/// You can add it to the receive buffer with PushBackPacket
@@ -519,21 +527,21 @@ public:
 	virtual Packet* AllocatePacket(unsigned dataSize)=0;
 
 	/// Get the socket used with a particular active connection
-	/// The smart pointer reference counts the RakNetSocket2 object, so the socket will remain active as long as the smart pointer does, even if RakNet were to shutdown or close the connection.
+	/// The smart pointer reference counts the UncNetSocket2 object, so the socket will remain active as long as the smart pointer does, even if UncNet were to shutdown or close the connection.
 	/// \note This sends a query to the thread and blocks on the return value for up to one second. In practice it should only take a millisecond or so.
 	/// \param[in] target Which system
 	/// \return A smart pointer object containing the socket information about the socket. Be sure to check IsNull() which is returned if the update thread is unresponsive, shutting down, or if this system is not connected
-	virtual RakNetSocket2* GetSocket( const SystemAddress target )=0;
+	virtual UncNetSocket2* GetSocket( const SystemAddress target )=0;
 
 	/// Get all sockets in use
 	/// \note This sends a query to the thread and blocks on the return value for up to one second. In practice it should only take a millisecond or so.
-	/// \param[out] sockets List of RakNetSocket2 structures in use. Sockets will not be closed until \a sockets goes out of scope
-	virtual void GetSockets( DataStructures::List<RakNetSocket2* > &sockets )=0;
-	virtual void ReleaseSockets( DataStructures::List<RakNetSocket2* > &sockets )=0;
+	/// \param[out] sockets List of UncNetSocket2 structures in use. Sockets will not be closed until \a sockets goes out of scope
+	virtual void GetSockets( DataStructures::List<UncNetSocket2* > &sockets )=0;
+	virtual void ReleaseSockets( DataStructures::List<UncNetSocket2* > &sockets )=0;
 
-	virtual void WriteOutOfBandHeader(RakNet::BitStream *bitStream)=0;
+	virtual void WriteOutOfBandHeader(UncNet::BitStream *bitStream)=0;
 
-	/// If you need code to run in the same thread as RakNet's update thread, this function can be used for that
+	/// If you need code to run in the same thread as UncNet's update thread, this function can be used for that
 	/// \param[in] _userUpdateThreadPtr C callback function
 	/// \param[in] _userUpdateThreadData Passed to C callback function
 	virtual void SetUserUpdateThread(void (*_userUpdateThreadPtr)(RakPeerInterface *, void *), void *_userUpdateThreadData)=0;
@@ -542,9 +550,9 @@ public:
 	/// Return true from the callback to have RakPeer handle the datagram. Return false and RakPeer will ignore the datagram.
 	/// This can be used to filter incoming datagrams by system, or to share a recvfrom socket with RakPeer
 	/// RNS2RecvStruct will only remain valid for the duration of the call
-	/// If the incoming datagram is not from your game at all, it is a RakNet packet.
+	/// If the incoming datagram is not from your game at all, it is a UncNet packet.
 	/// If the incoming datagram has an IP address that matches a known address from your game, then check the first byte of data.
-	/// For RakNet connected systems, the first bit is always 1. So for your own game packets, make sure the first bit is always 0.
+	/// For UncNet connected systems, the first bit is always 1. So for your own game packets, make sure the first bit is always 0.
 	virtual void SetIncomingDatagramEventHandler( bool (*_incomingDatagramEventHandler)(RNS2RecvStruct *) )=0;
 
 	// --------------------------------------------------------------------------------------------Network Simulator Functions--------------------------------------------------------------------------------------------
@@ -575,17 +583,17 @@ public:
 	/// \param[in] systemAddress: Which connected system to get statistics for
 	/// \param[in] rns If you supply this structure, it will be written to it.  Otherwise it will use a static struct, which is not threadsafe
 	/// \return 0 on can't find the specified system.  A pointer to a set of data otherwise.
-	/// \sa RakNetStatistics.h
-	virtual RakNetStatistics * GetStatistics( const SystemAddress systemAddress, RakNetStatistics *rns=0 )=0;
+	/// \sa UncNetStatistics.h
+	virtual UncNetStatistics * GetStatistics( const SystemAddress systemAddress, UncNetStatistics *rns=0 )=0;
 	/// \brief Returns the network statistics of the system at the given index in the remoteSystemList.
 	///	\return True if the index is less than the maximum number of peers allowed and the system is active. False otherwise.
-	virtual bool GetStatistics( const unsigned int index, RakNetStatistics *rns )=0;
+	virtual bool GetStatistics( const unsigned int index, UncNetStatistics *rns )=0;
 	/// \brief Returns the list of systems, and statistics for each of those systems
 	/// Each system has one entry in each of the lists, in the same order
 	/// \param[out] addresses SystemAddress for each connected system
-	/// \param[out] guids RakNetGUID for each connected system
-	/// \param[out] statistics Calculated RakNetStatistics for each connected system
-	virtual void GetStatisticsList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<RakNetGUID> &guids, DataStructures::List<RakNetStatistics> &statistics)=0;
+	/// \param[out] guids UncNetGUID for each connected system
+	/// \param[out] statistics Calculated UncNetStatistics for each connected system
+	virtual void GetStatisticsList(DataStructures::List<SystemAddress> &addresses, DataStructures::List<UncNetGUID> &guids, DataStructures::List<UncNetStatistics> &statistics)=0;
 
 	/// \Returns how many messages are waiting when you call Receive()
 	virtual unsigned int GetReceiveBufferSize(void)=0;
@@ -611,6 +619,6 @@ public:
 // #endif
 ;
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

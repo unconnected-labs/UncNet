@@ -23,7 +23,7 @@
 
 
 #endif
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #include <stdio.h>
 
 int WSAStartupSingleton::refCount=0;
@@ -53,7 +53,7 @@ void WSAStartupSingleton::AddRef(void)
 			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 			( LPTSTR ) & messageBuffer, 0, NULL );
 		// something has gone wrong here...
-		RAKNET_DEBUG_PRINTF( "WSAStartup failed:Error code - %d\n%s", dwIOError, messageBuffer );
+		UNCNET_DEBUG_PRINTF( "WSAStartup failed:Error code - %d\n%s", dwIOError, messageBuffer );
 		//Free the buffer.
 		LocalFree( messageBuffer );
 #endif

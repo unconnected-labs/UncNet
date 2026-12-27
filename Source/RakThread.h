@@ -31,7 +31,7 @@
 using namespace ThreadEmulation;
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 /// To define a thread, use RAK_THREAD_DECLARATION(functionName);
 #if defined(_WIN32_WCE) || defined(WINDOWS_PHONE_8) || defined(WINDOWS_STORE_RT)

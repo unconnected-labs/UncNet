@@ -14,12 +14,12 @@
 #include "RakPeerInterface.h"
 #include "BitStream.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 PluginInterface2::PluginInterface2()
 {
 	rakPeerInterface=0;
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	tcpInterface=0;
 #endif
 }
@@ -27,14 +27,14 @@ PluginInterface2::~PluginInterface2()
 {
 
 }
-void PluginInterface2::SendUnified( const RakNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast )
+void PluginInterface2::SendUnified( const UncNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast )
 {
 	if (rakPeerInterface)
 	{
 		rakPeerInterface->Send(bitStream,priority,reliability,orderingChannel,systemIdentifier,broadcast);
 		return;
 	}
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	else if (tcpInterface)
 	{
 		tcpInterface->Send((const char*) bitStream->GetData(), bitStream->GetNumberOfBytesUsed(), systemIdentifier.systemAddress, broadcast);
@@ -43,7 +43,7 @@ void PluginInterface2::SendUnified( const RakNet::BitStream * bitStream, PacketP
 #endif
 
 	// Offline mode
-	if (broadcast==false && systemIdentifier.rakNetGuid==GetMyGUIDUnified())
+	if (broadcast==false && systemIdentifier.uncNetGuid==GetMyGUIDUnified())
 	{
 //		Packet *packet = AllocatePacketUnified(bitStream->GetNumberOfBytesUsed());
 //		memcpy(packet->data, bitStream->GetData(), bitStream->GetNumberOfBytesUsed());
@@ -51,7 +51,7 @@ void PluginInterface2::SendUnified( const RakNet::BitStream * bitStream, PacketP
 		packet.bitSize=bitStream->GetNumberOfBitsUsed();
 		packet.data=bitStream->GetData();
 		packet.deleteData=false;
-		packet.guid=UNASSIGNED_RAKNET_GUID;
+		packet.guid=UNASSIGNED_UNCNET_GUID;
 		packet.length=bitStream->GetNumberOfBytesUsed();
 		packet.systemAddress=UNASSIGNED_SYSTEM_ADDRESS;
 		packet.wasGeneratedLocally=false;
@@ -68,7 +68,7 @@ void PluginInterface2::SendUnified( const char * data, const int length, PacketP
 		rakPeerInterface->Send(data, length, priority,reliability,orderingChannel,systemIdentifier,broadcast);
 		return;
 	}
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	else if (tcpInterface)
 	{
 		tcpInterface->Send(data, length, systemIdentifier.systemAddress, broadcast);
@@ -77,7 +77,7 @@ void PluginInterface2::SendUnified( const char * data, const int length, PacketP
 #endif
 
 	// Offline mode
-	if (broadcast==false && systemIdentifier.rakNetGuid==GetMyGUIDUnified())
+	if (broadcast==false && systemIdentifier.uncNetGuid==GetMyGUIDUnified())
 	{
 		//		Packet *packet = AllocatePacketUnified(bitStream->GetNumberOfBytesUsed());
 		//		memcpy(packet->data, bitStream->GetData(), bitStream->GetNumberOfBytesUsed());
@@ -85,7 +85,7 @@ void PluginInterface2::SendUnified( const char * data, const int length, PacketP
 		packet.bitSize=BYTES_TO_BITS(length);
 		packet.data=(unsigned char*) data;
 		packet.deleteData=false;
-		packet.guid=UNASSIGNED_RAKNET_GUID;
+		packet.guid=UNASSIGNED_UNCNET_GUID;
 		packet.length=length;
 		packet.systemAddress=UNASSIGNED_SYSTEM_ADDRESS;
 		packet.wasGeneratedLocally=false;
@@ -101,18 +101,18 @@ Packet *PluginInterface2::AllocatePacketUnified(unsigned dataSize)
 	{
 		return rakPeerInterface->AllocatePacket(dataSize);
 	}
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	else if (tcpInterface)
 	{
 		return tcpInterface->AllocatePacket(dataSize);
 	}
 #endif
 
-	Packet *packet = RakNet::OP_NEW<Packet>(_FILE_AND_LINE_);
+	Packet *packet = UncNet::OP_NEW<Packet>(_FILE_AND_LINE_);
 	packet->data = (unsigned char*) rakMalloc_Ex(dataSize, _FILE_AND_LINE_);
 	packet->bitSize=BYTES_TO_BITS(dataSize);
 	packet->deleteData=true;
-	packet->guid=UNASSIGNED_RAKNET_GUID;
+	packet->guid=UNASSIGNED_UNCNET_GUID;
 	packet->systemAddress=UNASSIGNED_SYSTEM_ADDRESS;
 	packet->wasGeneratedLocally=false;
 	return packet;
@@ -124,7 +124,7 @@ void PluginInterface2::PushBackPacketUnified(Packet *packet, bool pushAtHead)
 		rakPeerInterface->PushBackPacket(packet,pushAtHead);
 		return;
 	}
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	else if (tcpInterface)
 	{
 		tcpInterface->PushBackPacket(packet,pushAtHead);
@@ -142,7 +142,7 @@ void PluginInterface2::DeallocPacketUnified(Packet *packet)
 		rakPeerInterface->DeallocatePacket(packet);
 		return;
 	}
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	else if (tcpInterface)
 	{
 		tcpInterface->DeallocatePacket(packet);
@@ -151,7 +151,7 @@ void PluginInterface2::DeallocPacketUnified(Packet *packet)
 #endif
 
 	rakFree_Ex(packet->data, _FILE_AND_LINE_);
-	RakNet::OP_DELETE(packet, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(packet, _FILE_AND_LINE_);
 }
 bool PluginInterface2::SendListUnified( const char **data, const int *lengths, const int numParameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast )
 {
@@ -159,14 +159,14 @@ bool PluginInterface2::SendListUnified( const char **data, const int *lengths, c
 	{
 		return rakPeerInterface->SendList(data,lengths,numParameters,priority,reliability,orderingChannel,systemIdentifier,broadcast)!=0;
 	}
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 	else if (tcpInterface)
 	{
 		return tcpInterface->SendList(data,(const unsigned int *) lengths,numParameters,systemIdentifier.systemAddress,broadcast );
 	}
 #endif
 
-	if (broadcast==false && systemIdentifier.rakNetGuid==GetMyGUIDUnified())
+	if (broadcast==false && systemIdentifier.uncNetGuid==GetMyGUIDUnified())
 	{
 
 		unsigned int totalLength=0;
@@ -207,15 +207,15 @@ void PluginInterface2::SetRakPeerInterface( RakPeerInterface *ptr )
 {
 	rakPeerInterface=ptr;
 }
-#if _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_TCPInterface==1
 void PluginInterface2::SetTCPInterface( TCPInterface *ptr )
 {
 	tcpInterface=ptr;
 }
 #endif
-RakNetGUID PluginInterface2::GetMyGUIDUnified(void) const
+UncNetGUID PluginInterface2::GetMyGUIDUnified(void) const
 {
 	if (rakPeerInterface)
 		return rakPeerInterface->GetMyGUID();
-	return UNASSIGNED_RAKNET_GUID;
+	return UNASSIGNED_UNCNET_GUID;
 }

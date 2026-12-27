@@ -14,7 +14,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_CloudClient==1
+#if _UNCNET_SUPPORT_CloudClient==1
 
 #ifndef __CLOUD_CLIENT_H
 #define __CLOUD_CLIENT_H
@@ -24,7 +24,7 @@
 #include "RakMemoryOverride.h"
 #include "DS_Hash.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -56,7 +56,7 @@ public:
 	/// \brief Uploads data to the cloud
 	/// \details Data uploaded to the cloud will be stored by the server sent to, identified by \a systemIdentifier.
 	/// As long as you are connected to this server, the data will persist. Queries for that data by the Get() operation will
-	/// return the RakNetGUID and SystemAddress of the uploader, as well as the data itself.
+	/// return the UncNetGUID and SystemAddress of the uploader, as well as the data itself.
 	/// Furthermore, if any clients are subscribed to the particular CloudKey passed, those clients will get update notices that the data has changed
 	/// Passing data with the same \a cloudKey more than once will overwrite the prior value.
 	/// This call will silently fail if CloudServer::SetMaxUploadBytesPerClient() is exceeded
@@ -64,13 +64,13 @@ public:
 	/// \param[in] data A pointer to data to upload. This pointer does not need to persist past the call
 	/// \param[in] dataLengthBytes The length in bytes of \a data
 	/// \param[in] systemIdentifier A remote system running CloudServer that we are already connected to.
-	virtual void Post(CloudKey *cloudKey, const unsigned char *data, uint32_t dataLengthBytes, RakNetGUID systemIdentifier);
+	virtual void Post(CloudKey *cloudKey, const unsigned char *data, uint32_t dataLengthBytes, UncNetGUID systemIdentifier);
 
 	/// \brief Releases one or more data previously uploaded with Post()
 	/// \details If a remote system has subscribed to one or more of the \a keys uploaded, they will get ID_CLOUD_SUBSCRIPTION_NOTIFICATION notifications containing the last value uploaded before deletions
 	/// \param[in] cloudKey Identifies the data to release. It is possible to remove uploads from multiple Post() calls at once.
 	/// \param[in] systemIdentifier A remote system running CloudServer that we are already connected to.
-	virtual void Release(DataStructures::List<CloudKey> &keys, RakNetGUID systemIdentifier);
+	virtual void Release(DataStructures::List<CloudKey> &keys, UncNetGUID systemIdentifier);
 
 	/// \brief Gets data from the cloud
 	/// \details For a given query containing one or more keys, return data that matches those keys.
@@ -84,17 +84,17 @@ public:
 	/// \param[in] cloudQuery One or more keys, and optional parameters to perform with the Get
 	/// \param[in] systemIdentifier A remote system running CloudServer that we are already connected to.
 	/// \param[in] specificSystems It is possible to get or subscribe to updates only for specific uploading CloudClient instances. Pass the desired instances here. The overload that does not have the specificSystems parameter is treated as subscribing to all updates from all clients.
-	virtual bool Get(CloudQuery *cloudQuery, RakNetGUID systemIdentifier);
-	virtual bool Get(CloudQuery *cloudQuery, DataStructures::List<RakNetGUID> &specificSystems, RakNetGUID systemIdentifier);
-	virtual bool Get(CloudQuery *cloudQuery, DataStructures::List<CloudQueryRow*> &specificSystems, RakNetGUID systemIdentifier);
+	virtual bool Get(CloudQuery *cloudQuery, UncNetGUID systemIdentifier);
+	virtual bool Get(CloudQuery *cloudQuery, DataStructures::List<UncNetGUID> &specificSystems, UncNetGUID systemIdentifier);
+	virtual bool Get(CloudQuery *cloudQuery, DataStructures::List<CloudQueryRow*> &specificSystems, UncNetGUID systemIdentifier);
 
 	/// \brief Unsubscribe from updates previously subscribed to using Get() with the CloudQuery::subscribeToResults set to true
 	/// The \a keys and \a specificSystems parameters are logically treated as AND when checking subscriptions on the server
 	/// The overload that does not take specificSystems unsubscribes to all passed keys, regardless of system
 	/// You cannot unsubscribe specific systems when previously subscribed to updates from any system. To do this, first Unsubscribe() from all systems, and call Get() with the \a specificSystems parameter explicilty listing the systems you want to subscribe to.
-	virtual void Unsubscribe(DataStructures::List<CloudKey> &keys, RakNetGUID systemIdentifier);
-	virtual void Unsubscribe(DataStructures::List<CloudKey> &keys, DataStructures::List<RakNetGUID> &specificSystems, RakNetGUID systemIdentifier);
-	virtual void Unsubscribe(DataStructures::List<CloudKey> &keys, DataStructures::List<CloudQueryRow*> &specificSystems, RakNetGUID systemIdentifier);
+	virtual void Unsubscribe(DataStructures::List<CloudKey> &keys, UncNetGUID systemIdentifier);
+	virtual void Unsubscribe(DataStructures::List<CloudKey> &keys, DataStructures::List<UncNetGUID> &specificSystems, UncNetGUID systemIdentifier);
+	virtual void Unsubscribe(DataStructures::List<CloudKey> &keys, DataStructures::List<CloudQueryRow*> &specificSystems, UncNetGUID systemIdentifier);
 
 	/// \brief Call this when you get ID_CLOUD_GET_RESPONSE
 	/// If \a callback or \a allocator are 0, the default callbacks passed to SetDefaultCallbacks() are used
@@ -155,17 +155,17 @@ public:
 	/// \brief Called in response to ID_CLOUD_GET_RESPONSE
 	/// \param[out] result Contains the original query passed to Get(), and a list of rows returned.
 	/// \param[out] deallocateRowsAfterReturn CloudQueryResult::rowsReturned will be deallocated after the function returns by default. Set to false to not deallocate these pointers. The pointers are allocated through CloudAllocator.
-	virtual void OnGet(RakNet::CloudQueryResult *result, bool *deallocateRowsAfterReturn) {(void) result; (void) deallocateRowsAfterReturn;}
+	virtual void OnGet(UncNet::CloudQueryResult *result, bool *deallocateRowsAfterReturn) {(void) result; (void) deallocateRowsAfterReturn;}
 
 	/// \brief Called in response to ID_CLOUD_SUBSCRIPTION_NOTIFICATION
 	/// \param[out] result Contains the row updated
 	/// \param[out] wasUpdated If true, the row was updated. If false, it was deleted. \a result will contain the last value just before deletion
 	/// \param[out] deallocateRowAfterReturn \a result will be deallocated after the function returns by default. Set to false to not deallocate these pointers. The pointers are allocated through CloudAllocator.
-	virtual void OnSubscriptionNotification(RakNet::CloudQueryRow *result, bool wasUpdated, bool *deallocateRowAfterReturn) {(void) result; (void) wasUpdated; (void) deallocateRowAfterReturn;}
+	virtual void OnSubscriptionNotification(UncNet::CloudQueryRow *result, bool wasUpdated, bool *deallocateRowAfterReturn) {(void) result; (void) wasUpdated; (void) deallocateRowAfterReturn;}
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

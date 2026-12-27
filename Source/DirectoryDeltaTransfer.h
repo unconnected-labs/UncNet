@@ -15,13 +15,13 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_DirectoryDeltaTransfer==1 && _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_DirectoryDeltaTransfer==1 && _UNCNET_SUPPORT_FileOperations==1
 
 #ifndef __DIRECTORY_DELTA_TRANSFER_H
 #define __DIRECTORY_DELTA_TRANSFER_H
 
 #include "RakMemoryOverride.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 #include "PluginInterface2.h"
 #include "DS_Map.h"
@@ -48,7 +48,7 @@
 /// While pathToApplication can be anything you want, applicationSubdirectory must match either partially or fully between systems.
 /// \ingroup DIRECTORY_DELTA_TRANSFER_GROUP
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -165,8 +165,8 @@ protected:
 	unsigned int chunkSize;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

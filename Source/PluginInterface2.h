@@ -9,7 +9,7 @@
  */
 
 /// \file
-/// \brief \b RakNet's plugin functionality system, version 2.  You can derive from this to create your own plugins.
+/// \brief \b UncNet's plugin functionality system, version 2.  You can derive from this to create your own plugins.
 ///
 
 
@@ -17,11 +17,11 @@
 #define __PLUGIN_INTERFACE_2_H
 
 #include "NativeFeatureIncludes.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 #include "PacketPriority.h"
 
-namespace RakNet {
+namespace UncNet {
 
 /// Forward declarations
 class RakPeerInterface;
@@ -79,7 +79,7 @@ enum PI2_FailedConnectionAttemptReason
 	FCAR_PUBLIC_KEY_MISMATCH
 };
 
-/// RakNet's plugin system. Each plugin processes the following events:
+/// UncNet's plugin system. Each plugin processes the following events:
 /// -Connection attempts
 /// -The result of connection attempts
 /// -Each incoming message
@@ -114,15 +114,15 @@ public:
 
 	/// Called when a connection is dropped because the user called RakPeer::CloseConnection() for a particular system
 	/// \param[in] systemAddress The system whose connection was closed
-	/// \param[in] rakNetGuid The guid of the specified system
+	/// \param[in] uncNetGuid The guid of the specified system
 	/// \param[in] lostConnectionReason How the connection was closed: manually, connection lost, or notification of disconnection
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason ){(void) systemAddress; (void) rakNetGUID; (void) lostConnectionReason;}
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason ){(void) systemAddress; (void) uncNetGUID; (void) lostConnectionReason;}
 
 	/// Called when we got a new connection
 	/// \param[in] systemAddress Address of the new connection
-	/// \param[in] rakNetGuid The guid of the specified system
+	/// \param[in] uncNetGuid The guid of the specified system
 	/// \param[in] isIncoming If true, this is ID_NEW_INCOMING_CONNECTION, or the equivalent
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming) {(void) systemAddress; (void) rakNetGUID; (void) isIncoming;}
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming) {(void) systemAddress; (void) uncNetGUID; (void) isIncoming;}
 
 	/// Called when a connection attempt fails
 	/// \param[in] packet Packet to be returned to the user
@@ -159,16 +159,16 @@ public:
 	/// \param[in] internalPacket The user message, along with all send data.
 	/// \param[in] frameNumber The number of frames sent or received so far for this player depending on \a isSend .  Indicates the frame of this user message.
 	/// \param[in] remoteSystemAddress The player we sent or got this packet from
-	/// \param[in] time The current time as returned by RakNet::GetTimeMS()
+	/// \param[in] time The current time as returned by UncNet::GetTimeMS()
 	/// \param[in] isSend Is this callback representing a send event or receive event?
-	virtual void OnInternalPacket(InternalPacket *internalPacket, unsigned frameNumber, SystemAddress remoteSystemAddress, RakNet::TimeMS time, int isSend) {(void) internalPacket; (void) frameNumber; (void) remoteSystemAddress; (void) time; (void) isSend;}
+	virtual void OnInternalPacket(InternalPacket *internalPacket, unsigned frameNumber, SystemAddress remoteSystemAddress, UncNet::TimeMS time, int isSend) {(void) internalPacket; (void) frameNumber; (void) remoteSystemAddress; (void) time; (void) isSend;}
 
 	/// Called when we get an ack for a message we reliably sent
 	/// \pre To be called, UsesReliabilityLayer() must return true
 	/// \param[in] messageNumber The numerical identifier for which message this is
 	/// \param[in] remoteSystemAddress The player we sent or got this packet from
-	/// \param[in] time The current time as returned by RakNet::GetTimeMS()
-	virtual void OnAck(unsigned int messageNumber, SystemAddress remoteSystemAddress, RakNet::TimeMS time) {(void) messageNumber; (void) remoteSystemAddress; (void) time;}
+	/// \param[in] time The current time as returned by UncNet::GetTimeMS()
+	virtual void OnAck(unsigned int messageNumber, SystemAddress remoteSystemAddress, UncNet::TimeMS time) {(void) messageNumber; (void) remoteSystemAddress; (void) time;}
 
 	/// System called RakPeerInterface::PushBackPacket
 	/// \param[in] data The data being sent
@@ -178,19 +178,19 @@ public:
 
 	RakPeerInterface *GetRakPeerInterface(void) const {return rakPeerInterface;}
 
-	RakNetGUID GetMyGUIDUnified(void) const;
+	UncNetGUID GetMyGUIDUnified(void) const;
 
 	/// \internal
 	void SetRakPeerInterface( RakPeerInterface *ptr );
 
-#if _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_TCPInterface==1
 	/// \internal
 	void SetTCPInterface( TCPInterface *ptr );
 #endif
 
 protected:
 	// Send through either rakPeerInterface or tcpInterface, whichever is available
-	void SendUnified( const RakNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast );
+	void SendUnified( const UncNet::BitStream * bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast );
 	void SendUnified( const char * data, const int length, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast );
 	bool SendListUnified( const char **data, const int *lengths, const int numParameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, const AddressOrGUID systemIdentifier, bool broadcast );
 
@@ -200,12 +200,12 @@ protected:
 
 	// Filled automatically in when attached
 	RakPeerInterface *rakPeerInterface;
-#if _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_TCPInterface==1
 	TCPInterface *tcpInterface;
 #endif
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 

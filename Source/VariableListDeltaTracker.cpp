@@ -10,7 +10,7 @@
 
 #include "VariableListDeltaTracker.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 VariableListDeltaTracker::VariableListDeltaTracker() {nextWriteIndex=0;}
 VariableListDeltaTracker::~VariableListDeltaTracker()

@@ -10,7 +10,7 @@
 
 /// \file DS_Queue.h
 /// \internal
-/// \brief A queue used by RakNet.
+/// \brief A queue used by UncNet.
 ///
 
 
@@ -23,7 +23,7 @@
 #include "RakMemoryOverride.h"
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	/// \brief A queue implemented as an array with a read and write index.
@@ -86,7 +86,7 @@ namespace DataStructures
 		Queue<queue_type>::Queue()
 	{
 		//allocation_size = 16;
-		//array = RakNet::OP_NEW_ARRAY<queue_type>(allocation_size, _FILE_AND_LINE_ );
+		//array = UncNet::OP_NEW_ARRAY<queue_type>(allocation_size, _FILE_AND_LINE_ );
 		allocation_size = 0;
 		array=0;
 		head = 0;
@@ -97,7 +97,7 @@ namespace DataStructures
 		Queue<queue_type>::~Queue()
 	{
 		if (allocation_size>0)
-			RakNet::OP_DELETE_ARRAY(array, _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(array, _FILE_AND_LINE_);
 	}
 
 	template <class queue_type>
@@ -224,7 +224,7 @@ namespace DataStructures
 	{
 		if ( allocation_size == 0 )
 		{
-			array = RakNet::OP_NEW_ARRAY<queue_type>(16, file, line );
+			array = UncNet::OP_NEW_ARRAY<queue_type>(16, file, line );
 			head = 0;
 			tail = 1;
 			array[ 0 ] = input;
@@ -243,7 +243,7 @@ namespace DataStructures
 
 			// Need to allocate more memory.
 			queue_type * new_array;
-			new_array = RakNet::OP_NEW_ARRAY<queue_type>((int)allocation_size * 2, file, line );
+			new_array = UncNet::OP_NEW_ARRAY<queue_type>((int)allocation_size * 2, file, line );
 #ifdef _DEBUG
 			RakAssert( new_array );
 #endif
@@ -260,7 +260,7 @@ namespace DataStructures
 			allocation_size *= 2;
 
 			// Delete the old array and move the pointer to the new array
-			RakNet::OP_DELETE_ARRAY(array, file, line);
+			UncNet::OP_DELETE_ARRAY(array, file, line);
 
 			array = new_array;
 		}
@@ -279,7 +279,7 @@ namespace DataStructures
 
 		else
 		{
-			array = RakNet::OP_NEW_ARRAY<queue_type >( original_copy.Size() + 1 , _FILE_AND_LINE_ );
+			array = UncNet::OP_NEW_ARRAY<queue_type >( original_copy.Size() + 1 , _FILE_AND_LINE_ );
 
 			for ( unsigned int counter = 0; counter < original_copy.Size(); ++counter )
 				array[ counter ] = original_copy.array[ ( original_copy.head + counter ) % ( original_copy.allocation_size ) ];
@@ -308,7 +308,7 @@ namespace DataStructures
 
 		else
 		{
-			array = RakNet::OP_NEW_ARRAY<queue_type >( original_copy.Size() + 1 , _FILE_AND_LINE_ );
+			array = UncNet::OP_NEW_ARRAY<queue_type >( original_copy.Size() + 1 , _FILE_AND_LINE_ );
 
 			for ( unsigned int counter = 0; counter < original_copy.Size(); ++counter )
 				array[ counter ] = original_copy.array[ ( original_copy.head + counter ) % ( original_copy.allocation_size ) ];
@@ -331,7 +331,7 @@ namespace DataStructures
 
 		if (allocation_size > 32)
 		{
-			RakNet::OP_DELETE_ARRAY(array, file, line);
+			UncNet::OP_DELETE_ARRAY(array, file, line);
 			allocation_size = 0;
 		}
 
@@ -351,7 +351,7 @@ namespace DataStructures
 		while (newAllocationSize <= Size())
 			newAllocationSize<<=1; // Must be a better way to do this but I'm too dumb to figure it out quickly :)
 
-		new_array = RakNet::OP_NEW_ARRAY<queue_type >(newAllocationSize, file, line );
+		new_array = UncNet::OP_NEW_ARRAY<queue_type >(newAllocationSize, file, line );
 
 		for (unsigned int counter=0; counter < Size(); ++counter)
 			new_array[counter] = array[(head + counter)%(allocation_size)];
@@ -361,7 +361,7 @@ namespace DataStructures
 		head=0;
 
 		// Delete the old array and move the pointer to the new array
-		RakNet::OP_DELETE_ARRAY(array, file, line);
+		UncNet::OP_DELETE_ARRAY(array, file, line);
 		array=new_array;
 	}
 
@@ -387,9 +387,9 @@ namespace DataStructures
 	template <class queue_type>
 	void Queue<queue_type>::ClearAndForceAllocation( int size, const char *file, unsigned int line )
 	{
-		RakNet::OP_DELETE_ARRAY(array, file, line);
+		UncNet::OP_DELETE_ARRAY(array, file, line);
 		if (size>0)
-			array = RakNet::OP_NEW_ARRAY<queue_type>(size, file, line );
+			array = UncNet::OP_NEW_ARRAY<queue_type>(size, file, line );
 		else
 			array=0;
 		allocation_size = size;

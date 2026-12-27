@@ -14,8 +14,8 @@
 ///
 
 
-#ifndef __RAKNET_MAP_H
-#define __RAKNET_MAP_H
+#ifndef __UNCNET_MAP_H
+#define __UNCNET_MAP_H
 
 #include "DS_OrderedList.h"
 #include "Export.h"
@@ -26,7 +26,7 @@
 // This makes insertions and deletions faster.  But then traversals are slow, while they are currently fast.
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	/// The default comparison has to be first so it can be called as a default parameter.

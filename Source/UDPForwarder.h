@@ -9,19 +9,19 @@
  */
 
 /// \file
-/// \brief Forwards UDP datagrams. Independent of RakNet's protocol.
+/// \brief Forwards UDP datagrams. Independent of UncNet's protocol.
 ///
 
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_UDPForwarder==1
 
 #ifndef __UDP_FORWARDER_H
 #define __UDP_FORWARDER_H
 
 #include "Export.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "SocketIncludes.h"
 #include "UDPProxyCommon.h"
 #include "SimpleMutex.h"
@@ -32,7 +32,7 @@
 #include "LocklessTypes.h"
 #include "DS_ThreadsafeAllocatingQueue.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 enum UDPForwarderResult
@@ -46,7 +46,7 @@ enum UDPForwarderResult
 	UDPFORWARDER_RESULT_COUNT
 };
 
-/// \brief Forwards UDP datagrams. Independent of RakNet's protocol.
+/// \brief Forwards UDP datagrams. Independent of UncNet's protocol.
 /// \ingroup NAT_PUNCHTHROUGH_GROUP
 class RAK_DLL_EXPORT UDPForwarder
 {
@@ -75,7 +75,7 @@ public:
 	/// Forwards datagrams from source to destination, and vice-versa
 	/// Does nothing if this forward entry already exists via a previous call
 	/// \pre Call Startup()
-	/// \note RakNet's protocol will ensure a message is sent at least every 15 seconds, so if routing RakNet messages, it is a reasonable value for timeoutOnNoDataMS, plus an some extra seconds for latency
+	/// \note UncNet's protocol will ensure a message is sent at least every 15 seconds, so if routing UncNet messages, it is a reasonable value for timeoutOnNoDataMS, plus an some extra seconds for latency
 	/// \param[in] source The source IP and port
 	/// \param[in] destination Where to forward to (and vice-versa)
 	/// \param[in] timeoutOnNoDataMS If no messages are forwarded for this many MS, then automatically remove this entry.
@@ -85,7 +85,7 @@ public:
 	/// \param[out] forwardingSocket New opened socket for forwarding
 	/// \return UDPForwarderResult
 	UDPForwarderResult StartForwarding(
-		SystemAddress source, SystemAddress destination, RakNet::TimeMS timeoutOnNoDataMS,
+		SystemAddress source, SystemAddress destination, UncNet::TimeMS timeoutOnNoDataMS,
 		const char *forceHostAddress, unsigned short socketFamily,
 		unsigned short *forwardingPort, __UDPSOCKET__ *forwardingSocket);
 
@@ -100,9 +100,9 @@ public:
 		ForwardEntry();
 		~ForwardEntry();
 		SystemAddress addr1Unconfirmed, addr2Unconfirmed, addr1Confirmed, addr2Confirmed;
-		RakNet::TimeMS timeLastDatagramForwarded;
+		UncNet::TimeMS timeLastDatagramForwarded;
 		__UDPSOCKET__ socket;
-		RakNet::TimeMS timeoutOnNoDataMS;
+		UncNet::TimeMS timeoutOnNoDataMS;
 		short socketFamily;
 	};
 
@@ -111,13 +111,13 @@ protected:
 	friend RAK_THREAD_DECLARATION(UpdateUDPForwarderGlobal);
 
 	void UpdateUDPForwarder(void);
-	void RecvFrom(RakNet::TimeMS curTime, ForwardEntry *forwardEntry);
+	void RecvFrom(UncNet::TimeMS curTime, ForwardEntry *forwardEntry);
 
 	struct StartForwardingInputStruct
 	{
 		SystemAddress source;
 		SystemAddress destination;
-		RakNet::TimeMS timeoutOnNoDataMS;
+		UncNet::TimeMS timeoutOnNoDataMS;
 		RakString forceHostAddress;
 		unsigned short socketFamily;
 		unsigned int inputId;
@@ -148,7 +148,7 @@ protected:
 //	SimpleMutex forwardListNotUpdatedMutex;
 
 	unsigned short maxForwardEntries;
-	RakNet::LocklessUint32_t isRunning, threadRunning;
+	UncNet::LocklessUint32_t isRunning, threadRunning;
 
 };
 
@@ -156,4 +156,4 @@ protected:
 
 #endif
 
-#endif // #if _RAKNET_SUPPORT_UDPForwarder==1
+#endif // #if _UNCNET_SUPPORT_UDPForwarder==1

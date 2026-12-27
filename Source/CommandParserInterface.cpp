@@ -29,7 +29,7 @@
 
 #include "LinuxStrings.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 #ifdef _MSC_VER
 #pragma warning( push )
@@ -37,7 +37,7 @@ using namespace RakNet;
 
 const unsigned char CommandParserInterface::VARIABLE_NUMBER_OF_PARAMETERS=255;
 
-int RakNet::RegisteredCommandComp( const char* const & key, const RegisteredCommand &data )
+int UncNet::RegisteredCommandComp( const char* const & key, const RegisteredCommand &data )
 {
 	return _stricmp(key,data.command);
 }

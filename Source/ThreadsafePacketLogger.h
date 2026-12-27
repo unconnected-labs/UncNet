@@ -14,7 +14,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 
 #ifndef __THREADSAFE_PACKET_LOGGER_H
 #define __THREADSAFE_PACKET_LOGGER_H
@@ -22,7 +22,7 @@
 #include "PacketLogger.h"
 #include "SingleProducerConsumer.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 /// \ingroup PACKETLOGGER_GROUP
@@ -41,8 +41,8 @@ protected:
 	DataStructures::SingleProducerConsumer<char*> logMessages;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

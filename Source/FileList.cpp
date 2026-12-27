@@ -10,9 +10,9 @@
 
 #include "FileList.h"
 
-#if _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_FileOperations==1
 
-#include <stdio.h> // RAKNET_DEBUG_PRINTF
+#include <stdio.h> // UNCNET_DEBUG_PRINTF
 #include "RakAssert.h"
 #if defined(ANDROID)
 #include <asm/io.h>
@@ -46,7 +46,7 @@
 #define MAX_FILENAME_LENGTH 512
 static const unsigned HASH_LENGTH=4;
 
-using namespace RakNet;
+using namespace UncNet;
 
 // alloca
 
@@ -84,25 +84,25 @@ STATIC_FACTORY_DEFINITIONS(FileList,FileList)
 /// First callback called when FileList::AddFilesFromDirectory() starts
 void FLP_Printf::OnAddFilesFromDirectoryStarted(FileList *fileList, char *dir) {
 	(void) fileList;
-	RAKNET_DEBUG_PRINTF("Adding files from directory %s\n",dir);}
+	UNCNET_DEBUG_PRINTF("Adding files from directory %s\n",dir);}
 
 /// Called for each directory, when that directory begins processing
 void FLP_Printf::OnDirectory(FileList *fileList, char *dir, unsigned int directoriesRemaining) {
 	(void) fileList;
-	RAKNET_DEBUG_PRINTF("Adding %s. %i remaining.\n", dir, directoriesRemaining);}	
+	UNCNET_DEBUG_PRINTF("Adding %s. %i remaining.\n", dir, directoriesRemaining);}	
 void FLP_Printf::OnFilePushesComplete( SystemAddress systemAddress, unsigned short setID )
 {
 	(void) setID;
 
 	char str[32];
 	systemAddress.ToString(true, (char*) str);
-	RAKNET_DEBUG_PRINTF("File pushes complete to %s\n", str);	
+	UNCNET_DEBUG_PRINTF("File pushes complete to %s\n", str);	
 }
 void FLP_Printf::OnSendAborted( SystemAddress systemAddress )
 {
 	char str[32];
 	systemAddress.ToString(true, (char*) str);
-	RAKNET_DEBUG_PRINTF("Send aborted to %s\n", str);
+	UNCNET_DEBUG_PRINTF("Send aborted to %s\n", str);
 }
 FileList::FileList()
 {
@@ -129,7 +129,7 @@ void FileList::AddFile(const char *filepath, const char *filename, FileListNodeC
 
 	if (length > (int) ((unsigned int)-1 / 8))
 	{
-		// If this assert hits, split up your file. You could also change BitSize_t in RakNetTypes.h to unsigned long long but this is not recommended for performance reasons
+		// If this assert hits, split up your file. You could also change BitSize_t in UncNetTypes.h to unsigned long long but this is not recommended for performance reasons
 		RakAssert("Cannot add files over 536 MB" && 0);
 		fclose(fp);
 		return;
@@ -150,7 +150,8 @@ void FileList::AddFile(const char *filepath, const char *filename, FileListNodeC
 		RakAssert(data);
 	}
 
-	fread(data, 1, length, fp);
+	if (fread(data, 1, length, fp) != length)
+		memset(data, 0, length);
 	AddFile(filename, filepath, data, length, length, context);
 	fclose(fp);
 
@@ -259,7 +260,7 @@ void FileList::AddFilesFromDirectory(const char *applicationDirectory, const cha
 	}
 	for (unsigned int flpcIndex=0; flpcIndex < fileListProgressCallbacks.Size(); flpcIndex++)
 		fileListProgressCallbacks[flpcIndex]->OnAddFilesFromDirectoryStarted(this, dirSoFar);
-	// RAKNET_DEBUG_PRINTF("Adding files from directory %s\n",dirSoFar);
+	// UNCNET_DEBUG_PRINTF("Adding files from directory %s\n",dirSoFar);
 	dirList.Push(dirSoFar, _FILE_AND_LINE_ );
 	while (dirList.Size())
 	{
@@ -280,7 +281,7 @@ void FileList::AddFilesFromDirectory(const char *applicationDirectory, const cha
 			return;
 		}
 
-//		RAKNET_DEBUG_PRINTF("Adding %s. %i remaining.\n", fullPath, dirList.Size());
+//		UNCNET_DEBUG_PRINTF("Adding %s. %i remaining.\n", fullPath, dirList.Size());
 		for (unsigned int flpcIndex=0; flpcIndex < fileListProgressCallbacks.Size(); flpcIndex++)
 			fileListProgressCallbacks[flpcIndex]->OnDirectory(this, fullPath, dirList.Size());
 
@@ -309,12 +310,13 @@ void FileList::AddFilesFromDirectory(const char *applicationDirectory, const cha
 					{
 						fileData= (char*) rakMalloc_Ex( fileInfo.size+HASH_LENGTH, _FILE_AND_LINE_ );
 						RakAssert(fileData);
-						fread(fileData+HASH_LENGTH, fileInfo.size, 1, fp);
+						if (fread(fileData+HASH_LENGTH, fileInfo.size, 1, fp) != 1)
+							memset(fileData+HASH_LENGTH, 0, fileInfo.size);
 						fclose(fp);
 
 						unsigned int hash = SuperFastHash(fileData+HASH_LENGTH, fileInfo.size);
-						if (RakNet::BitStream::DoEndianSwap())
-							RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
+						if (UncNet::BitStream::DoEndianSwap())
+							UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
 						memcpy(fileData, &hash, HASH_LENGTH);
 
 						//					sha1.Reset();
@@ -332,8 +334,8 @@ void FileList::AddFilesFromDirectory(const char *applicationDirectory, const cha
 //					sha1.Final();
 
 					unsigned int hash = SuperFastHashFile(fullPath);
-					if (RakNet::BitStream::DoEndianSwap())
-						RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
+					if (UncNet::BitStream::DoEndianSwap())
+						UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
 
 					// Hash only
 				//	AddFile((const char*)fullPath+rootLen, (const char*)sha1.GetHash(), HASH_LENGTH, fileInfo.size, context);
@@ -344,7 +346,8 @@ void FileList::AddFilesFromDirectory(const char *applicationDirectory, const cha
 					fileData= (char*) rakMalloc_Ex( fileInfo.size, _FILE_AND_LINE_ );
 					RakAssert(fileData);
 					fp = fopen(fullPath, "rb");
-					fread(fileData, fileInfo.size, 1, fp);
+					if (fread(fileData, fileInfo.size, 1, fp) != 1)
+						memset(fileData, 0, fileInfo.size);
 					fclose(fp);
 
 					// File data only
@@ -385,7 +388,7 @@ void FileList::Clear(void)
 	}
 	fileList.Clear(false, _FILE_AND_LINE_);
 }
-void FileList::Serialize(RakNet::BitStream *outBitStream)
+void FileList::Serialize(UncNet::BitStream *outBitStream)
 {
 	outBitStream->WriteCompressed(fileList.Size());
 	unsigned i;
@@ -409,7 +412,7 @@ void FileList::Serialize(RakNet::BitStream *outBitStream)
 			outBitStream->WriteCompressed(fileList[i].fileLengthBytes);
 	}
 }
-bool FileList::Deserialize(RakNet::BitStream *inBitStream)
+bool FileList::Deserialize(UncNet::BitStream *inBitStream)
 {
 	bool b, dataLenNonZero=false, fileLenMatchesDataLen=false;
 	char filename[512];
@@ -583,8 +586,8 @@ void FileList::ListMissingOrChangedFiles(const char *applicationDirectory, FileL
 //				rakFree_Ex(fileData, _FILE_AND_LINE_ );
 
 				unsigned int hash = SuperFastHashFilePtr(fp);
-				if (RakNet::BitStream::DoEndianSwap())
-					RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
+				if (UncNet::BitStream::DoEndianSwap())
+					UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
 
 				//if (fileLength != fileList[i].fileLength || memcmp( sha1.GetHash(), fileList[i].data, HASH_LENGTH)!=0)
 				if (fileLength != fileList[i].fileLengthBytes || memcmp( &hash, fileList[i].data, HASH_LENGTH)!=0)
@@ -629,13 +632,14 @@ void FileList::PopulateDataFromDisk(const char *applicationDirectory, bool write
 						// Hash + data so offset the data by HASH_LENGTH
 						fileList[i].data=(char*) rakMalloc_Ex( fileList[i].fileLengthBytes+HASH_LENGTH, _FILE_AND_LINE_ );
 						RakAssert(fileList[i].data);
-						fread(fileList[i].data+HASH_LENGTH, fileList[i].fileLengthBytes, 1, fp);
+						if (fread(fileList[i].data+HASH_LENGTH, fileList[i].fileLengthBytes, 1, fp) != 1)
+							memset(fileList[i].data+HASH_LENGTH, 0, fileList[i].fileLengthBytes);
 //						sha1.Reset();
 //						sha1.Update((unsigned char*)fileList[i].data+HASH_LENGTH, fileList[i].fileLength);
 //						sha1.Final();
 						unsigned int hash = SuperFastHash(fileList[i].data+HASH_LENGTH, fileList[i].fileLengthBytes);
-						if (RakNet::BitStream::DoEndianSwap())
-							RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
+						if (UncNet::BitStream::DoEndianSwap())
+							UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
 //						memcpy(fileList[i].data, sha1.GetHash(), HASH_LENGTH);
 						memcpy(fileList[i].data, &hash, HASH_LENGTH);
 					}
@@ -648,13 +652,14 @@ void FileList::PopulateDataFromDisk(const char *applicationDirectory, bool write
 						else
 							fileList[i].data=(char*) rakMalloc_Ex( fileList[i].fileLengthBytes, _FILE_AND_LINE_ );
 						RakAssert(fileList[i].data);
-						fread(fileList[i].data, fileList[i].fileLengthBytes, 1, fp);
+						if (fread(fileList[i].data, fileList[i].fileLengthBytes, 1, fp) != 1)
+							memset(fileList[i].data, 0, fileList[i].fileLengthBytes);
 				//		sha1.Reset();
 				//		sha1.Update((unsigned char*)fileList[i].data, fileList[i].fileLength);
 				//		sha1.Final();
 						unsigned int hash = SuperFastHash(fileList[i].data, fileList[i].fileLengthBytes);
-						if (RakNet::BitStream::DoEndianSwap())
-							RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
+						if (UncNet::BitStream::DoEndianSwap())
+							UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &hash, sizeof(hash));
 						// memcpy(fileList[i].data, sha1.GetHash(), HASH_LENGTH);
 						memcpy(fileList[i].data, &hash, HASH_LENGTH);
 					}
@@ -665,7 +670,8 @@ void FileList::PopulateDataFromDisk(const char *applicationDirectory, bool write
 					fileList[i].dataLengthBytes=fileList[i].fileLengthBytes;
 					fileList[i].data=(char*) rakMalloc_Ex( fileList[i].fileLengthBytes, _FILE_AND_LINE_ );
 					RakAssert(fileList[i].data);
-					fread(fileList[i].data, fileList[i].fileLengthBytes, 1, fp);
+					if (fread(fileList[i].data, fileList[i].fileLengthBytes, 1, fp) != 1)
+						memset(fileList[i].data, 0, fileList[i].fileLengthBytes);
 				}
 
 				fclose(fp);
@@ -762,7 +768,7 @@ void FileList::DeleteFiles(const char *applicationDirectory)
 #endif
 		if (result!=0)
 		{
-			RAKNET_DEBUG_PRINTF("FileList::DeleteFiles: unlink (%s) failed.\n", fullPath);
+			UNCNET_DEBUG_PRINTF("FileList::DeleteFiles: unlink (%s) failed.\n", fullPath);
 		}
 	}
 
@@ -815,4 +821,4 @@ bool FileList::FixEndingSlash(char *str)
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_FileOperations
+#endif // _UNCNET_SUPPORT_FileOperations

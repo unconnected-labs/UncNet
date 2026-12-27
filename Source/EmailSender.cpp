@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_EmailSender==1 && _RAKNET_SUPPORT_TCPInterface==1 && _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_EmailSender==1 && _UNCNET_SUPPORT_TCPInterface==1 && _UNCNET_SUPPORT_FileOperations==1
 
 // Useful sites
 // http://www.faqs.org\rfcs\rfc2821.html
@@ -30,14 +30,14 @@
 
 #include "RakSleep.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 
 STATIC_FACTORY_DEFINITIONS(EmailSender,EmailSender);
 
 const char *EmailSender::Send(const char *hostAddress, unsigned short hostPort, const char *sender, const char *recipient, const char *senderName, const char *recipientName, const char *subject, const char *body, FileList *attachedFiles, bool doPrintf, const char *password)
 {
-	RakNet::Packet *packet;
+	UncNet::Packet *packet;
 	char query[1024];
 	TCPInterface tcpInterface;
 	SystemAddress emailServer;
@@ -49,16 +49,16 @@ const char *EmailSender::Send(const char *hostAddress, unsigned short hostPort, 
 #if  OPEN_SSL_CLIENT_SUPPORT==1
 	tcpInterface.StartSSLClient(emailServer);
 #endif
-	RakNet::TimeMS timeoutTime = RakNet::GetTimeMS()+3000;
+	UncNet::TimeMS timeoutTime = UncNet::GetTimeMS()+3000;
 	packet=0;
-	while (RakNet::GetTimeMS() < timeoutTime)
+	while (UncNet::GetTimeMS() < timeoutTime)
 	{
 		packet = tcpInterface.Receive();
 		if (packet)
 		{
 			if (doPrintf)
 			{
-				RAKNET_DEBUG_PRINTF("%s", packet->data);
+				UNCNET_DEBUG_PRINTF("%s", packet->data);
 				tcpInterface.DeallocatePacket(packet);
 			}
 			break;
@@ -103,8 +103,8 @@ const char *EmailSender::Send(const char *hostAddress, unsigned short hostPort, 
 			return response;
 		if (password==0)
 			return "Password needed";
-		char *outputData = RakNet::OP_NEW_ARRAY<char >((const int) (strlen(sender)+strlen(password)+2)*3, _FILE_AND_LINE_ );
-		RakNet::BitStream bs;
+		char *outputData = UncNet::OP_NEW_ARRAY<char >((const int) (strlen(sender)+strlen(password)+2)*3, _FILE_AND_LINE_ );
+		UncNet::BitStream bs;
 		char zero=0;
 		bs.Write(&zero,1);
 		bs.Write(sender,(const unsigned int)strlen(sender));
@@ -169,10 +169,10 @@ const char *EmailSender::Send(const char *hostAddress, unsigned short hostPort, 
 	int i,j;
 	if (attachedFiles && attachedFiles->fileList.Size())
 	{
-		rakNetRandom.SeedMT((unsigned int) RakNet::GetTimeMS());
+		uncNetRandom.SeedMT((unsigned int) UncNet::GetTimeMS());
 		// Random multipart message boundary
 		for (i=0; i < boundarySize; i++)
-			boundary[i]=Base64Map()[rakNetRandom.RandomMT()%64];
+			boundary[i]=Base64Map()[uncNetRandom.RandomMT()%64];
 		boundary[boundarySize]=0;
 	}
 
@@ -309,7 +309,7 @@ const char *EmailSender::Send(const char *hostAddress, unsigned short hostPort, 
 		packet = tcpInterface.Receive();
 		while (packet)
 		{
-			RAKNET_DEBUG_PRINTF("%s", packet->data);
+			UNCNET_DEBUG_PRINTF("%s", packet->data);
 			tcpInterface.DeallocatePacket(packet);
 			packet = tcpInterface.Receive();
 		}
@@ -320,9 +320,9 @@ const char *EmailSender::Send(const char *hostAddress, unsigned short hostPort, 
 
 const char *EmailSender::GetResponse(TCPInterface *tcpInterface, const SystemAddress &emailServer, bool doPrintf)
 {
-	RakNet::Packet *packet;
-	RakNet::TimeMS timeout;
-	timeout=RakNet::GetTimeMS()+5000;
+	UncNet::Packet *packet;
+	UncNet::TimeMS timeout;
+	timeout=UncNet::GetTimeMS()+5000;
 #ifdef _MSC_VER
 	#pragma warning( disable : 4127 ) // warning C4127: conditional expression is constant
 #endif
@@ -335,7 +335,7 @@ const char *EmailSender::GetResponse(TCPInterface *tcpInterface, const SystemAdd
 		{
 			if (doPrintf)
 			{
-				RAKNET_DEBUG_PRINTF("%s", packet->data);
+				UNCNET_DEBUG_PRINTF("%s", packet->data);
 			}
 #if OPEN_SSL_CLIENT_SUPPORT==1
 			if (strstr((const char*)packet->data, "220"))
@@ -367,11 +367,11 @@ const char *EmailSender::GetResponse(TCPInterface *tcpInterface, const SystemAdd
 			if (strstr((const char*)packet->data, "553"))
 				return "Failed on error code 553";
 		}
-		if (RakNet::GetTimeMS() > timeout)
+		if (UncNet::GetTimeMS() > timeout)
 			return "Timed out";
 		RakSleep(100);
 	}
 }
 
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

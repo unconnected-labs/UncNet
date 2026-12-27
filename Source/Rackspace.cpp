@@ -9,13 +9,13 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_Rackspace==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_Rackspace==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #include "Rackspace.h"
 #include "RakString.h"
 #include "TCPInterface.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 Rackspace::Rackspace()
 {
@@ -77,7 +77,7 @@ SystemAddress Rackspace::Authenticate(TCPInterface *_tcpInterface, const char *_
 	tcpInterface->StartSSLClient(ro.connectionAddress);
 #endif
 
-	RakNet::RakString command(
+	UncNet::RakString command(
 		"GET /v1.0 HTTP/1.1\n"
 		"Host: %s\n"
 		"X-Auth-User: %s\n"
@@ -128,7 +128,7 @@ const char * Rackspace::EventTypeToString(RackspaceEventType eventType)
 	}
 	return "Unknown event type (bug)";
 }
-void Rackspace::AddOperation(RackspaceOperationType type, RakNet::RakString httpCommand, RakNet::RakString operation, RakNet::RakString xml)
+void Rackspace::AddOperation(RackspaceOperationType type, UncNet::RakString httpCommand, UncNet::RakString operation, UncNet::RakString xml)
 {
 	RackspaceOperation ro;
 	ro.type=type;
@@ -152,111 +152,111 @@ void Rackspace::ListServersWithDetails(void)
 {
 	AddOperation(RO_LIST_SERVERS_WITH_DETAILS, "GET", "servers/detail", "");
 }
-void Rackspace::CreateServer(RakNet::RakString name, RakNet::RakString imageId, RakNet::RakString flavorId)
+void Rackspace::CreateServer(UncNet::RakString name, UncNet::RakString imageId, UncNet::RakString flavorId)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<server xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" name=\"%s\" imageId=\"%s\" flavorId=\"%s\">"
 		"</server>"
 		,name.C_String() ,imageId.C_String(), flavorId.C_String());
 	AddOperation(RO_CREATE_SERVER, "POST", "servers", xml);
 }
-void Rackspace::GetServerDetails(RakNet::RakString serverId)
+void Rackspace::GetServerDetails(UncNet::RakString serverId)
 {
-	AddOperation(RO_GET_SERVER_DETAILS, "GET", RakNet::RakString("servers/%s", serverId.C_String()), "");
+	AddOperation(RO_GET_SERVER_DETAILS, "GET", UncNet::RakString("servers/%s", serverId.C_String()), "");
 }
-void Rackspace::UpdateServerNameOrPassword(RakNet::RakString serverId, RakNet::RakString newName, RakNet::RakString newPassword)
+void Rackspace::UpdateServerNameOrPassword(UncNet::RakString serverId, UncNet::RakString newName, UncNet::RakString newPassword)
 {
 	if (newName.IsEmpty() && newPassword.IsEmpty())
 		return;
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<server xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\""
 		);
 	if (newName.IsEmpty()==false)
-		xml += RakNet::RakString(" name=\"%s\"", newName.C_String());
+		xml += UncNet::RakString(" name=\"%s\"", newName.C_String());
 	if (newPassword.IsEmpty()==false)
-		xml += RakNet::RakString(" adminPass=\"%s\"", newPassword.C_String());
+		xml += UncNet::RakString(" adminPass=\"%s\"", newPassword.C_String());
 	xml += " />";
-	AddOperation(RO_UPDATE_SERVER_NAME_OR_PASSWORD, "PUT", RakNet::RakString("servers/%s", serverId.C_String()), xml);
+	AddOperation(RO_UPDATE_SERVER_NAME_OR_PASSWORD, "PUT", UncNet::RakString("servers/%s", serverId.C_String()), xml);
 }
-void Rackspace::DeleteServer(RakNet::RakString serverId)
+void Rackspace::DeleteServer(UncNet::RakString serverId)
 {
-	AddOperation(RO_DELETE_SERVER, "DELETE", RakNet::RakString("servers/%s", serverId.C_String()), "");
+	AddOperation(RO_DELETE_SERVER, "DELETE", UncNet::RakString("servers/%s", serverId.C_String()), "");
 }
-void Rackspace::ListServerAddresses(RakNet::RakString serverId)
+void Rackspace::ListServerAddresses(UncNet::RakString serverId)
 {
-	AddOperation(RO_LIST_SERVER_ADDRESSES, "GET", RakNet::RakString("servers/%s/ips", serverId.C_String()), "");
+	AddOperation(RO_LIST_SERVER_ADDRESSES, "GET", UncNet::RakString("servers/%s/ips", serverId.C_String()), "");
 }
-void Rackspace::ShareServerAddress(RakNet::RakString serverId, RakNet::RakString ipAddress)
+void Rackspace::ShareServerAddress(UncNet::RakString serverId, UncNet::RakString ipAddress)
 {
-	AddOperation(RO_SHARE_SERVER_ADDRESS, "PUT", RakNet::RakString("servers/%s/ips/public/%s", serverId.C_String(), ipAddress.C_String()), "");
+	AddOperation(RO_SHARE_SERVER_ADDRESS, "PUT", UncNet::RakString("servers/%s/ips/public/%s", serverId.C_String(), ipAddress.C_String()), "");
 }
-void Rackspace::DeleteServerAddress(RakNet::RakString serverId, RakNet::RakString ipAddress)
+void Rackspace::DeleteServerAddress(UncNet::RakString serverId, UncNet::RakString ipAddress)
 {
-	AddOperation(RO_DELETE_SERVER_ADDRESS, "DELETE", RakNet::RakString("servers/%s/ips/public/%s", serverId.C_String(), ipAddress.C_String()), "");
+	AddOperation(RO_DELETE_SERVER_ADDRESS, "DELETE", UncNet::RakString("servers/%s/ips/public/%s", serverId.C_String(), ipAddress.C_String()), "");
 }
-void Rackspace::RebootServer(RakNet::RakString serverId, RakNet::RakString rebootType)
+void Rackspace::RebootServer(UncNet::RakString serverId, UncNet::RakString rebootType)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<reboot xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" type=\"%s\""
 		"/>",
 		rebootType.C_String());
 
-	AddOperation(RO_REBOOT_SERVER, "POST", RakNet::RakString("servers/%s/action", serverId.C_String()), xml);
+	AddOperation(RO_REBOOT_SERVER, "POST", UncNet::RakString("servers/%s/action", serverId.C_String()), xml);
 }
-void Rackspace::RebuildServer(RakNet::RakString serverId, RakNet::RakString imageId)
+void Rackspace::RebuildServer(UncNet::RakString serverId, UncNet::RakString imageId)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<rebuild xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" imageId=\"%s\""
 		"/>",
 		imageId.C_String());
 
-	AddOperation(RO_REBUILD_SERVER, "POST", RakNet::RakString("servers/%s/action", serverId.C_String()), xml);
+	AddOperation(RO_REBUILD_SERVER, "POST", UncNet::RakString("servers/%s/action", serverId.C_String()), xml);
 }
-void Rackspace::ResizeServer(RakNet::RakString serverId, RakNet::RakString flavorId)
+void Rackspace::ResizeServer(UncNet::RakString serverId, UncNet::RakString flavorId)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<resize xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" flavorId=\"%s\""
 		"/>",
 		flavorId.C_String());
 
-	AddOperation(RO_RESIZE_SERVER, "POST", RakNet::RakString("servers/%s/action", serverId.C_String()), xml);
+	AddOperation(RO_RESIZE_SERVER, "POST", UncNet::RakString("servers/%s/action", serverId.C_String()), xml);
 }
-void Rackspace::ConfirmResizedServer(RakNet::RakString serverId)
+void Rackspace::ConfirmResizedServer(UncNet::RakString serverId)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<confirmResize xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" "
 		"/>");
-	AddOperation(RO_CONFIRM_RESIZED_SERVER, "POST", RakNet::RakString("servers/%s/action", serverId.C_String()), xml);
+	AddOperation(RO_CONFIRM_RESIZED_SERVER, "POST", UncNet::RakString("servers/%s/action", serverId.C_String()), xml);
 }
-void Rackspace::RevertResizedServer(RakNet::RakString serverId)
+void Rackspace::RevertResizedServer(UncNet::RakString serverId)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<revertResize xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" "
 		"/>");
-	AddOperation(RO_REVERT_RESIZED_SERVER, "POST", RakNet::RakString("servers/%s/action", serverId.C_String()), xml);
+	AddOperation(RO_REVERT_RESIZED_SERVER, "POST", UncNet::RakString("servers/%s/action", serverId.C_String()), xml);
 }
 void Rackspace::ListFlavors(void)
 {
 	AddOperation(RO_LIST_FLAVORS, "GET", "flavors", "");
 }
-void Rackspace::GetFlavorDetails(RakNet::RakString flavorId)
+void Rackspace::GetFlavorDetails(UncNet::RakString flavorId)
 {
-	AddOperation(RO_GET_FLAVOR_DETAILS, "GET", RakNet::RakString("flavors/%s", flavorId.C_String()), "");
+	AddOperation(RO_GET_FLAVOR_DETAILS, "GET", UncNet::RakString("flavors/%s", flavorId.C_String()), "");
 }
 void Rackspace::ListImages(void)
 {
 	AddOperation(RO_LIST_IMAGES, "GET", "images", "");
 }
-void Rackspace::CreateImage(RakNet::RakString serverId, RakNet::RakString imageName)
+void Rackspace::CreateImage(UncNet::RakString serverId, UncNet::RakString imageName)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<image xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" name=\"%s\" serverId=\"%s\""
 		"/>",
@@ -264,13 +264,13 @@ void Rackspace::CreateImage(RakNet::RakString serverId, RakNet::RakString imageN
 
 	AddOperation(RO_CREATE_IMAGE, "POST", "images", xml);
 }
-void Rackspace::GetImageDetails(RakNet::RakString imageId)
+void Rackspace::GetImageDetails(UncNet::RakString imageId)
 {
-	AddOperation(RO_GET_IMAGE_DETAILS, "GET", RakNet::RakString("images/%s", imageId.C_String()), "");
+	AddOperation(RO_GET_IMAGE_DETAILS, "GET", UncNet::RakString("images/%s", imageId.C_String()), "");
 }
-void Rackspace::DeleteImage(RakNet::RakString imageId)
+void Rackspace::DeleteImage(UncNet::RakString imageId)
 {
-	AddOperation(RO_DELETE_IMAGE, "DELETE", RakNet::RakString("images/%s", imageId.C_String()), "");
+	AddOperation(RO_DELETE_IMAGE, "DELETE", UncNet::RakString("images/%s", imageId.C_String()), "");
 }
 void Rackspace::ListSharedIPGroups(void)
 {
@@ -280,24 +280,24 @@ void Rackspace::ListSharedIPGroupsWithDetails(void)
 {
 	AddOperation(RO_LIST_SHARED_IP_GROUPS_WITH_DETAILS, "GET", "shared_ip_groups/detail", "");
 }
-void Rackspace::CreateSharedIPGroup(RakNet::RakString name, RakNet::RakString optionalServerId)
+void Rackspace::CreateSharedIPGroup(UncNet::RakString name, UncNet::RakString optionalServerId)
 {
-	RakNet::RakString xml(
+	UncNet::RakString xml(
 		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 		"<sharedIpGroup xmlns=\"http://docs.rackspacecloud.com/servers/api/v1.0\" name=\"%s\">", name.C_String());
 		if (optionalServerId.IsEmpty()==false)
-			xml+=RakNet::RakString("<server id=\"%s\"/>", optionalServerId.C_String());
+			xml+=UncNet::RakString("<server id=\"%s\"/>", optionalServerId.C_String());
 		xml+="</sharedIpGroup>";
 
 	AddOperation(RO_CREATE_SHARED_IP_GROUP, "POST", "shared_ip_groups", xml);
 }
-void Rackspace::GetSharedIPGroupDetails(RakNet::RakString groupId)
+void Rackspace::GetSharedIPGroupDetails(UncNet::RakString groupId)
 {
-	AddOperation(RO_GET_SHARED_IP_GROUP_DETAILS, "GET", RakNet::RakString("shared_ip_groups/%s", groupId.C_String()), "");
+	AddOperation(RO_GET_SHARED_IP_GROUP_DETAILS, "GET", UncNet::RakString("shared_ip_groups/%s", groupId.C_String()), "");
 }
-void Rackspace::DeleteSharedIPGroup(RakNet::RakString groupId)
+void Rackspace::DeleteSharedIPGroup(UncNet::RakString groupId)
 {
-	AddOperation(RO_DELETE_SHARED_IP_GROUP, "DELETE", RakNet::RakString("shared_ip_groups/%s", groupId.C_String()), "");
+	AddOperation(RO_DELETE_SHARED_IP_GROUP, "DELETE", UncNet::RakString("shared_ip_groups/%s", groupId.C_String()), "");
 }
 void Rackspace::OnClosedConnection(SystemAddress systemAddress)
 {
@@ -313,7 +313,7 @@ void Rackspace::OnClosedConnection(SystemAddress systemAddress)
 			RackspaceOperation ro = operations[operationsIndex];
 			operations.RemoveAtIndex(operationsIndex);
 
-			RakNet::RakString packetDataString = ro.incomingStream;
+			UncNet::RakString packetDataString = ro.incomingStream;
 			const char *packetData = packetDataString.C_String();
 
 			char resultCodeStr[32];
@@ -360,7 +360,7 @@ void Rackspace::OnClosedConnection(SystemAddress systemAddress)
 				{
 					if (rackspaceEventType==RET_Success_204)
 					{
-						RakNet::RakString header;
+						UncNet::RakString header;
 						ReadLine(packetData, "X-Server-Management-Url: ", serverManagementURL);
 						serverManagementURL.SplitURI(header, serverManagementDomain, serverManagementPath);
 						ReadLine(packetData, "X-Storage-Url: ", storageURL);
@@ -576,7 +576,7 @@ bool Rackspace::ExecuteOperation(RackspaceOperation &ro)
 	if (ConnectToServerManagementDomain(ro)==false)
 		return false;
 
-	RakNet::RakString command(
+	UncNet::RakString command(
 		"%s %s/%s HTTP/1.1\n"
 		"Host: %s\n"
 		"Content-Type: application/xml\n"
@@ -601,7 +601,7 @@ bool Rackspace::ExecuteOperation(RackspaceOperation &ro)
 	tcpInterface->Send(command.C_String(), (unsigned int) command.GetLength(), ro.connectionAddress, false);
 	return true;
 }
-void Rackspace::ReadLine(const char *data, const char *stringStart, RakNet::RakString &output)
+void Rackspace::ReadLine(const char *data, const char *stringStart, UncNet::RakString &output)
 {
 	output.Clear();
 

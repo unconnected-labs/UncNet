@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_ReadyEvent==1
+#if _UNCNET_SUPPORT_ReadyEvent==1
 
 #include "ReadyEvent.h"
 #include "RakPeerInterface.h"
@@ -21,19 +21,19 @@
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
-int RakNet::ReadyEvent::RemoteSystemCompByGuid( const RakNetGUID &key, const RemoteSystem &data )
+int UncNet::ReadyEvent::RemoteSystemCompByGuid( const UncNetGUID &key, const RemoteSystem &data )
 {
-	if (key < data.rakNetGuid)
+	if (key < data.uncNetGuid)
 		return -1;
-	else if (key==data.rakNetGuid)
+	else if (key==data.uncNetGuid)
 		return 0;
 	else
 		return 1;
 }
 
-int RakNet::ReadyEvent::ReadyEventNodeComp( const int &key, ReadyEvent::ReadyEventNode * const &data )
+int UncNet::ReadyEvent::ReadyEventNodeComp( const int &key, ReadyEvent::ReadyEventNode * const &data )
 {
 	if (key < data->eventId)
 		return -1;
@@ -92,7 +92,7 @@ bool ReadyEvent::DeleteEvent(int eventId)
 	unsigned eventIndex = readyEventNodeList.GetIndexFromKey(eventId, &objectExists);
 	if (objectExists)
 	{
-		RakNet::OP_DELETE(readyEventNodeList[eventIndex], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(readyEventNodeList[eventIndex], _FILE_AND_LINE_);
 		readyEventNodeList.RemoveAtIndex(eventIndex);
 		return true;
 	}
@@ -156,7 +156,7 @@ int ReadyEvent::GetEventAtIndex(unsigned index) const
 	return readyEventNodeList[index]->eventId;
 }
 
-bool ReadyEvent::AddToWaitList(int eventId, RakNetGUID guid)
+bool ReadyEvent::AddToWaitList(int eventId, UncNetGUID guid)
 {
 	bool eventExists;
 	unsigned eventIndex = readyEventNodeList.GetIndexFromKey(eventId, &eventExists);
@@ -169,12 +169,12 @@ bool ReadyEvent::AddToWaitList(int eventId, RakNetGUID guid)
 
 	unsigned i;
 	unsigned numAdded=0;
-	if (guid==UNASSIGNED_RAKNET_GUID)
+	if (guid==UNASSIGNED_UNCNET_GUID)
 	{
 		for (i=0; i < rakPeerInterface->GetMaximumNumberOfPeers(); i++)
 		{
-			RakNetGUID firstGuid = rakPeerInterface->GetGUIDFromIndex(i);
-			if (firstGuid!=UNASSIGNED_RAKNET_GUID)
+			UncNetGUID firstGuid = rakPeerInterface->GetGUIDFromIndex(i);
+			if (firstGuid!=UNASSIGNED_UNCNET_GUID)
 			{
 				numAdded+=AddToWaitListInternal(eventIndex, firstGuid);
 			}
@@ -189,13 +189,13 @@ bool ReadyEvent::AddToWaitList(int eventId, RakNetGUID guid)
 		UpdateReadyStatus(eventIndex);
 	return numAdded>0;
 }
-bool ReadyEvent::RemoveFromWaitList(int eventId, RakNetGUID guid)
+bool ReadyEvent::RemoveFromWaitList(int eventId, UncNetGUID guid)
 {
 	bool eventExists;
 	unsigned eventIndex = readyEventNodeList.GetIndexFromKey(eventId, &eventExists);
 	if (eventExists)
 	{
-		if (guid==UNASSIGNED_RAKNET_GUID)
+		if (guid==UNASSIGNED_UNCNET_GUID)
 		{
 			// Remove all waiters
 			readyEventNodeList[eventIndex]->systemList.Clear(false, _FILE_AND_LINE_);
@@ -222,7 +222,7 @@ bool ReadyEvent::RemoveFromWaitList(int eventId, RakNetGUID guid)
 
 	return false;
 }
-bool ReadyEvent::IsInWaitList(int eventId, RakNetGUID guid)
+bool ReadyEvent::IsInWaitList(int eventId, UncNetGUID guid)
 {
 	bool objectExists;
 	unsigned readyIndex = readyEventNodeList.GetIndexFromKey(eventId, &objectExists);
@@ -244,17 +244,17 @@ unsigned ReadyEvent::GetRemoteWaitListSize(int eventId) const
 	return 0;
 }
 
-RakNetGUID ReadyEvent::GetFromWaitListAtIndex(int eventId, unsigned index) const
+UncNetGUID ReadyEvent::GetFromWaitListAtIndex(int eventId, unsigned index) const
 {
 	bool objectExists;
 	unsigned readyIndex = readyEventNodeList.GetIndexFromKey(eventId, &objectExists);
 	if (objectExists)
 	{
-		return readyEventNodeList[readyIndex]->systemList[index].rakNetGuid;
+		return readyEventNodeList[readyIndex]->systemList[index].uncNetGuid;
 	}
-	return UNASSIGNED_RAKNET_GUID;
+	return UNASSIGNED_UNCNET_GUID;
 }
-ReadyEventSystemStatus ReadyEvent::GetReadyStatus(int eventId, RakNetGUID guid)
+ReadyEventSystemStatus ReadyEvent::GetReadyStatus(int eventId, UncNetGUID guid)
 {
 	bool objectExists;
 	unsigned readyIndex = readyEventNodeList.GetIndexFromKey(eventId, &objectExists);
@@ -290,21 +290,21 @@ PluginReceiveResult ReadyEvent::OnReceive(Packet *packet)
 	case ID_READY_EVENT_UNSET:
 	case ID_READY_EVENT_SET:
 	case ID_READY_EVENT_ALL_SET:
-//		if (doPrint) {if (packet->systemAddress.GetPort()==60002)	RAKNET_DEBUG_PRINTF("FROM 60002: "); else if (rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS).port==60002)	RAKNET_DEBUG_PRINTF("TO 60002: "); RAKNET_DEBUG_PRINTF("ID_READY_EVENT_SET\n");}
+//		if (doPrint) {if (packet->systemAddress.GetPort()==60002)	UNCNET_DEBUG_PRINTF("FROM 60002: "); else if (rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS).port==60002)	UNCNET_DEBUG_PRINTF("TO 60002: "); UNCNET_DEBUG_PRINTF("ID_READY_EVENT_SET\n");}
 		OnReadyEventPacketUpdate(packet);
 		return RR_CONTINUE_PROCESSING;
 	case ID_READY_EVENT_FORCE_ALL_SET:
 		OnReadyEventForceAllSet(packet);
 		return RR_CONTINUE_PROCESSING;
 	case ID_READY_EVENT_QUERY:
-//		if (doPrint) {if (packet->systemAddress.GetPort()==60002)	RAKNET_DEBUG_PRINTF("FROM 60002: "); else if (rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS).port==60002)	RAKNET_DEBUG_PRINTF("TO 60002: "); RAKNET_DEBUG_PRINTF("ID_READY_EVENT_QUERY\n");}
+//		if (doPrint) {if (packet->systemAddress.GetPort()==60002)	UNCNET_DEBUG_PRINTF("FROM 60002: "); else if (rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS).port==60002)	UNCNET_DEBUG_PRINTF("TO 60002: "); UNCNET_DEBUG_PRINTF("ID_READY_EVENT_QUERY\n");}
 		OnReadyEventQuery(packet);
 		return RR_STOP_PROCESSING_AND_DEALLOCATE;
 	}
 
 	return RR_CONTINUE_PROCESSING;
 }
-bool ReadyEvent::AddToWaitListInternal(unsigned eventIndex, RakNetGUID guid)
+bool ReadyEvent::AddToWaitListInternal(unsigned eventIndex, UncNetGUID guid)
 {
 	ReadyEventNode *ren = readyEventNodeList[eventIndex];
 	bool objectExists;
@@ -314,7 +314,7 @@ bool ReadyEvent::AddToWaitListInternal(unsigned eventIndex, RakNetGUID guid)
 		RemoteSystem rs;
 		rs.lastReceivedStatus=ID_READY_EVENT_UNSET;
 		rs.lastSentStatus=ID_READY_EVENT_UNSET;
-		rs.rakNetGuid=guid;
+		rs.uncNetGuid=guid;
 		ren->systemList.InsertAtIndex(rs,systemIndex, _FILE_AND_LINE_);
 
 		SendReadyStateQuery(ren->eventId, guid);
@@ -324,7 +324,7 @@ bool ReadyEvent::AddToWaitListInternal(unsigned eventIndex, RakNetGUID guid)
 }
 void ReadyEvent::OnReadyEventForceAllSet(Packet *packet)
 {
-	RakNet::BitStream incomingBitStream(packet->data, packet->length, false);
+	UncNet::BitStream incomingBitStream(packet->data, packet->length, false);
 	incomingBitStream.IgnoreBits(8);
 	int eventId;
 	incomingBitStream.Read(eventId);
@@ -342,7 +342,7 @@ void ReadyEvent::OnReadyEventForceAllSet(Packet *packet)
 }
 void ReadyEvent::OnReadyEventPacketUpdate(Packet *packet)
 {
-	RakNet::BitStream incomingBitStream(packet->data, packet->length, false);
+	UncNet::BitStream incomingBitStream(packet->data, packet->length, false);
 	incomingBitStream.IgnoreBits(8);
 	int eventId;
 	incomingBitStream.Read(eventId);
@@ -372,7 +372,7 @@ void ReadyEvent::OnReadyEventPacketUpdate(Packet *packet)
 }
 void ReadyEvent::OnReadyEventQuery(Packet *packet)
 {
-	RakNet::BitStream incomingBitStream(packet->data, packet->length, false);
+	UncNet::BitStream incomingBitStream(packet->data, packet->length, false);
 	incomingBitStream.IgnoreBits(8);
 	int eventId;
 	incomingBitStream.Read(eventId);
@@ -386,13 +386,13 @@ void ReadyEvent::OnReadyEventQuery(Packet *packet)
 			SendReadyUpdate(readyIndex, systemIndex, true);
 	}
 }
-void ReadyEvent::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void ReadyEvent::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) systemAddress;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 	(void) lostConnectionReason;
 
-	RemoveFromAllLists(rakNetGUID);
+	RemoveFromAllLists(uncNetGUID);
 }
 void ReadyEvent::OnRakPeerShutdown(void)
 {
@@ -444,14 +444,14 @@ void ReadyEvent::Clear(void)
 	unsigned i;
 	for (i=0; i < readyEventNodeList.Size(); i++)
 	{
-		RakNet::OP_DELETE(readyEventNodeList[i], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(readyEventNodeList[i], _FILE_AND_LINE_);
 	}
 	readyEventNodeList.Clear(false, _FILE_AND_LINE_);
 }
 
 unsigned ReadyEvent::CreateNewEvent(int eventId, bool isReady)
 {
-	ReadyEventNode *ren = RakNet::OP_NEW<ReadyEventNode>( _FILE_AND_LINE_ );
+	ReadyEventNode *ren = UncNet::OP_NEW<ReadyEventNode>( _FILE_AND_LINE_ );
 	ren->eventId=eventId;
 	if (isReady==false)
 		ren->eventStatus=ID_READY_EVENT_UNSET;
@@ -503,14 +503,14 @@ void ReadyEvent::UpdateReadyStatus(unsigned eventIndex)
 void ReadyEvent::SendReadyUpdate(unsigned eventIndex, unsigned systemIndex, bool forceIfNotDefault)
 {
 	ReadyEventNode *ren = readyEventNodeList[eventIndex];
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	// I do this rather than write true or false, so users that do not use BitStreams can still read the data
 	if ((ren->eventStatus!=ren->systemList[systemIndex].lastSentStatus) ||
 		(forceIfNotDefault && ren->eventStatus!=ID_READY_EVENT_UNSET))
 	{
 		bs.Write(ren->eventStatus);
 		bs.Write(ren->eventId);
-		SendUnified(&bs, HIGH_PRIORITY, RELIABLE_ORDERED, channel, ren->systemList[systemIndex].rakNetGuid, false);
+		SendUnified(&bs, HIGH_PRIORITY, RELIABLE_ORDERED, channel, ren->systemList[systemIndex].uncNetGuid, false);
 
 		ren->systemList[systemIndex].lastSentStatus=ren->eventStatus;
 	}
@@ -525,14 +525,14 @@ void ReadyEvent::BroadcastReadyUpdate(unsigned eventIndex, bool forceIfNotDefaul
 		SendReadyUpdate(eventIndex, systemIndex, forceIfNotDefault);
 	}
 }
-void ReadyEvent::SendReadyStateQuery(unsigned eventId, RakNetGUID guid)
+void ReadyEvent::SendReadyStateQuery(unsigned eventId, UncNetGUID guid)
 {
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	bs.Write((MessageID)ID_READY_EVENT_QUERY);
 	bs.Write(eventId);
 	SendUnified(&bs, HIGH_PRIORITY, RELIABLE_ORDERED, channel, guid, false);
 }
-void ReadyEvent::RemoveFromAllLists(RakNetGUID guid)
+void ReadyEvent::RemoveFromAllLists(UncNetGUID guid)
 {
 	unsigned eventIndex;
 	for (eventIndex=0; eventIndex < readyEventNodeList.Size(); eventIndex++)
@@ -558,7 +558,7 @@ void ReadyEvent::PushCompletionPacket(unsigned eventId)
 	/*
 	// Pass a packet to the user that we are now completed, as setting ourselves to signaled was the last thing being waited on
 	Packet *p = AllocatePacketUnified(sizeof(MessageID)+sizeof(int));
-	RakNet::BitStream bs(p->data, sizeof(MessageID)+sizeof(int), false);
+	UncNet::BitStream bs(p->data, sizeof(MessageID)+sizeof(int), false);
 	bs.SetWriteOffset(0);
 	bs.Write((MessageID)ID_READY_EVENT_ALL_SET);
 	bs.Write(eventId);
@@ -569,4 +569,4 @@ void ReadyEvent::PushCompletionPacket(unsigned eventId)
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

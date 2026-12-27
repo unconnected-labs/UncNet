@@ -9,14 +9,14 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_StatisticsHistory==1
+#if _UNCNET_SUPPORT_StatisticsHistory==1
 
 #include "StatisticsHistory.h"
 #include "GetTime.h"
-#include "RakNetStatistics.h"
+#include "UncNetStatistics.h"
 #include "RakPeerInterface.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(StatisticsHistory,StatisticsHistory);
 STATIC_FACTORY_DEFINITIONS(StatisticsHistoryPlugin,StatisticsHistoryPlugin);
@@ -75,7 +75,7 @@ bool StatisticsHistory::AddObject(TrackedObjectData tod)
 	unsigned int idx = objects.GetIndexFromKey(tod.objectId, &objectExists);
 	if (objectExists)
 		return false;
-	TrackedObject *to = RakNet::OP_NEW<TrackedObject>(_FILE_AND_LINE_);
+	TrackedObject *to = UncNet::OP_NEW<TrackedObject>(_FILE_AND_LINE_);
 	to->trackedObjectData=tod;
 	objects.InsertAtIndex(to,idx,_FILE_AND_LINE_);
 	return true;
@@ -94,13 +94,13 @@ void StatisticsHistory::RemoveObjectAtIndex(unsigned int index)
 {
 	TrackedObject *to = objects[index];
 	objects.RemoveAtIndex(index);
-	RakNet::OP_DELETE(to, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(to, _FILE_AND_LINE_);
 }
 void StatisticsHistory::Clear(void)
 {
 	for (unsigned int idx=0; idx < objects.Size(); idx++)
 	{
-		RakNet::OP_DELETE(objects[idx], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(objects[idx], _FILE_AND_LINE_);
 	}
 	objects.Clear(false, _FILE_AND_LINE_);
 }
@@ -121,7 +121,7 @@ void StatisticsHistory::AddValueByIndex(unsigned int index, RakString key, SHVal
 	DataStructures::HashIndex hi = to->dataQueues.GetIndexOf(key);
 	if (hi.IsInvalid())
 	{
-		queue = RakNet::OP_NEW<TimeAndValueQueue>(_FILE_AND_LINE_);
+		queue = UncNet::OP_NEW<TimeAndValueQueue>(_FILE_AND_LINE_);
 		queue->key=key;
 		queue->timeToTrackValues = timeToTrack;
 		to->dataQueues.Push(key, queue, _FILE_AND_LINE_);
@@ -257,7 +257,7 @@ void StatisticsHistory::GetUniqueKeyList(DataStructures::List<RakString> &keys)
 	{
 		TrackedObject *to = objects[idx];
 		DataStructures::List<TimeAndValueQueue*> itemList;
-		DataStructures::List<RakNet::RakString> keyList;
+		DataStructures::List<UncNet::RakString> keyList;
 		to->dataQueues.GetAsList(itemList, keyList, _FILE_AND_LINE_);
 		for (unsigned int k=0; k < keyList.Size(); k++)
 		{
@@ -697,7 +697,7 @@ StatisticsHistory::TrackedObject::~TrackedObject()
 	DataStructures::List<StatisticsHistory::TimeAndValueQueue*> itemList;
 	DataStructures::List<RakString> keyList;
 	for (unsigned int idx=0; idx < itemList.Size(); idx++)
-		RakNet::OP_DELETE(itemList[idx], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(itemList[idx], _FILE_AND_LINE_);
 }
 unsigned int StatisticsHistory::GetObjectIndex(uint64_t objectId) const
 {
@@ -725,8 +725,8 @@ void StatisticsHistoryPlugin::SetTrackConnections(bool _addNewConnections, int _
 void StatisticsHistoryPlugin::Update(void)
 {
 	DataStructures::List<SystemAddress> addresses;
-	DataStructures::List<RakNetGUID> guids;
-	DataStructures::List<RakNetStatistics> stats;
+	DataStructures::List<UncNetGUID> guids;
+	DataStructures::List<UncNetStatistics> stats;
 	rakPeerInterface->GetStatisticsList(addresses, guids, stats);
 
 	Time curTime = GetTime();
@@ -779,9 +779,9 @@ void StatisticsHistoryPlugin::Update(void)
 	}
 
 	/*
-	RakNetStatistics rns;
+	UncNetStatistics rns;
 	DataStructures::List<SystemAddress> addresses;
-	DataStructures::List<RakNetGUID> guids;
+	DataStructures::List<UncNetGUID> guids;
 	rakPeerInterface->GetSystemList(addresses, guids);
 	for (unsigned int idx = 0; idx < guids.Size(); idx++)
 	{
@@ -802,26 +802,26 @@ void StatisticsHistoryPlugin::OnDirectSocketReceive(const char *data, const BitS
 {
 }
 */
-void StatisticsHistoryPlugin::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void StatisticsHistoryPlugin::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
 	(void) systemAddress;
 
 	if (removeLostConnections)
 	{
-		statistics.RemoveObject(rakNetGUID.g, 0);
+		statistics.RemoveObject(uncNetGUID.g, 0);
 	}
 }
-void StatisticsHistoryPlugin::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void StatisticsHistoryPlugin::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
 	(void) systemAddress;
 	(void) isIncoming;
 
 	if (addNewConnections)
 	{
-		statistics.AddObject(StatisticsHistory::TrackedObjectData(rakNetGUID.g, newConnectionsObjectType, 0));
+		statistics.AddObject(StatisticsHistory::TrackedObjectData(uncNetGUID.g, newConnectionsObjectType, 0));
 	}
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-#endif // _RAKNET_SUPPORT_StatisticsHistory==1
+#endif // _UNCNET_SUPPORT_StatisticsHistory==1

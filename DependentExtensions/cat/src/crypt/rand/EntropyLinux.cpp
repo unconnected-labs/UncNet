@@ -26,6 +26,8 @@
 	POSSIBILITY OF SUCH DAMAGE.
 */
 
+#include <errno.h>
+#include <stdlib.h>
 #include <cat/crypt/rand/Fortuna.hpp>
 using namespace cat;
 
@@ -110,6 +112,20 @@ void FortunaFactory::ShutdownEntropySources()
         close(urandom_fd);
 }
 
+// Fail closed: keys must never be generated without kernel randomness.
+static void ReadRandom(int fd, void *buffer, size_t bytes)
+{
+    u8 *out = (u8*)buffer;
+    while (bytes > 0)
+    {
+        ssize_t got = read(fd, out, bytes);
+        if (got < 0 && errno == EINTR) continue;
+        if (got <= 0) abort();
+        out += got;
+        bytes -= (size_t)got;
+    }
+}
+
 static void PollVMStat(Skein &pool)
 {
 	const char *PATH = "vmstat -s";
@@ -162,8 +178,7 @@ void FortunaFactory::PollInvariantSources(int pool_index)
     Sources.cycles_start = Clock::cycles();
 
     // /dev/urandom large request
-    if (urandom_fd >= 0)
-        read(urandom_fd, Sources.system_prng, sizeof(Sources.system_prng));
+    ReadRandom(urandom_fd, Sources.system_prng, sizeof(Sources.system_prng));
 
     // pid
     Sources.pid = (u32)getpid();
@@ -193,8 +208,7 @@ void FortunaFactory::PollSlowEntropySources(int pool_index)
     Sources.cycles_start = Clock::cycles();
 
     // /dev/urandom small request
-    if (urandom_fd >= 0)
-        read(urandom_fd, Sources.system_prng, sizeof(Sources.system_prng));
+    ReadRandom(urandom_fd, Sources.system_prng, sizeof(Sources.system_prng));
 
     // Poll time in microseconds
     Sources.this_request = Clock::usec();

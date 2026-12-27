@@ -9,19 +9,19 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_Router2==1 && _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_Router2==1 && _UNCNET_SUPPORT_UDPForwarder==1
 
 #include "Router2.h"
 #include "RakPeerInterface.h"
 #include "BitStream.h"
-#include "RakNetTime.h"
+#include "UncNetTime.h"
 #include "GetTime.h"
 #include "DS_OrderedList.h"
 #include "SocketLayer.h"
 #include "FormatString.h"
 #include "SocketDefines.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 #ifndef INVALID_SOCKET
 #define INVALID_SOCKET -1
@@ -36,7 +36,7 @@ Algorithm:
 
 3. Upon the sender getting ID_ROUTER_2_REPLY_FORWARDING, the connection request structure is looked up in Router2::UpdateForwarding. The ping is stored in that structure. Once all systems have replied, the system continues to the next state. If every system in step 1 has been exhausted, and routing has occured at least once, then ID_CONNECTION_LOST is returned. If every system in step 1 has been exhausted and routing has never occured, then ID_ROUTER_2_FORWARDING_NO_PATH is returned. Otherwise, the router with the lowest ping is chosen, and RequestForwarding() is called with that system, which sends ID_ROUTER_2_REQUEST_FORWARDING to the router.
 
-4. When the router gets ID_ROUTER_2_REQUEST_FORWARDING, a MiniPunchRequest structure is allocated and stored in the miniPunchesInProgress list. The function SendOOBMessages() sends ID_ROUTER_2_REPLY_TO_SENDER_PORT from the routing sockets to both the sender and endpoint. It also sends ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT through the regular RakNet connection.
+4. When the router gets ID_ROUTER_2_REQUEST_FORWARDING, a MiniPunchRequest structure is allocated and stored in the miniPunchesInProgress list. The function SendOOBMessages() sends ID_ROUTER_2_REPLY_TO_SENDER_PORT from the routing sockets to both the sender and endpoint. It also sends ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT through the regular UncNet connection.
 
 5. The sender and endpoint should get ID_ROUTER_2_REPLY_TO_SENDER_PORT and/or ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT depending on what type of router they have. If ID_ROUTER_2_REPLY_TO_SENDER_PORT arrives, then this will reply back to the routing socket directly. If ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT arrives, then the reply port is modified to be the port specified by the router system. In both cases, ID_ROUTER_2_MINI_PUNCH_REPLY is sent. As the router has already setup the forwarding, ID_ROUTER_2_MINI_PUNCH_REPLY will actually arrive to the endpoint from the sender, and from the sender to the endpoint.
 
@@ -99,7 +99,7 @@ Router2::~Router2()
 	if (udpForwarder)
 	{
 		udpForwarder->Shutdown();
-		RakNet::OP_DELETE(udpForwarder,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(udpForwarder,_FILE_AND_LINE_);
 	}
 }
 void Router2::ClearMinipunches(void)
@@ -113,12 +113,12 @@ void Router2::ClearConnectionRequests(void)
 	connectionRequestsMutex.Lock();
 	for (unsigned int i=0; i < connectionRequests.Size(); i++)
 	{
-		RakNet::OP_DELETE(connectionRequests[i],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(connectionRequests[i],_FILE_AND_LINE_);
 	}
 	connectionRequests.Clear(false,_FILE_AND_LINE_);
 	connectionRequestsMutex.Unlock();
 }
-bool Router2::ConnectInternal(RakNetGUID endpointGuid, bool returnConnectionLostOnFailure)
+bool Router2::ConnectInternal(UncNetGUID endpointGuid, bool returnConnectionLostOnFailure)
 {
 	int largestPing = GetLargestPingAmongConnectedSystems();
 	if (largestPing<0)
@@ -143,9 +143,9 @@ bool Router2::ConnectInternal(RakNetGUID endpointGuid, bool returnConnectionLost
 	connectionRequestsMutex.Unlock();
 
 	// StoreRequest(endpointGuid, Largest(ping*2), systemsSentTo). Set state REQUEST_STATE_QUERY_FORWARDING
-	Router2::ConnnectRequest *cr = RakNet::OP_NEW<Router2::ConnnectRequest>(_FILE_AND_LINE_);
+	Router2::ConnnectRequest *cr = UncNet::OP_NEW<Router2::ConnnectRequest>(_FILE_AND_LINE_);
 	DataStructures::List<SystemAddress> addresses;
-	DataStructures::List<RakNetGUID> guids;
+	DataStructures::List<UncNetGUID> guids;
 	rakPeerInterface->GetSystemList(addresses, guids);
 	if (guids.Size()==0)
 	{
@@ -155,7 +155,7 @@ bool Router2::ConnectInternal(RakNetGUID endpointGuid, bool returnConnectionLost
 		return false;
 	}
 	cr->requestState=R2RS_REQUEST_STATE_QUERY_FORWARDING;
-	cr->pingTimeout=RakNet::GetTimeMS()+largestPing*2+1000;
+	cr->pingTimeout=UncNet::GetTimeMS()+largestPing*2+1000;
 	cr->endpointGuid=endpointGuid;
 	cr->returnConnectionLostOnFailure=returnConnectionLostOnFailure;
 	for (unsigned int i=0; i < guids.Size(); i++)
@@ -170,7 +170,7 @@ bool Router2::ConnectInternal(RakNetGUID endpointGuid, bool returnConnectionLost
 			cr->connectionRequestSystemsMutex.Unlock();
 
 			// Broadcast(ID_ROUTER_2_QUERY_FORWARDING, endpointGuid);
-			RakNet::BitStream bsOut;
+			UncNet::BitStream bsOut;
 			bsOut.Write((MessageID)ID_ROUTER_2_INTERNAL);
 			bsOut.Write((unsigned char) ID_ROUTER_2_QUERY_FORWARDING);
 			bsOut.Write(endpointGuid);
@@ -209,7 +209,7 @@ void Router2::SetSocketFamily(unsigned short _socketFamily)
 {
 	socketFamily=_socketFamily;
 }
-void Router2::EstablishRouting(RakNetGUID endpointGuid)
+void Router2::EstablishRouting(UncNetGUID endpointGuid)
 {
 	ConnectionState cs = rakPeerInterface->GetConnectionState(endpointGuid);
 	if (cs!=IS_DISCONNECTED && cs!=IS_NOT_CONNECTED)
@@ -226,13 +226,13 @@ void Router2::SetMaximumForwardingRequests(int max)
 {
 	if (max>0 && maximumForwardingRequests<=0)
 	{
-		udpForwarder = RakNet::OP_NEW<UDPForwarder>(_FILE_AND_LINE_);
+		udpForwarder = UncNet::OP_NEW<UDPForwarder>(_FILE_AND_LINE_);
 		udpForwarder->Startup();
 	}
 	else if (max<=0 && maximumForwardingRequests>0)
 	{
 		udpForwarder->Shutdown();
-		RakNet::OP_DELETE(udpForwarder,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(udpForwarder,_FILE_AND_LINE_);
 		udpForwarder=0;
 	}
 
@@ -241,7 +241,7 @@ void Router2::SetMaximumForwardingRequests(int max)
 PluginReceiveResult Router2::OnReceive(Packet *packet)
 {
 	SystemAddress sa;
-	RakNet::BitStream bs(packet->data,packet->length,false);
+	UncNet::BitStream bs(packet->data,packet->length,false);
 	if (packet->data[0]==ID_ROUTER_2_INTERNAL)
 	{
 		switch (packet->data[1])
@@ -285,9 +285,9 @@ PluginReceiveResult Router2::OnReceive(Packet *packet)
 		{
 			case ID_ROUTER_2_REPLY_TO_SENDER_PORT:
 				{
-					RakNet::BitStream bsOut;
+					UncNet::BitStream bsOut;
 					bsOut.Write(packet->guid);
-					SendOOBFromRakNetPort(ID_ROUTER_2_MINI_PUNCH_REPLY, &bsOut, packet->systemAddress);
+					SendOOBFromUncNetPort(ID_ROUTER_2_MINI_PUNCH_REPLY, &bsOut, packet->systemAddress);
 
 					if (debugInterface)
 					{
@@ -305,7 +305,7 @@ PluginReceiveResult Router2::OnReceive(Packet *packet)
 				}
 			case ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT:
 				{
-					RakNet::BitStream bsOut;
+					UncNet::BitStream bsOut;
 					bsOut.Write(packet->guid);
 					bs.IgnoreBytes(2);
 					sa=packet->systemAddress;
@@ -313,7 +313,7 @@ PluginReceiveResult Router2::OnReceive(Packet *packet)
 					bs.Read(port);
 					sa.SetPortHostOrder(port);
 					RakAssert(sa.GetPort()!=0);
-					SendOOBFromRakNetPort(ID_ROUTER_2_MINI_PUNCH_REPLY, &bsOut, sa);
+					SendOOBFromUncNetPort(ID_ROUTER_2_MINI_PUNCH_REPLY, &bsOut, sa);
 
 					if (debugInterface)
 					{
@@ -360,7 +360,7 @@ PluginReceiveResult Router2::OnReceive(Packet *packet)
 
 			// We connected to this system through a forwarding system
 			// Have the endpoint take longer to drop us, in case the intermediary system drops
-			RakNet::BitStream bsOut;
+			UncNet::BitStream bsOut;
 			bsOut.Write((MessageID)ID_ROUTER_2_INTERNAL);
 			bsOut.Write((unsigned char) ID_ROUTER_2_INCREASE_TIMEOUT);
 			rakPeerInterface->Send(&bsOut,HIGH_PRIORITY,RELIABLE,0,packet->guid,false);
@@ -391,7 +391,7 @@ PluginReceiveResult Router2::OnReceive(Packet *packet)
 }
 void Router2::Update(void)
 {
-	RakNet::TimeMS curTime = RakNet::GetTimeMS();
+	UncNet::TimeMS curTime = UncNet::GetTimeMS();
 	unsigned int connectionRequestIndex=0;
 	connectionRequestsMutex.Lock();
 	while (connectionRequestIndex < connectionRequests.Size())
@@ -470,7 +470,7 @@ void Router2::Update(void)
 	miniPunchesInProgressMutex.Unlock();
 
 }
-void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void Router2::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
 	(void) systemAddress;
@@ -480,23 +480,23 @@ void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID 
 	forwardedConnectionListMutex.Lock();
 	while (forwardedConnectionIndex<forwardedConnectionList.Size())
 	{
-		if (forwardedConnectionList[forwardedConnectionIndex].endpointGuid==rakNetGUID)
+		if (forwardedConnectionList[forwardedConnectionIndex].endpointGuid==uncNetGUID)
 		{
 			if (debugInterface)
 			{
 				char buff[512];
-				debugInterface->ShowDiagnostic(FormatStringTS(buff,"Closed connection to the %I64d, removing forwarding from list at %s:%i\n", rakNetGUID.g, __FILE__, __LINE__));
+				debugInterface->ShowDiagnostic(FormatStringTS(buff,"Closed connection to the %I64d, removing forwarding from list at %s:%i\n", uncNetGUID.g, __FILE__, __LINE__));
 			}
 
 			// No longer need forwarding
 			forwardedConnectionList.RemoveAtIndexFast(forwardedConnectionIndex);
 		}
-		else if (forwardedConnectionList[forwardedConnectionIndex].intermediaryGuid==rakNetGUID && forwardedConnectionList[forwardedConnectionIndex].weInitiatedForwarding)
+		else if (forwardedConnectionList[forwardedConnectionIndex].intermediaryGuid==uncNetGUID && forwardedConnectionList[forwardedConnectionIndex].weInitiatedForwarding)
 		{
 			// Lost connection to intermediary. Restart process to connect to endpoint. If failed, push ID_CONNECTION_LOST. Also remove connection request if it already is in the list, to restart it
             connectionRequestsMutex.Lock();
 			unsigned int pos = GetConnectionRequestIndex(forwardedConnectionList[forwardedConnectionIndex].endpointGuid);
-			if((unsigned int)-1 != pos) {RakNet::OP_DELETE(connectionRequests[pos], __FILE__, __LINE__); connectionRequests.RemoveAtIndexFast(pos);}
+			if((unsigned int)-1 != pos) {UncNet::OP_DELETE(connectionRequests[pos], __FILE__, __LINE__); connectionRequests.RemoveAtIndexFast(pos);}
 			connectionRequestsMutex.Unlock();
             
 			ConnectInternal(forwardedConnectionList[forwardedConnectionIndex].endpointGuid, true);
@@ -506,7 +506,7 @@ void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID 
 			if (debugInterface)
 			{
 				char buff[512];
-				debugInterface->ShowDiagnostic(FormatStringTS(buff,"Closed connection %I64d, restarting forwarding at %s:%i\n",rakNetGUID.g, __FILE__, __LINE__));
+				debugInterface->ShowDiagnostic(FormatStringTS(buff,"Closed connection %I64d, restarting forwarding at %s:%i\n",uncNetGUID.g, __FILE__, __LINE__));
 			}
 
 			// This should not be removed - the connection is still forwarded, but perhaps through another system
@@ -523,7 +523,7 @@ void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID 
 	{
 		ConnnectRequest *cr = connectionRequests[connectionRequestIndex];
 		cr->connectionRequestSystemsMutex.Lock();
-		unsigned int connectionRequestGuidIndex = cr->GetGuidIndex(rakNetGUID);
+		unsigned int connectionRequestGuidIndex = cr->GetGuidIndex(uncNetGUID);
 		if (connectionRequestGuidIndex!=(unsigned int)-1)
 		{
 			cr->connectionRequestSystems.RemoveAtIndexFast(connectionRequestGuidIndex);
@@ -533,7 +533,7 @@ void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID 
 				if (debugInterface)
 				{
 					char buff[512];
-					debugInterface->ShowDiagnostic(FormatStringTS(buff,"Aborted connection to the %I64d, aborted forwarding at %s:%i\n", rakNetGUID.g, __FILE__, __LINE__));
+					debugInterface->ShowDiagnostic(FormatStringTS(buff,"Aborted connection to the %I64d, aborted forwarding at %s:%i\n", uncNetGUID.g, __FILE__, __LINE__));
 				}
 
 				RemoveConnectionRequest(connectionRequestIndex);
@@ -543,7 +543,7 @@ void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID 
 				if (debugInterface)
 				{
 					char buff[512];
-					debugInterface->ShowDiagnostic(FormatStringTS(buff,"Aborted connection attempt to %I64d, restarting forwarding to %I64d at %s:%i\n", rakNetGUID.g,cr->endpointGuid.g,__FILE__, __LINE__));
+					debugInterface->ShowDiagnostic(FormatStringTS(buff,"Aborted connection attempt to %I64d, restarting forwarding to %I64d at %s:%i\n", uncNetGUID.g,cr->endpointGuid.g,__FILE__, __LINE__));
 				}
 //                 if(volatile bool is_my_fix_a_truth = true) { // A system in the list of potential systems to try routing to dropped. There is no need to restart the whole process.
 //                     connectionRequestsMutex.Lock();
@@ -574,9 +574,9 @@ void Router2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID 
 	miniPunchesInProgressMutex.Lock();
 	while (i < miniPunchesInProgress.Size())
 	{
-		if (miniPunchesInProgress[i].sourceGuid==rakNetGUID || miniPunchesInProgress[i].endpointGuid==rakNetGUID)
+		if (miniPunchesInProgress[i].sourceGuid==uncNetGUID || miniPunchesInProgress[i].endpointGuid==uncNetGUID)
 		{
-			if (miniPunchesInProgress[i].sourceGuid!=rakNetGUID)
+			if (miniPunchesInProgress[i].sourceGuid!=uncNetGUID)
 			{
 				SendFailureOnCannotForward(miniPunchesInProgress[i].sourceGuid, miniPunchesInProgress[i].endpointGuid);
 			}
@@ -622,7 +622,7 @@ bool Router2::UpdateForwarding(ConnnectRequest* connectionRequest)
 {
 	connectionRequest->connectionRequestSystemsMutex.Lock();
 
- //   RAKNET_DEBUG_PRINTF(__FUNCTION__": connectionRequest->connectionRequestSystems.Size = %d", connectionRequest->connectionRequestSystems.Size());
+ //   UNCNET_DEBUG_PRINTF(__FUNCTION__": connectionRequest->connectionRequestSystems.Size = %d", connectionRequest->connectionRequestSystems.Size());
 
 	if (connectionRequest->connectionRequestSystems.Size()==0)
 	{
@@ -633,7 +633,7 @@ bool Router2::UpdateForwarding(ConnnectRequest* connectionRequest)
 			ReturnToUser(ID_CONNECTION_LOST, connectionRequest->endpointGuid, UNASSIGNED_SYSTEM_ADDRESS, true); // This is a connection which was previously established. Rerouting is not possible.
 //             bool sendDisconnectionNotification = false;
 //             rakPeerInterface->CloseConnection(rakPeerInterface->GetSystemAddressFromGuid(connectionRequest->endpointGuid), sendDisconnectionNotification);
-//             RAKNET_DEBUG_PRINTF(__FUNCTION__": call rakPeerInterface->CloseConnection(%I64d)" , connectionRequest->endpointGuid.g);
+//             UNCNET_DEBUG_PRINTF(__FUNCTION__": call rakPeerInterface->CloseConnection(%I64d)" , connectionRequest->endpointGuid.g);
         }
 		else
 			ReturnToUser(ID_ROUTER_2_FORWARDING_NO_PATH, connectionRequest->endpointGuid, UNASSIGNED_SYSTEM_ADDRESS, false);
@@ -686,7 +686,7 @@ bool Router2::UpdateForwarding(ConnnectRequest* connectionRequest)
 // connectionRequestsMutex should already be locked
 void Router2::RemoveConnectionRequest(unsigned int connectionRequestIndex)
 {
-	RakNet::OP_DELETE(connectionRequests[connectionRequestIndex],_FILE_AND_LINE_);
+	UncNet::OP_DELETE(connectionRequests[connectionRequestIndex],_FILE_AND_LINE_);
 	connectionRequests.RemoveAtIndexFast(connectionRequestIndex);
 }
 int ConnectionRequestSystemComp( const Router2::ConnectionRequestSystem & key, const Router2::ConnectionRequestSystem &data )
@@ -730,7 +730,7 @@ void Router2::RequestForwarding(ConnnectRequest* connectionRequest)
 
 	connectionRequest->lastRequestedForwardingSystem=commandList[0].guid;
 
-	RakNet::BitStream bsOut;
+	UncNet::BitStream bsOut;
 	bsOut.Write((MessageID)ID_ROUTER_2_INTERNAL);
 	bsOut.Write((unsigned char) ID_ROUTER_2_REQUEST_FORWARDING);
 	bsOut.Write(connectionRequest->endpointGuid);
@@ -744,16 +744,16 @@ void Router2::RequestForwarding(ConnnectRequest* connectionRequest)
             connectionRequest->lastRequestedForwardingSystem.g,connectionRequest->endpointGuid.g, __FILE__, __LINE__));
 	}
 }
-void Router2::SendFailureOnCannotForward(RakNetGUID sourceGuid, RakNetGUID endpointGuid)
+void Router2::SendFailureOnCannotForward(UncNetGUID sourceGuid, UncNetGUID endpointGuid)
 {
-	RakNet::BitStream bsOut;
+	UncNet::BitStream bsOut;
 	bsOut.Write((MessageID)ID_ROUTER_2_INTERNAL);
 	bsOut.Write((unsigned char) ID_ROUTER_2_REPLY_FORWARDING);
 	bsOut.Write(endpointGuid);
 	bsOut.Write(false);
 	rakPeerInterface->Send(&bsOut,MEDIUM_PRIORITY,RELIABLE_ORDERED,0,sourceGuid,false);
 }
-int Router2::ReturnFailureOnCannotForward(RakNetGUID sourceGuid, RakNetGUID endpointGuid)
+int Router2::ReturnFailureOnCannotForward(UncNetGUID sourceGuid, UncNetGUID endpointGuid)
 {
 	// If the number of systems we are currently forwarding>=maxForwarding, return ID_ROUTER_2_REPLY_FORWARDING,endpointGuid,false
 	if (udpForwarder==0 || udpForwarder->GetUsedForwardEntries()/2>maximumForwardingRequests)
@@ -797,9 +797,9 @@ int Router2::ReturnFailureOnCannotForward(RakNetGUID sourceGuid, RakNetGUID endp
 }
 void Router2::OnQueryForwarding(Packet *packet)
 {
-	RakNet::BitStream bs(packet->data, packet->length, false);
+	UncNet::BitStream bs(packet->data, packet->length, false);
 	bs.IgnoreBytes(sizeof(MessageID) + sizeof(unsigned char));
-	RakNetGUID endpointGuid;
+	UncNetGUID endpointGuid;
 	// Read endpointGuid
 	bs.Read(endpointGuid);
 
@@ -812,7 +812,7 @@ void Router2::OnQueryForwarding(Packet *packet)
 	}
 
 	// If we are connected to endpointGuid, reply ID_ROUTER_2_REPLY_FORWARDING,endpointGuid,true,ping,numCurrentlyForwarding
-	RakNet::BitStream bsOut;
+	UncNet::BitStream bsOut;
 	bsOut.Write((MessageID)ID_ROUTER_2_INTERNAL);
 	bsOut.Write((unsigned char) ID_ROUTER_2_REPLY_FORWARDING);
 	bsOut.Write(endpointGuid);
@@ -829,9 +829,9 @@ void Router2::OnQueryForwarding(Packet *packet)
 }
 void Router2::OnQueryForwardingReply(Packet *packet)
 {
-	RakNet::BitStream bs(packet->data, packet->length, false);
+	UncNet::BitStream bs(packet->data, packet->length, false);
 	bs.IgnoreBytes(sizeof(MessageID) + sizeof(unsigned char));
-	RakNetGUID endpointGuid;
+	UncNetGUID endpointGuid;
 	bs.Read(endpointGuid);
 	// Find endpointGuid among stored requests
 	bool canForward=false;
@@ -889,9 +889,9 @@ void Router2::OnQueryForwardingReply(Packet *packet)
 	}
 	connectionRequestsMutex.Unlock();
 }
-void Router2::SendForwardingSuccess(MessageID messageId, RakNetGUID sourceGuid, RakNetGUID endpointGuid, unsigned short sourceToDstPort)
+void Router2::SendForwardingSuccess(MessageID messageId, UncNetGUID sourceGuid, UncNetGUID endpointGuid, unsigned short sourceToDstPort)
 {
-	RakNet::BitStream bsOut;
+	UncNet::BitStream bsOut;
 	bsOut.Write(messageId);
 	bsOut.Write(endpointGuid);
 	bsOut.Write(sourceToDstPort);
@@ -906,9 +906,9 @@ void Router2::SendForwardingSuccess(MessageID messageId, RakNetGUID sourceGuid, 
 			debugInterface->ShowDiagnostic(FormatStringTS(buff,"Sending ID_ROUTER_2_REROUTED at %s:%i\n", _FILE_AND_LINE_ ));
 	}
 }
-void Router2::SendOOBFromRakNetPort(OutOfBandIdentifiers oob, BitStream *extraData, SystemAddress sa)
+void Router2::SendOOBFromUncNetPort(OutOfBandIdentifiers oob, BitStream *extraData, SystemAddress sa)
 {
-	RakNet::BitStream oobBs;
+	UncNet::BitStream oobBs;
 	oobBs.Write((unsigned char)oob);
 	if (extraData)
 	{
@@ -921,7 +921,7 @@ void Router2::SendOOBFromRakNetPort(OutOfBandIdentifiers oob, BitStream *extraDa
 }
 void Router2::SendOOBFromSpecifiedSocket(OutOfBandIdentifiers oob, SystemAddress sa, __UDPSOCKET__ socket)
 {
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	rakPeerInterface->WriteOutOfBandHeader(&bs);
 	bs.Write((unsigned char) oob);
 	// SocketLayer::SendTo_PC( socket, (const char*) bs.GetData(), bs.GetNumberOfBytesUsed(), sa, __FILE__, __LINE__  );
@@ -933,7 +933,7 @@ void Router2::SendOOBFromSpecifiedSocket(OutOfBandIdentifiers oob, SystemAddress
 	}
 	else
 	{
-		#if RAKNET_SUPPORT_IPV6==1
+		#if UNCNET_SUPPORT_IPV6==1
 		sendto__( socket, (const char*) bs.GetData(), bs.GetNumberOfBytesUsed(), 0, ( const sockaddr* ) & sa.address.addr6, sizeof( sockaddr_in6 ) );
 		#endif
 	}
@@ -975,22 +975,22 @@ void Router2::SendOOBMessages(Router2::MiniPunchRequest *mpr)
     }                                              
 
 	// Tell source to send to forwardingPort
-	RakNet::BitStream extraData;
+	UncNet::BitStream extraData;
 	extraData.Write(mpr->forwardingPort);
 	RakAssert(mpr->forwardingPort!=0);
-	SendOOBFromRakNetPort(ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT, &extraData, mpr->sourceAddress);
+	SendOOBFromUncNetPort(ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT, &extraData, mpr->sourceAddress);
 
 	// Tell destination to send to forwardingPort
 	extraData.Reset();
 	extraData.Write(mpr->forwardingPort);
 	RakAssert(mpr->forwardingPort);
-	SendOOBFromRakNetPort(ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT, &extraData, mpr->endpointAddress);
+	SendOOBFromUncNetPort(ID_ROUTER_2_REPLY_TO_SPECIFIED_PORT, &extraData, mpr->endpointAddress);
 }
 void Router2::OnRequestForwarding(Packet *packet)
 {
-	RakNet::BitStream bs(packet->data, packet->length, false);
+	UncNet::BitStream bs(packet->data, packet->length, false);
 	bs.IgnoreBytes(sizeof(MessageID) + sizeof(unsigned char));
-	RakNetGUID endpointGuid;
+	UncNetGUID endpointGuid;
 	bs.Read(endpointGuid);
 
 	int pingToEndpoint = ReturnFailureOnCannotForward(packet->guid, endpointGuid);
@@ -1084,10 +1084,10 @@ void Router2::OnRequestForwarding(Packet *packet)
 		int ping1 = rakPeerInterface->GetAveragePing(packet->guid);
 		int ping2 = rakPeerInterface->GetAveragePing(endpointGuid);
 		if (ping1>ping2)
-			miniPunchRequest.timeout=RakNet::GetTimeMS() + ping1*8+300;
+			miniPunchRequest.timeout=UncNet::GetTimeMS() + ping1*8+300;
 		else
-			miniPunchRequest.timeout=RakNet::GetTimeMS() + ping2*8+300;
-		miniPunchRequest.nextAction=RakNet::GetTimeMS()+100;
+			miniPunchRequest.timeout=UncNet::GetTimeMS() + ping2*8+300;
+		miniPunchRequest.nextAction=UncNet::GetTimeMS()+100;
 		SendOOBMessages(&miniPunchRequest);
 		miniPunchesInProgressMutex.Lock();
 		miniPunchesInProgress.Push(miniPunchRequest,_FILE_AND_LINE_);
@@ -1141,11 +1141,11 @@ void Router2::OnMiniPunchReplyBounce(Packet *packet)
 }
 void Router2::OnMiniPunchReply(Packet *packet)
 {
-	RakNet::BitStream bs(packet->data, packet->length, false);
+	UncNet::BitStream bs(packet->data, packet->length, false);
 	bs.IgnoreBytes(sizeof(MessageID) + sizeof(unsigned char));
-	RakNetGUID routerGuid;
+	UncNetGUID routerGuid;
 	bs.Read(routerGuid);
-	SendOOBFromRakNetPort(ID_ROUTER_2_MINI_PUNCH_REPLY_BOUNCE, 0, rakPeerInterface->GetSystemAddressFromGuid(routerGuid));
+	SendOOBFromUncNetPort(ID_ROUTER_2_MINI_PUNCH_REPLY_BOUNCE, 0, rakPeerInterface->GetSystemAddressFromGuid(routerGuid));
 
 	if (debugInterface)
 	{
@@ -1160,9 +1160,9 @@ void Router2::OnMiniPunchReply(Packet *packet)
 }
 void Router2::OnRerouted(Packet *packet)
 {
-	RakNet::BitStream bs(packet->data, packet->length, false);
+	UncNet::BitStream bs(packet->data, packet->length, false);
 	bs.IgnoreBytes(sizeof(MessageID));
-	RakNetGUID endpointGuid;
+	UncNetGUID endpointGuid;
 	bs.Read(endpointGuid);
 	unsigned short sourceToDestPort;
 	bs.Read(sourceToDestPort);
@@ -1222,9 +1222,9 @@ void Router2::OnRerouted(Packet *packet)
 }
 bool Router2::OnForwardingSuccess(Packet *packet)
 {
-	RakNet::BitStream bs(packet->data, packet->length, false);
+	UncNet::BitStream bs(packet->data, packet->length, false);
 	bs.IgnoreBytes(sizeof(MessageID));
-	RakNetGUID endpointGuid;
+	UncNetGUID endpointGuid;
 	bs.Read(endpointGuid);
 	unsigned short sourceToDestPort;
 	bs.Read(sourceToDestPort);
@@ -1303,8 +1303,8 @@ int Router2::GetLargestPingAmongConnectedSystems(void) const
 	unsigned int index;
 	for (index=0; index < rakPeerInterface->GetMaximumNumberOfPeers(); index++)
 	{
-		RakNetGUID g = rakPeerInterface->GetGUIDFromIndex(index);
-		if (g!=UNASSIGNED_RAKNET_GUID)
+		UncNetGUID g = rakPeerInterface->GetGUIDFromIndex(index);
+		if (g!=UNASSIGNED_UNCNET_GUID)
 		{
 			avePing=rakPeerInterface->GetAveragePing(rakPeerInterface->GetGUIDFromIndex(index));
 			if (avePing>largestPing)
@@ -1314,7 +1314,7 @@ int Router2::GetLargestPingAmongConnectedSystems(void) const
 	return largestPing;
 }
 
-unsigned int Router2::GetConnectionRequestIndex(RakNetGUID endpointGuid)
+unsigned int Router2::GetConnectionRequestIndex(UncNetGUID endpointGuid)
 {
 	unsigned int i;
 	for (i=0; i < connectionRequests.Size(); i++)
@@ -1324,7 +1324,7 @@ unsigned int Router2::GetConnectionRequestIndex(RakNetGUID endpointGuid)
 	}
 	return (unsigned int) -1;
 }
-unsigned int Router2::ConnnectRequest::GetGuidIndex(RakNetGUID guid)
+unsigned int Router2::ConnnectRequest::GetGuidIndex(UncNetGUID guid)
 {
 	unsigned int i;
 	for (i=0; i < connectionRequestSystems.Size(); i++)
@@ -1334,7 +1334,7 @@ unsigned int Router2::ConnnectRequest::GetGuidIndex(RakNetGUID guid)
 	}
 	return (unsigned int) -1;
 }
-void Router2::ReturnToUser(MessageID messageId, RakNetGUID endpointGuid, const SystemAddress &systemAddress, bool wasGeneratedLocally)
+void Router2::ReturnToUser(MessageID messageId, UncNetGUID endpointGuid, const SystemAddress &systemAddress, bool wasGeneratedLocally)
 {
 	Packet *p = AllocatePacketUnified(sizeof(MessageID)+sizeof(unsigned char));
 	p->data[0]=messageId;
@@ -1365,4 +1365,4 @@ Router2DebugInterface *Router2::GetDebugInterface(void) const
 	return debugInterface;
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

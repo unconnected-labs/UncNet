@@ -8,9 +8,9 @@
  *
  */
 
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 
-#if defined(_WIN32) && !(defined(__GNUC__)  || defined(__GCCXML__)) && !defined(_RAKNET_LIB) && defined(_RAKNET_DLL)
+#if defined(_WIN32) && !(defined(__GNUC__)  || defined(__GCCXML__)) && !defined(_UNCNET_LIB) && defined(_UNCNET_DLL)
 #define RAK_DLL_EXPORT __declspec(dllexport)
 #else
 #define RAK_DLL_EXPORT  
@@ -19,5 +19,5 @@
 #define STATIC_FACTORY_DECLARATIONS(x) static x* GetInstance(void); \
 static void DestroyInstance( x *i);
 
-#define STATIC_FACTORY_DEFINITIONS(x,y) x* x::GetInstance(void) {return RakNet::OP_NEW<y>( _FILE_AND_LINE_ );} \
-void x::DestroyInstance( x *i) {RakNet::OP_DELETE(( y* ) i, _FILE_AND_LINE_);}
+#define STATIC_FACTORY_DEFINITIONS(x,y) x* x::GetInstance(void) {return UncNet::OP_NEW<y>( _FILE_AND_LINE_ );} \
+void x::DestroyInstance( x *i) {UncNet::OP_DELETE(( y* ) i, _FILE_AND_LINE_);}

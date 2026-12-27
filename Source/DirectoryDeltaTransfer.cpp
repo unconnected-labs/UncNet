@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_DirectoryDeltaTransfer==1 && _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_DirectoryDeltaTransfer==1 && _UNCNET_SUPPORT_FileOperations==1
 
 #include "DirectoryDeltaTransfer.h"
 #include "FileList.h"
@@ -22,7 +22,7 @@
 #include "FileOperations.h"
 #include "IncrementalReadInterface.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 #ifdef _MSC_VER
 #pragma warning( push )
@@ -80,14 +80,14 @@ DirectoryDeltaTransfer::DirectoryDeltaTransfer()
 {
 	applicationDirectory[0]=0;
 	fileListTransfer=0;
-	availableUploads = RakNet::OP_NEW<FileList>( _FILE_AND_LINE_ );
+	availableUploads = UncNet::OP_NEW<FileList>( _FILE_AND_LINE_ );
 	priority=HIGH_PRIORITY;
 	orderingChannel=0;
 	incrementalReadInterface=0;
 }
 DirectoryDeltaTransfer::~DirectoryDeltaTransfer()
 {
-	RakNet::OP_DELETE(availableUploads, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(availableUploads, _FILE_AND_LINE_);
 }
 void DirectoryDeltaTransfer::SetFileListTransferPlugin(FileListTransfer *flt)
 {
@@ -145,7 +145,7 @@ unsigned short DirectoryDeltaTransfer::DownloadFromSubdirectory(FileList &localF
 	localFiles.AddCallback(cb);
 
 	// Prepare the callback data
-	transferCallback = RakNet::OP_NEW<DDTCallback>( _FILE_AND_LINE_ );
+	transferCallback = UncNet::OP_NEW<DDTCallback>( _FILE_AND_LINE_ );
 	if (subdir && subdir[0])
 	{
 		transferCallback->subdirLen=(unsigned int)strlen(subdir);
@@ -168,7 +168,7 @@ unsigned short DirectoryDeltaTransfer::DownloadFromSubdirectory(FileList &localF
 	unsigned short setId = fileListTransfer->SetupReceive(transferCallback, true, host);
 
 	// Send to the host, telling it to process this request
-	RakNet::BitStream outBitstream;
+	UncNet::BitStream outBitstream;
 	outBitstream.Write((MessageID)ID_DDT_DOWNLOAD_REQUEST);
 	outBitstream.Write(setId);
 	StringCompressor::Instance()->EncodeString(subdir, 256, &outBitstream);
@@ -197,7 +197,7 @@ void DirectoryDeltaTransfer::OnDownloadRequest(Packet *packet)
 {
 	char subdir[256];
 	char remoteSubdir[256];
-	RakNet::BitStream inBitstream(packet->data, packet->length, false);
+	UncNet::BitStream inBitstream(packet->data, packet->length, false);
 	FileList remoteFileHash;
 	FileList delta;
 	unsigned short setId;
@@ -249,4 +249,4 @@ void DirectoryDeltaTransfer::SetDownloadRequestIncrementalReadInterface(Incremen
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

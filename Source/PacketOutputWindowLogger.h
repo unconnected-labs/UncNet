@@ -14,14 +14,14 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 
 #ifndef __PACKET_OUTPUT_WINDOW_LOGGER_H_
 #define __PACKET_OUTPUT_WINDOW_LOGGER_H_
 
 #include "PacketLogger.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 /// \ingroup PACKETLOGGER_GROUP
@@ -35,8 +35,8 @@ public:
 protected:
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

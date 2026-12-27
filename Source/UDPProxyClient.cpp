@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPProxyClient==1
+#if _UNCNET_SUPPORT_UDPProxyClient==1
 
 #include "UDPProxyClient.h"
 #include "BitStream.h"
@@ -18,7 +18,7 @@
 #include "MessageIdentifiers.h"
 #include "GetTime.h"
 
-using namespace RakNet;
+using namespace UncNet;
 static const int DEFAULT_UNRESPONSIVE_PING_TIME_COORDINATOR=1000;
 
 // bool operator<( const DataStructures::MLKeyRef<UDPProxyClient::ServerWithPing> &inputKey, const UDPProxyClient::ServerWithPing &cls ) {return inputKey.Get().serverAddress < cls.serverAddress;}
@@ -39,7 +39,7 @@ void UDPProxyClient::SetResultHandler(UDPProxyClientResultHandler *rh)
 {
 	resultHandler=rh;
 }
-bool UDPProxyClient::RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, RakNetGUID targetGuid, RakNet::TimeMS timeoutOnNoDataMS, RakNet::BitStream *serverSelectionBitstream)
+bool UDPProxyClient::RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, UncNetGUID targetGuid, UncNet::TimeMS timeoutOnNoDataMS, UncNet::BitStream *serverSelectionBitstream)
 {
 	// Return false if not connected 
 	ConnectionState cs = rakPeerInterface->GetConnectionState(proxyCoordinator);
@@ -71,7 +71,7 @@ bool UDPProxyClient::RequestForwarding(SystemAddress proxyCoordinator, SystemAdd
 
 	return true;
 }
-bool UDPProxyClient::RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddressAsSeenFromCoordinator, RakNet::TimeMS timeoutOnNoDataMS, RakNet::BitStream *serverSelectionBitstream)
+bool UDPProxyClient::RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddressAsSeenFromCoordinator, UncNet::TimeMS timeoutOnNoDataMS, UncNet::BitStream *serverSelectionBitstream)
 {
 	// Return false if not connected 
 	ConnectionState cs = rakPeerInterface->GetConnectionState(proxyCoordinator);
@@ -111,12 +111,12 @@ void UDPProxyClient::Update(void)
 		PingServerGroup *psg = pingServerGroups[idx1];
 
 		if (psg->serversToPing.Size() > 0 && 
-			RakNet::GetTimeMS() > psg->startPingTime+DEFAULT_UNRESPONSIVE_PING_TIME_COORDINATOR)
+			UncNet::GetTimeMS() > psg->startPingTime+DEFAULT_UNRESPONSIVE_PING_TIME_COORDINATOR)
 		{
 			// If they didn't reply within DEFAULT_UNRESPONSIVE_PING_TIME_COORDINATOR, just give up on them
 			psg->SendPingedServersToCoordinator(rakPeerInterface);
 
-			RakNet::OP_DELETE(psg,_FILE_AND_LINE_);
+			UncNet::OP_DELETE(psg,_FILE_AND_LINE_);
 			pingServerGroups.RemoveAtIndex(idx1);
 		}
 		else
@@ -137,11 +137,11 @@ PluginReceiveResult UDPProxyClient::OnReceive(Packet *packet)
 			{
 				if (psg->serversToPing[idx2].serverAddress==packet->systemAddress)
 				{
-					RakNet::BitStream bsIn(packet->data,packet->length,false);
+					UncNet::BitStream bsIn(packet->data,packet->length,false);
 					bsIn.IgnoreBytes(sizeof(MessageID));
-					RakNet::TimeMS sentTime;
+					UncNet::TimeMS sentTime;
 					bsIn.Read(sentTime);
-					RakNet::TimeMS curTime=RakNet::GetTimeMS();
+					UncNet::TimeMS curTime=UncNet::GetTimeMS();
 					int ping;
 					if (curTime>sentTime)
 						ping=(int) (curTime-sentTime);
@@ -153,7 +153,7 @@ PluginReceiveResult UDPProxyClient::OnReceive(Packet *packet)
 					if (psg->AreAllServersPinged())
 					{
 						psg->SendPingedServersToCoordinator(rakPeerInterface);
-						RakNet::OP_DELETE(psg,_FILE_AND_LINE_);
+						UncNet::OP_DELETE(psg,_FILE_AND_LINE_);
 						pingServerGroups.RemoveAtIndex(idx1);
 					}
 
@@ -179,9 +179,9 @@ PluginReceiveResult UDPProxyClient::OnReceive(Packet *packet)
 		case ID_UDP_PROXY_RECIPIENT_GUID_NOT_CONNECTED_TO_COORDINATOR:
 		case ID_UDP_PROXY_FORWARDING_NOTIFICATION:
 			{
-				RakNetGUID targetGuid;
+				UncNetGUID targetGuid;
 				SystemAddress senderAddress, targetAddress;
-				RakNet::BitStream incomingBs(packet->data, packet->length, false);
+				UncNet::BitStream incomingBs(packet->data, packet->length, false);
 				incomingBs.IgnoreBytes(sizeof(MessageID)*2);
 				incomingBs.Read(senderAddress);
 				incomingBs.Read(targetAddress);
@@ -194,7 +194,7 @@ PluginReceiveResult UDPProxyClient::OnReceive(Packet *packet)
 				case ID_UDP_PROXY_IN_PROGRESS:
 					{
 						unsigned short forwardingPort;
-						RakNet::RakString serverIP;
+						UncNet::RakString serverIP;
 						incomingBs.Read(serverIP);
 						incomingBs.Read(forwardingPort);
 						if (packet->data[1]==ID_UDP_PROXY_FORWARDING_SUCCEEDED)
@@ -247,15 +247,15 @@ void UDPProxyClient::OnRakPeerShutdown(void)
 }
 void UDPProxyClient::OnPingServers(Packet *packet)
 {
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(2);
 
-	PingServerGroup *psg = RakNet::OP_NEW<PingServerGroup>(_FILE_AND_LINE_);
+	PingServerGroup *psg = UncNet::OP_NEW<PingServerGroup>(_FILE_AND_LINE_);
 	
 	ServerWithPing swp;
 	incomingBs.Read(psg->sata.senderClientAddress);
 	incomingBs.Read(psg->sata.targetClientAddress);
-	psg->startPingTime=RakNet::GetTimeMS();
+	psg->startPingTime=UncNet::GetTimeMS();
 	psg->coordinatorAddressForPings=packet->systemAddress;
 	unsigned short serverListSize;
 	incomingBs.Read(serverListSize);
@@ -304,10 +304,10 @@ void UDPProxyClient::PingServerGroup::SendPingedServersToCoordinator(RakPeerInte
 void UDPProxyClient::Clear(void)
 {
 	for (unsigned int i=0; i < pingServerGroups.Size(); i++)
-		RakNet::OP_DELETE(pingServerGroups[i],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(pingServerGroups[i],_FILE_AND_LINE_);
 	pingServerGroups.Clear(false, _FILE_AND_LINE_);
 }
 
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*
 

@@ -14,7 +14,7 @@
 #include "FileListNodeContext.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 class RAK_DLL_EXPORT IncrementalReadInterface
@@ -33,6 +33,6 @@ public:
 	virtual unsigned int GetFilePart( const char *filename, unsigned int startReadBytes, unsigned int numBytesToRead, void *preallocatedDestination, FileListNodeContext context);
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

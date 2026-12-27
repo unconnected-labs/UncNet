@@ -20,7 +20,7 @@
 #include "SuperFastHash.h"
 #include "RakPeerInterface.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(NetworkIDManager,NetworkIDManager)
 

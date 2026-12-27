@@ -45,13 +45,13 @@ enum MultilistType
 };
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	/// Can be used with Multilist::ForEach
 	/// Assuming the Multilist holds pointers, will delete those pointers
 	template <class templateType>
-	void DeletePtr_RakNet(templateType &ptr, const char *file, unsigned int line ) {RakNet::OP_DELETE(ptr, file, line);}
+	void DeletePtr_UncNet(templateType &ptr, const char *file, unsigned int line ) {UncNet::OP_DELETE(ptr, file, line);}
 
 	/// Can be used with Multilist::ForEach
 	/// Assuming the Multilist holds pointers, will delete those pointers
@@ -159,11 +159,11 @@ namespace DataStructures
 		/// unless \a deallocateSmallBlocks is true
 		void Clear( bool deallocateSmallBlocks=true, const char *file=__FILE__, unsigned int line=__LINE__ );
 
-		/// \brief Empties the list, first calling RakNet::OP_Delete on all items.
+		/// \brief Empties the list, first calling UncNet::OP_Delete on all items.
 		/// \details The list is not deallocated if it is small, unless \a deallocateSmallBlocks is true
 		void ClearPointers( bool deallocateSmallBlocks=true, const char *file=__FILE__, unsigned int line=__LINE__ );
 
-		/// \brief Empty one item from the list, first calling RakNet::OP_Delete on that item.
+		/// \brief Empty one item from the list, first calling UncNet::OP_Delete on that item.
 		void ClearPointer( _KeyType key, const char *file=__FILE__, unsigned int line=__LINE__ );
 
 		/// \brief Reverses the elements in the list, and flips the sort order 
@@ -282,7 +282,7 @@ namespace DataStructures
 	Multilist<_MultilistType, _DataType, _KeyType, _IndexType>::~Multilist()
 	{
 		if (data!=0)
-			RakNet::OP_DELETE_ARRAY(data, _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(data, _FILE_AND_LINE_);
 	}
 
 	template <const MultilistType _MultilistType, class _DataType, class _KeyType, class _IndexType>
@@ -317,7 +317,7 @@ namespace DataStructures
 		else
 		{
 			allocationSize=dataSize;
-			data = RakNet::OP_NEW_ARRAY<_DataType>(dataSize,_FILE_AND_LINE_);
+			data = UncNet::OP_NEW_ARRAY<_DataType>(dataSize,_FILE_AND_LINE_);
 			_IndexType i;
 			for (i=0; i < dataSize; i++)
 				data[i]=source[i];
@@ -791,7 +791,7 @@ namespace DataStructures
 
 		if (deallocateSmallBlocks && allocationSize < 128 && data)
 		{
-			RakNet::OP_DELETE_ARRAY(data,file,line);
+			UncNet::OP_DELETE_ARRAY(data,file,line);
 			data=0;
 			allocationSize=0;
 		}
@@ -802,7 +802,7 @@ namespace DataStructures
 	{
 		_IndexType i;
 		for (i=0; i < dataSize; i++)
-			RakNet::OP_DELETE(operator[](i), file, line);
+			UncNet::OP_DELETE(operator[](i), file, line);
 		Clear(deallocateSmallBlocks, file, line);
 	}
 
@@ -813,7 +813,7 @@ namespace DataStructures
 		i = GetIndexOf(key);
 		if (i!=-1)
 		{
-			RakNet::OP_DELETE(operator[](i), file, line);
+			UncNet::OP_DELETE(operator[](i), file, line);
 			RemoveAtIndex(i);
 		}
 	}
@@ -1178,13 +1178,13 @@ namespace DataStructures
 	template <const MultilistType _MultilistType, class _DataType, class _KeyType, class _IndexType>
 	void Multilist<_MultilistType, _DataType, _KeyType, _IndexType>::ReallocToSize(_IndexType newAllocationSize, const char *file, unsigned int line)
 	{
-		_DataType* newData = RakNet::OP_NEW_ARRAY<_DataType>(newAllocationSize,file,line);
+		_DataType* newData = UncNet::OP_NEW_ARRAY<_DataType>(newAllocationSize,file,line);
 		_IndexType i;
 		for (i=0; i < dataSize; i++)
 			newData[i]=operator[](i);
 		if (dataSize>0)
 		{
-			RakNet::OP_DELETE_ARRAY(data,file,line);
+			UncNet::OP_DELETE_ARRAY(data,file,line);
 			if (GetMultilistType()==ML_QUEUE)
 			{
 				queueHead=0;

@@ -14,8 +14,8 @@
 ///
 
 
-#ifndef __RAKNET_ORDERED_CHANNEL_HEAP_H
-#define __RAKNET_ORDERED_CHANNEL_HEAP_H
+#ifndef __UNCNET_ORDERED_CHANNEL_HEAP_H
+#define __UNCNET_ORDERED_CHANNEL_HEAP_H
 
 #include "DS_Heap.h"
 #include "DS_Map.h"
@@ -25,7 +25,7 @@
 #include "Rand.h"
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	template <class channel_key_type, class heap_data_type, int (*channel_key_comparison_func)(const channel_key_type&, const channel_key_type&)=defaultMapKeyComparison<channel_key_type> >
@@ -191,7 +191,7 @@ namespace DataStructures
 	template <class channel_key_type, class heap_data_type, int (*channel_key_comparison_func)(const channel_key_type&, const channel_key_type&)>
 	void OrderedChannelHeap<channel_key_type, heap_data_type, channel_key_comparison_func>::AddChannel(const channel_key_type &channelID, const double weight)
 	{
-		QueueAndWeight *qaw = RakNet::OP_NEW<QueueAndWeight>( _FILE_AND_LINE_ );
+		QueueAndWeight *qaw = UncNet::OP_NEW<QueueAndWeight>( _FILE_AND_LINE_ );
 		qaw->weight=weight;
 		qaw->signalDeletion=false;
 		map.SetNew(channelID, qaw);
@@ -206,7 +206,7 @@ namespace DataStructures
 			i=map.GetIndexAtKey(channelID);
 			if (map[i]->randResultQueue.Size()==0)
 			{
-				RakNet::OP_DELETE(map[i], _FILE_AND_LINE_);
+				UncNet::OP_DELETE(map[i], _FILE_AND_LINE_);
 				map.RemoveAtIndex(i);
 			}
 			else
@@ -242,7 +242,7 @@ namespace DataStructures
 	{
 		unsigned i;
 		for (i=0; i < map.Size(); i++)
-			RakNet::OP_DELETE(map[i], _FILE_AND_LINE_);
+			UncNet::OP_DELETE(map[i], _FILE_AND_LINE_);
 		map.Clear(_FILE_AND_LINE_);
 		heap.Clear(_FILE_AND_LINE_);
 	}

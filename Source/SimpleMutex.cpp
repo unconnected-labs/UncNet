@@ -16,7 +16,7 @@
 #include "SimpleMutex.h"
 #include "RakAssert.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 
 
@@ -124,7 +124,7 @@ void SimpleMutex::Lock(void)
 	// ...
 	// Display the string.
 	//MessageBox( NULL, (LPCTSTR)messageBuffer, "Error", MB_OK | MB_ICONINFORMATION );
-	RAKNET_DEBUG_PRINTF("SimpleMutex error: %s", messageBuffer);
+	UNCNET_DEBUG_PRINTF("SimpleMutex error: %s", messageBuffer);
 	// Free the buffer.
 	LocalFree( messageBuffer );
 

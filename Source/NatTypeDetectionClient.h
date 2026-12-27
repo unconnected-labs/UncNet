@@ -14,12 +14,12 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_NatTypeDetectionClient==1
+#if _UNCNET_SUPPORT_NatTypeDetectionClient==1
 
 #ifndef __NAT_TYPE_DETECTION_CLIENT_H
 #define __NAT_TYPE_DETECTION_CLIENT_H
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 #include "PluginInterface2.h"
 #include "PacketPriority.h"
@@ -28,7 +28,7 @@
 #include "RakString.h"
 #include "NatTypeDetectionCommon.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -67,7 +67,7 @@ struct Packet;
 		/// \internal For plugin handling
 		virtual PluginReceiveResult OnReceive(Packet *packet);
 
-		virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+		virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 		virtual void OnRakPeerShutdown(void);
 		virtual void OnDetach(void);
 
@@ -78,7 +78,7 @@ struct Packet;
 		DataStructures::Queue<RNS2RecvStruct*> bufferedPackets;
 		SimpleMutex bufferedPacketsMutex;
 		
-		RakNetSocket2* c2;
+		UncNetSocket2* c2;
 		//unsigned short c2Port;
 		void Shutdown(void);
 		void OnCompletion(NATTypeDetectionResult result);
@@ -94,4 +94,4 @@ struct Packet;
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

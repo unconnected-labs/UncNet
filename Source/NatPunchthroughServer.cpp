@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_NatPunchthroughServer==1
+#if _UNCNET_SUPPORT_NatPunchthroughServer==1
 
 #include "NatPunchthroughServer.h"
 #include "SocketLayer.h"
@@ -20,13 +20,13 @@
 #include "GetTime.h"
 #include "PacketLogger.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 void NatPunchthroughServerDebugInterface_Printf::OnServerMessage(const char *msg)
 {
 	printf("%s\n", msg);
 }
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 void NatPunchthroughServerDebugInterface_PacketLogger::OnServerMessage(const char *msg)
 {
 	if (pl)
@@ -41,7 +41,7 @@ void NatPunchthroughServer::User::DeleteConnectionAttempt(NatPunchthroughServer:
 	unsigned int index = connectionAttempts.GetIndexOf(ca);
 	if ((unsigned int)index!=(unsigned int)-1)
 	{
-		RakNet::OP_DELETE(ca,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(ca,_FILE_AND_LINE_);
 		connectionAttempts.RemoveAtIndex(index);
 	}
 }
@@ -64,18 +64,18 @@ bool NatPunchthroughServer::User::HasConnectionAttemptToUser(User *user)
 	}
 	return false;
 }
-void NatPunchthroughServer::User::LogConnectionAttempts(RakNet::RakString &rs)
+void NatPunchthroughServer::User::LogConnectionAttempts(UncNet::RakString &rs)
 {
 	rs.Clear();
 	unsigned int index;
 	char guidStr[128], ipStr[128];
 	guid.ToString(guidStr);
 	systemAddress.ToString(true,ipStr);
-	rs=RakNet::RakString("User systemAddress=%s guid=%s\n", ipStr, guidStr);
-	rs+=RakNet::RakString("%i attempts in list:\n", connectionAttempts.Size());
+	rs=UncNet::RakString("User systemAddress=%s guid=%s\n", ipStr, guidStr);
+	rs+=UncNet::RakString("%i attempts in list:\n", connectionAttempts.Size());
 	for (index=0; index < connectionAttempts.Size(); index++)
 	{
-		rs+=RakNet::RakString("%i. SessionID=%i ", index+1, connectionAttempts[index]->sessionId);
+		rs+=UncNet::RakString("%i. SessionID=%i ", index+1, connectionAttempts[index]->sessionId);
 		if (connectionAttempts[index]->sender==this)
 			rs+="(We are sender) ";
 		else
@@ -99,11 +99,11 @@ void NatPunchthroughServer::User::LogConnectionAttempts(RakNet::RakString &rs)
 			connectionAttempts[index]->sender->systemAddress.ToString(true,ipStr);
 		}
 
-		rs+=RakNet::RakString("Target systemAddress=%s, guid=%s.\n", ipStr, guidStr);
+		rs+=UncNet::RakString("Target systemAddress=%s, guid=%s.\n", ipStr, guidStr);
 	}
 }
 
-int RakNet::NatPunchthroughServer::NatPunchthroughUserComp( const RakNetGUID &key, User * const &data )
+int UncNet::NatPunchthroughServer::NatPunchthroughUserComp( const UncNetGUID &key, User * const &data )
 {
 	if (key < data->guid)
 		return -1;
@@ -140,7 +140,7 @@ NatPunchthroughServer::~NatPunchthroughServer()
 				otherUser=connectionAttempt->sender;
 			otherUser->DeleteConnectionAttempt(connectionAttempt);
 		}
-		RakNet::OP_DELETE(user,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(user,_FILE_AND_LINE_);
 		users[0]=users[users.Size()-1];
 		users.RemoveAtIndex(users.Size()-1);
 	}
@@ -154,7 +154,7 @@ void NatPunchthroughServer::Update(void)
 	ConnectionAttempt *connectionAttempt;
 	User *user, *recipient;
 	unsigned int i,j;
-	RakNet::Time time = RakNet::GetTime();
+	UncNet::Time time = UncNet::GetTime();
 	if (time > lastUpdate+250)
 	{
 		lastUpdate=time;
@@ -171,7 +171,7 @@ void NatPunchthroughServer::Update(void)
 						time > connectionAttempt->startTime &&
 						time > 10000 + connectionAttempt->startTime ) // Formerly 5000, but sometimes false positives
 					{
-						RakNet::BitStream outgoingBs;
+						UncNet::BitStream outgoingBs;
 						
 						// that other system might not be running the plugin
 						outgoingBs.Write((MessageID)ID_NAT_TARGET_UNRESPONSIVE);
@@ -202,7 +202,7 @@ void NatPunchthroughServer::Update(void)
 							connectionAttempt->recipient->systemAddress.ToString(true,addr2);
 							sprintf(str, "Sending ID_NAT_TARGET_UNRESPONSIVE to sender %s and recipient %s.", addr1, addr2);
 							natPunchthroughServerDebugInterface->OnServerMessage(str);
-							RakNet::RakString log;
+							UncNet::RakString log;
 							connectionAttempt->sender->LogConnectionAttempts(log);
 							connectionAttempt->recipient->LogConnectionAttempts(log);
 						}
@@ -236,12 +236,12 @@ PluginReceiveResult NatPunchthroughServer::OnReceive(Packet *packet)
 		return RR_STOP_PROCESSING_AND_DEALLOCATE;
 	case ID_NAT_REQUEST_BOUND_ADDRESSES:
 		{
-			RakNet::BitStream outgoingBs;
+			UncNet::BitStream outgoingBs;
 			outgoingBs.Write((MessageID)ID_NAT_RESPOND_BOUND_ADDRESSES);
 			
 			if (boundAddresses[0]==UNASSIGNED_SYSTEM_ADDRESS)
 			{
-				DataStructures::List<RakNetSocket2* > sockets;
+				DataStructures::List<UncNetSocket2* > sockets;
 				rakPeerInterface->GetSockets(sockets);
 				for (int i=0; i < sockets.Size() && i < MAXIMUM_NUMBER_OF_INTERNAL_IDS; i++)
 				{
@@ -266,12 +266,12 @@ PluginReceiveResult NatPunchthroughServer::OnReceive(Packet *packet)
 	case ID_OUT_OF_BAND_INTERNAL:
 		if (packet->length>=2 && packet->data[1]==ID_NAT_PING)
 		{
-			RakNet::BitStream bs(packet->data,packet->length,false);
+			UncNet::BitStream bs(packet->data,packet->length,false);
 			bs.IgnoreBytes(sizeof(MessageID)*2);
 			uint16_t externalPort;
 			bs.Read(externalPort);
 
-			RakNet::BitStream outgoingBs;
+			UncNet::BitStream outgoingBs;
 			outgoingBs.Write((MessageID)ID_NAT_PONG);
 			outgoingBs.Write(externalPort);
 			uint16_t externalPort2 = packet->systemAddress.GetPort();
@@ -283,17 +283,17 @@ PluginReceiveResult NatPunchthroughServer::OnReceive(Packet *packet)
 	}
 	return RR_CONTINUE_PROCESSING;
 }
-void NatPunchthroughServer::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void NatPunchthroughServer::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
 	(void) systemAddress;
 
 	unsigned int i=0;
 	bool objectExists;
-	i = users.GetIndexFromKey(rakNetGUID, &objectExists);
+	i = users.GetIndexFromKey(uncNetGUID, &objectExists);
 	if (objectExists)
 	{
-		RakNet::BitStream outgoingBs;
+		UncNet::BitStream outgoingBs;
 		DataStructures::List<User *> freedUpInProgressUsers;
 		User *user = users[i];
 		User *otherUser;
@@ -316,7 +316,7 @@ void NatPunchthroughServer::OnClosedConnection(const SystemAddress &systemAddres
 			// However, recipient may be expecting it due to external code
 			// In that case, recipient would never get any response if the sender dropped
 			outgoingBs.Write((MessageID)ID_NAT_CONNECTION_TO_TARGET_LOST);
-			outgoingBs.Write(rakNetGUID);
+			outgoingBs.Write(uncNetGUID);
 			outgoingBs.Write(connectionAttempt->sessionId);
 			rakPeerInterface->Send(&outgoingBs,HIGH_PRIORITY,RELIABLE_ORDERED,0,otherUser->systemAddress,false);
 
@@ -330,7 +330,7 @@ void NatPunchthroughServer::OnClosedConnection(const SystemAddress &systemAddres
 			otherUser->DeleteConnectionAttempt(connectionAttempt);
 		}
 
-		RakNet::OP_DELETE(users[i], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(users[i], _FILE_AND_LINE_);
 		users.RemoveAtIndex(i);
 
 		for (i=0; i < freedUpInProgressUsers.Size(); i++)
@@ -345,14 +345,14 @@ void NatPunchthroughServer::OnClosedConnection(const SystemAddress &systemAddres
 	{
 		bool objectExists;
 		unsigned int gprIndex;
-		gprIndex = users[i]->groupPunchthroughRequests.GetIndexFromKey(rakNetGUID, &objectExists);
+		gprIndex = users[i]->groupPunchthroughRequests.GetIndexFromKey(uncNetGUID, &objectExists);
 		if (objectExists)
 		{
 //			printf("DEBUG %i\n", __LINE__);
 
-			RakNet::BitStream outgoingBs;
+			UncNet::BitStream outgoingBs;
 			outgoingBs.Write((MessageID)ID_NAT_TARGET_NOT_CONNECTED);
-			outgoingBs.Write(rakNetGUID);
+			outgoingBs.Write(uncNetGUID);
 			rakPeerInterface->Send(&outgoingBs,HIGH_PRIORITY,RELIABLE_ORDERED,0,users[i]->systemAddress,false);
 
 			users[i]->groupPunchthroughRequests.RemoveAtIndex(gprIndex);
@@ -361,27 +361,27 @@ void NatPunchthroughServer::OnClosedConnection(const SystemAddress &systemAddres
 	*/
 }
 
-void NatPunchthroughServer::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void NatPunchthroughServer::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
 	(void) systemAddress;
 	(void) isIncoming;
 
-	User *user = RakNet::OP_NEW<User>(_FILE_AND_LINE_);
-	user->guid=rakNetGUID;
+	User *user = UncNet::OP_NEW<User>(_FILE_AND_LINE_);
+	user->guid=uncNetGUID;
 	user->mostRecentPort=0;
 	user->systemAddress=systemAddress;
 	user->isReady=true;
-	users.Insert(rakNetGUID, user, true, _FILE_AND_LINE_);
+	users.Insert(uncNetGUID, user, true, _FILE_AND_LINE_);
 
-//	printf("Adding to users %s\n", rakNetGUID.ToString());
+//	printf("Adding to users %s\n", uncNetGUID.ToString());
 //	printf("DEBUG users[0] guid=%s\n", users[0]->guid.ToString());
 }
 void NatPunchthroughServer::OnNATPunchthroughRequest(Packet *packet)
 {
-	RakNet::BitStream outgoingBs;
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream outgoingBs;
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(sizeof(MessageID));
-	RakNetGUID recipientGuid, senderGuid;
+	UncNetGUID recipientGuid, senderGuid;
 	incomingBs.Read(recipientGuid);
 	senderGuid=packet->guid;
 	unsigned int i;
@@ -389,7 +389,7 @@ void NatPunchthroughServer::OnNATPunchthroughRequest(Packet *packet)
 	i = users.GetIndexFromKey(senderGuid, &objectExists);
 	RakAssert(objectExists);
 
-	ConnectionAttempt *ca = RakNet::OP_NEW<ConnectionAttempt>(_FILE_AND_LINE_);
+	ConnectionAttempt *ca = UncNet::OP_NEW<ConnectionAttempt>(_FILE_AND_LINE_);
 	ca->sender=users[i];
 	ca->sessionId=sessionId++;
 	i = users.GetIndexFromKey(recipientGuid, &objectExists);
@@ -402,7 +402,7 @@ void NatPunchthroughServer::OnNATPunchthroughRequest(Packet *packet)
 		outgoingBs.Write((MessageID)ID_NAT_TARGET_NOT_CONNECTED);
 		outgoingBs.Write(recipientGuid);
 		rakPeerInterface->Send(&outgoingBs,HIGH_PRIORITY,RELIABLE_ORDERED,0,packet->systemAddress,false);
-		RakNet::OP_DELETE(ca,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(ca,_FILE_AND_LINE_);
 		return;
 	}
 	ca->recipient=users[i];
@@ -411,7 +411,7 @@ void NatPunchthroughServer::OnNATPunchthroughRequest(Packet *packet)
 		outgoingBs.Write((MessageID)ID_NAT_ALREADY_IN_PROGRESS);
 		outgoingBs.Write(recipientGuid);
 		rakPeerInterface->Send(&outgoingBs,HIGH_PRIORITY,RELIABLE_ORDERED,0,packet->systemAddress,false);
-		RakNet::OP_DELETE(ca,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(ca,_FILE_AND_LINE_);
 		return;
 	}
 
@@ -433,7 +433,7 @@ void NatPunchthroughServer::OnClientReady(Packet *packet)
 }
 void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 {
-	RakNet::BitStream bsIn(packet->data, packet->length, false);
+	UncNet::BitStream bsIn(packet->data, packet->length, false);
 	bsIn.IgnoreBytes(sizeof(MessageID));
 	uint16_t sessionId;
 	unsigned short mostRecentPort;
@@ -448,11 +448,11 @@ void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 
 	if (natPunchthroughServerDebugInterface)
 	{
-		RakNet::RakString log;
+		UncNet::RakString log;
 		char addr1[128], addr2[128];
 		packet->systemAddress.ToString(true,addr1);
 		packet->guid.ToString(addr2);
-		log=RakNet::RakString("Got ID_NAT_GET_MOST_RECENT_PORT from systemAddress %s guid %s. port=%i. sessionId=%i. userFound=%i.", addr1, addr2, mostRecentPort, sessionId, objectExists);
+		log=UncNet::RakString("Got ID_NAT_GET_MOST_RECENT_PORT from systemAddress %s guid %s. port=%i. sessionId=%i. userFound=%i.", addr1, addr2, mostRecentPort, sessionId, objectExists);
 		natPunchthroughServerDebugInterface->OnServerMessage(log.C_String());
 	}
 
@@ -460,7 +460,7 @@ void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 	{
 		user=users[i];
 		user->mostRecentPort=mostRecentPort;
-		RakNet::Time time = RakNet::GetTime();
+		UncNet::Time time = UncNet::GetTime();
 
 		for (j=0; j < user->connectionAttempts.Size(); j++)
 		{
@@ -481,7 +481,7 @@ void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 				// Pick a time far enough in the future that both systems will have gotten the message
 				int targetPing = rakPeerInterface->GetAveragePing(recipientTargetAddress);
 				int senderPing = rakPeerInterface->GetAveragePing(senderSystemAddress);
-				RakNet::Time simultaneousAttemptTime;
+				UncNet::Time simultaneousAttemptTime;
 				if (targetPing==-1 || senderPing==-1)
 					simultaneousAttemptTime = time + 1500;
 				else
@@ -495,16 +495,16 @@ void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 
 				if (natPunchthroughServerDebugInterface)
 				{
-					RakNet::RakString log;
+					UncNet::RakString log;
 					char addr1[128], addr2[128];
 					recipientSystemAddress.ToString(true,addr1);
 					connectionAttempt->recipient->guid.ToString(addr2);
-					log=RakNet::RakString("Sending ID_NAT_CONNECT_AT_TIME to recipient systemAddress %s guid %s", addr1, addr2);
+					log=UncNet::RakString("Sending ID_NAT_CONNECT_AT_TIME to recipient systemAddress %s guid %s", addr1, addr2);
 					natPunchthroughServerDebugInterface->OnServerMessage(log.C_String());
 				}
 
 				// Send to recipient timestamped message to connect at time
-				RakNet::BitStream bsOut;
+				UncNet::BitStream bsOut;
 				bsOut.Write((MessageID)ID_TIMESTAMP);
 				bsOut.Write(simultaneousAttemptTime);
 				bsOut.Write((MessageID)ID_NAT_CONNECT_AT_TIME);
@@ -519,11 +519,11 @@ void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 
 				if (natPunchthroughServerDebugInterface)
 				{
-					RakNet::RakString log;
+					UncNet::RakString log;
 					char addr1[128], addr2[128];
 					senderSystemAddress.ToString(true,addr1);
 					connectionAttempt->sender->guid.ToString(addr2);
-					log=RakNet::RakString("Sending ID_NAT_CONNECT_AT_TIME to sender systemAddress %s guid %s", addr1, addr2);
+					log=UncNet::RakString("Sending ID_NAT_CONNECT_AT_TIME to sender systemAddress %s guid %s", addr1, addr2);
 					natPunchthroughServerDebugInterface->OnServerMessage(log.C_String());
 				}
 
@@ -554,11 +554,11 @@ void NatPunchthroughServer::OnGetMostRecentPort(Packet *packet)
 
 		if (natPunchthroughServerDebugInterface)
 		{
-			RakNet::RakString log;
+			UncNet::RakString log;
 			char addr1[128], addr2[128];
 			packet->systemAddress.ToString(true,addr1);
 			packet->guid.ToString(addr2);
-			log=RakNet::RakString("Ignoring ID_NAT_GET_MOST_RECENT_PORT from systemAddress %s guid %s", addr1, addr2);
+			log=UncNet::RakString("Ignoring ID_NAT_GET_MOST_RECENT_PORT from systemAddress %s guid %s", addr1, addr2);
 			natPunchthroughServerDebugInterface->OnServerMessage(log.C_String());
 		}
 
@@ -603,12 +603,12 @@ void NatPunchthroughServer::StartPunchthroughForUser(User *user)
 			sender->isReady=false;
 			recipient->isReady=false;
 			connectionAttempt->attemptPhase=ConnectionAttempt::NAT_ATTEMPT_PHASE_GETTING_RECENT_PORTS;
-			connectionAttempt->startTime=RakNet::GetTime();
+			connectionAttempt->startTime=UncNet::GetTime();
 
 			sender->mostRecentPort=0;
 			recipient->mostRecentPort=0;
 
-			RakNet::BitStream outgoingBs;
+			UncNet::BitStream outgoingBs;
 			outgoingBs.Write((MessageID)ID_NAT_GET_MOST_RECENT_PORT);
 			// 4/29/09 Write sessionID so we don't use returned port for a system we don't want
 			outgoingBs.Write(connectionAttempt->sessionId);
@@ -621,4 +621,4 @@ void NatPunchthroughServer::StartPunchthroughForUser(User *user)
 	}
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

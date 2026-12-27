@@ -10,15 +10,15 @@
 
 #include "NatTypeDetectionCommon.h"
 
-#if _RAKNET_SUPPORT_NatTypeDetectionServer==1 || _RAKNET_SUPPORT_NatTypeDetectionClient==1
+#if _UNCNET_SUPPORT_NatTypeDetectionServer==1 || _UNCNET_SUPPORT_NatTypeDetectionClient==1
 
 #include "SocketLayer.h"
 #include "SocketIncludes.h"
 #include "SocketDefines.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
-bool RakNet::CanConnect(NATTypeDetectionResult type1, NATTypeDetectionResult type2)
+bool UncNet::CanConnect(NATTypeDetectionResult type1, NATTypeDetectionResult type2)
 {
 	/// If one system is NAT_TYPE_SYMMETRIC, the other must be NAT_TYPE_ADDRESS_RESTRICTED or less
 	/// If one system is NAT_TYPE_PORT_RESTRICTED, the other must be NAT_TYPE_PORT_RESTRICTED or less
@@ -38,7 +38,7 @@ bool RakNet::CanConnect(NATTypeDetectionResult type1, NATTypeDetectionResult typ
 	return connectionGraph[(int) type1][(int) type2];
 }
 
-const char *RakNet::NATTypeDetectionResultToString(NATTypeDetectionResult type)
+const char *UncNet::NATTypeDetectionResultToString(NATTypeDetectionResult type)
 {
 	switch (type)
 	{
@@ -67,7 +67,7 @@ const char *RakNet::NATTypeDetectionResultToString(NATTypeDetectionResult type)
 // None and relaxed can connect to anything
 // Moderate can connect to moderate or less
 // Strict can connect to relaxed or less
-const char *RakNet::NATTypeDetectionResultToStringFriendly(NATTypeDetectionResult type)
+const char *UncNet::NATTypeDetectionResultToStringFriendly(NATTypeDetectionResult type)
 {
 	switch (type)
 	{
@@ -94,14 +94,14 @@ const char *RakNet::NATTypeDetectionResultToStringFriendly(NATTypeDetectionResul
 }
 
 
-RakNetSocket2* RakNet::CreateNonblockingBoundSocket(const char *bindAddr
+UncNetSocket2* UncNet::CreateNonblockingBoundSocket(const char *bindAddr
 #ifdef __native_client__
 											,_PP_Instance_ chromeInstance
 #endif
 											, RNS2EventHandler *eventHandler
 	)
 {
-	RakNetSocket2 *r2 = RakNetSocket2Allocator::AllocRNS2();
+	UncNetSocket2 *r2 = UncNetSocket2Allocator::AllocRNS2();
 #if defined(__native_client__)
 	NativeClientBindParameters ncbp;
 	RNS2_NativeClient * nativeClientSocket = (RNS2_NativeClient*) r2;
@@ -128,17 +128,17 @@ RakNetSocket2* RakNet::CreateNonblockingBoundSocket(const char *bindAddr
 		bbp.doNotFragment=false;
 		bbp.pollingThreadPriority=0;
 		bbp.eventHandler=eventHandler;
-		bbp.remotePortRakNetWasStartedOn_PS3_PS4_PSP2=0;
+		bbp.remotePortUncNetWasStartedOn_PS3_PS4_PSP2=0;
 		RNS2BindResult br = ((RNS2_Berkley*) r2)->Bind(&bbp, _FILE_AND_LINE_);
 
 		if (br==BR_FAILED_TO_BIND_SOCKET)
 		{
-			RakNetSocket2Allocator::DeallocRNS2(r2);
+			UncNetSocket2Allocator::DeallocRNS2(r2);
 			return 0;
 		}
 		else if (br==BR_FAILED_SEND_TEST)
 		{
-			RakNetSocket2Allocator::DeallocRNS2(r2);
+			UncNetSocket2Allocator::DeallocRNS2(r2);
 			return 0;
 		}
 		else
@@ -158,9 +158,9 @@ RakNetSocket2* RakNet::CreateNonblockingBoundSocket(const char *bindAddr
 
 	/*
 	#ifdef __native_client__
-	RakNetSocket2 *s = SocketLayer::CreateBoundSocket( 0, 0, false, bindAddr, true, 0, AF_INET, chromeInstance );
+	UncNetSocket2 *s = SocketLayer::CreateBoundSocket( 0, 0, false, bindAddr, true, 0, AF_INET, chromeInstance );
 	#else
-	RakNetSocket2 *s = SocketLayer::CreateBoundSocket( 0, 0, false, bindAddr, true, 0, AF_INET, 0 );
+	UncNetSocket2 *s = SocketLayer::CreateBoundSocket( 0, 0, false, bindAddr, true, 0, AF_INET, 0 );
 	#endif
 
 	#ifdef _WIN32
@@ -179,7 +179,7 @@ RakNetSocket2* RakNet::CreateNonblockingBoundSocket(const char *bindAddr
 }
 
 /*
-int RakNet::NatTypeRecvFrom(char *data, RakNetSocket2* socket, SystemAddress &sender, RNS2EventHandler *eventHandler)
+int UncNet::NatTypeRecvFrom(char *data, UncNetSocket2* socket, SystemAddress &sender, RNS2EventHandler *eventHandler)
 {
 #if defined(__native_client__)
 	RakAssert("TODO" && 0);
@@ -206,4 +206,4 @@ int RakNet::NatTypeRecvFrom(char *data, RakNetSocket2* socket, SystemAddress &se
 }
 */
 
-#endif // #if _RAKNET_SUPPORT_NatTypeDetectionServer==1 || _RAKNET_SUPPORT_NatTypeDetectionClient==1
+#endif // #if _UNCNET_SUPPORT_NatTypeDetectionServer==1 || _UNCNET_SUPPORT_NatTypeDetectionClient==1

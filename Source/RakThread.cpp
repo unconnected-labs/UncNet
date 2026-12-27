@@ -10,11 +10,11 @@
 
 #include "RakThread.h"
 #include "RakAssert.h"
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #include "RakSleep.h"
 #include "RakMemoryOverride.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 
 

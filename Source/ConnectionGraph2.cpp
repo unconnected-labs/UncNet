@@ -9,18 +9,18 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_ConnectionGraph2==1
+#if _UNCNET_SUPPORT_ConnectionGraph2==1
 
 #include "ConnectionGraph2.h"
 #include "RakPeerInterface.h"
 #include "MessageIdentifiers.h"
 #include "BitStream.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(ConnectionGraph2,ConnectionGraph2)
 
-int RakNet::ConnectionGraph2::RemoteSystemComp( const RakNetGUID &key, RemoteSystem * const &data )
+int UncNet::ConnectionGraph2::RemoteSystemComp( const UncNetGUID &key, RemoteSystem * const &data )
 {
 	if (key < data->guid)
 		return -1;
@@ -29,7 +29,7 @@ int RakNet::ConnectionGraph2::RemoteSystemComp( const RakNetGUID &key, RemoteSys
 	return 0;
 }
 
-int RakNet::ConnectionGraph2::SystemAddressAndGuidComp( const SystemAddressAndGuid &key, const SystemAddressAndGuid &data )
+int UncNet::ConnectionGraph2::SystemAddressAndGuidComp( const SystemAddressAndGuid &key, const SystemAddressAndGuid &data )
 {
 	if (key.guid<data.guid)
 		return -1;
@@ -45,9 +45,9 @@ ConnectionGraph2::~ConnectionGraph2()
 {
 
 }
-bool ConnectionGraph2::GetConnectionListForRemoteSystem(RakNetGUID remoteSystemGuid, SystemAddress *saOut, RakNetGUID *guidOut, unsigned int *outLength)
+bool ConnectionGraph2::GetConnectionListForRemoteSystem(UncNetGUID remoteSystemGuid, SystemAddress *saOut, UncNetGUID *guidOut, unsigned int *outLength)
 {
-	if ((saOut==0 && guidOut==0) || outLength==0 || *outLength==0 || remoteSystemGuid==UNASSIGNED_RAKNET_GUID)
+	if ((saOut==0 && guidOut==0) || outLength==0 || *outLength==0 || remoteSystemGuid==UNASSIGNED_UNCNET_GUID)
 	{
 		*outLength=0;
 		return false;
@@ -73,7 +73,7 @@ bool ConnectionGraph2::GetConnectionListForRemoteSystem(RakNetGUID remoteSystemG
 	}
 	return true;
 }
-bool ConnectionGraph2::ConnectionExists(RakNetGUID g1, RakNetGUID g2)
+bool ConnectionGraph2::ConnectionExists(UncNetGUID g1, UncNetGUID g2)
 {
 	if (g1==g2)
 		return false;
@@ -88,7 +88,7 @@ bool ConnectionGraph2::ConnectionExists(RakNetGUID g1, RakNetGUID g2)
 	sag.guid=g2;
 	return remoteSystems[idx]->remoteConnections.HasData(sag);
 }
-uint16_t ConnectionGraph2::GetPingBetweenSystems(RakNetGUID g1, RakNetGUID g2) const
+uint16_t ConnectionGraph2::GetPingBetweenSystems(UncNetGUID g1, UncNetGUID g2) const
 {
 	if (g1==g2)
 		return 0;
@@ -116,7 +116,7 @@ uint16_t ConnectionGraph2::GetPingBetweenSystems(RakNetGUID g1, RakNetGUID g2) c
 }
 
 /// Returns the system with the lowest total ping among all its connections. This can be used as the 'best host' for a peer to peer session
-RakNetGUID ConnectionGraph2::GetLowestAveragePingSystem(void) const
+UncNetGUID ConnectionGraph2::GetLowestAveragePingSystem(void) const
 {
 	float lowestPing=-1.0;
 	unsigned int lowestPingIdx=(unsigned int) -1;
@@ -169,23 +169,23 @@ RakNetGUID ConnectionGraph2::GetLowestAveragePingSystem(void) const
 	return remoteSystems[lowestPingIdx]->guid;
 }
 
-void ConnectionGraph2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void ConnectionGraph2::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	// Send notice to all existing connections
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	if (lostConnectionReason==LCR_CONNECTION_LOST)
 		bs.Write((MessageID)ID_REMOTE_CONNECTION_LOST);
 	else
 		bs.Write((MessageID)ID_REMOTE_DISCONNECTION_NOTIFICATION);
 	bs.Write(systemAddress);
-	bs.Write(rakNetGUID);
+	bs.Write(uncNetGUID);
 	SendUnified(&bs,HIGH_PRIORITY,RELIABLE_ORDERED,0,systemAddress,true);
 
 	bool objectExists;
-	unsigned int idx = remoteSystems.GetIndexFromKey(rakNetGUID, &objectExists);
+	unsigned int idx = remoteSystems.GetIndexFromKey(uncNetGUID, &objectExists);
 	if (objectExists)
 	{
-		RakNet::OP_DELETE(remoteSystems[idx],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(remoteSystems[idx],_FILE_AND_LINE_);
 		remoteSystems.RemoveAtIndex(idx);
 	}
 }
@@ -197,20 +197,20 @@ bool ConnectionGraph2::GetAutoProcessNewConnections(void) const
 {
 	return autoProcessNewConnections;
 }
-void ConnectionGraph2::AddParticipant(const SystemAddress &systemAddress, RakNetGUID rakNetGUID)
+void ConnectionGraph2::AddParticipant(const SystemAddress &systemAddress, UncNetGUID uncNetGUID)
 {
 	// Relay the new connection to other systems.
-	RakNet::BitStream bs;
+	UncNet::BitStream bs;
 	bs.Write((MessageID)ID_REMOTE_NEW_INCOMING_CONNECTION);
 	bs.Write((uint32_t)1);
 	bs.Write(systemAddress);
-	bs.Write(rakNetGUID);
-	bs.WriteCasted<uint16_t>(rakPeerInterface->GetAveragePing(rakNetGUID));
+	bs.Write(uncNetGUID);
+	bs.WriteCasted<uint16_t>(rakPeerInterface->GetAveragePing(uncNetGUID));
 	SendUnified(&bs,HIGH_PRIORITY,RELIABLE_ORDERED,0,systemAddress,true);
 
 	// Send everyone to the new guy
 	DataStructures::List<SystemAddress> addresses;
-	DataStructures::List<RakNetGUID> guids;
+	DataStructures::List<UncNetGUID> guids;
 	rakPeerInterface->GetSystemList(addresses, guids);
 	bs.Reset();
 	bs.Write((MessageID)ID_REMOTE_NEW_INCOMING_CONNECTION);
@@ -240,26 +240,26 @@ void ConnectionGraph2::AddParticipant(const SystemAddress &systemAddress, RakNet
 	}
 
 	bool objectExists;
-	unsigned int ii = remoteSystems.GetIndexFromKey(rakNetGUID, &objectExists);
+	unsigned int ii = remoteSystems.GetIndexFromKey(uncNetGUID, &objectExists);
 	if (objectExists==false)
 	{
-		RemoteSystem* remoteSystem = RakNet::OP_NEW<RemoteSystem>(_FILE_AND_LINE_);
-		remoteSystem->guid=rakNetGUID;
+		RemoteSystem* remoteSystem = UncNet::OP_NEW<RemoteSystem>(_FILE_AND_LINE_);
+		remoteSystem->guid=uncNetGUID;
 		remoteSystems.InsertAtIndex(remoteSystem,ii,_FILE_AND_LINE_);
 	}
 }
-void ConnectionGraph2::GetParticipantList(DataStructures::OrderedList<RakNetGUID, RakNetGUID> &participantList)
+void ConnectionGraph2::GetParticipantList(DataStructures::OrderedList<UncNetGUID, UncNetGUID> &participantList)
 {
 	participantList.Clear(true, _FILE_AND_LINE_);
 	unsigned int i;
 	for (i=0; i < remoteSystems.Size(); i++)
 		participantList.InsertAtEnd(remoteSystems[i]->guid, _FILE_AND_LINE_);
 }
-void ConnectionGraph2::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void ConnectionGraph2::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
 	(void) isIncoming;
 	if (autoProcessNewConnections)
-		AddParticipant(systemAddress, rakNetGUID);
+		AddParticipant(systemAddress, uncNetGUID);
 }
 PluginReceiveResult ConnectionGraph2::OnReceive(Packet *packet)
 {
@@ -269,7 +269,7 @@ PluginReceiveResult ConnectionGraph2::OnReceive(Packet *packet)
 		unsigned idx = remoteSystems.GetIndexFromKey(packet->guid, &objectExists);
 		if (objectExists)
 		{
-			RakNet::BitStream bs(packet->data,packet->length,false);
+			UncNet::BitStream bs(packet->data,packet->length,false);
 			bs.IgnoreBytes(1);
 			SystemAddressAndGuid saag;
 			bs.Read(saag.systemAddress);
@@ -286,7 +286,7 @@ PluginReceiveResult ConnectionGraph2::OnReceive(Packet *packet)
 		if (objectExists)
 		{
 			uint32_t numAddresses;
-			RakNet::BitStream bs(packet->data,packet->length,false);
+			UncNet::BitStream bs(packet->data,packet->length,false);
 			bs.IgnoreBytes(1);
 			bs.Read(numAddresses);
 			for (unsigned int idx2=0; idx2 < numAddresses; idx2++)
@@ -306,4 +306,4 @@ PluginReceiveResult ConnectionGraph2::OnReceive(Packet *packet)
 	return RR_CONTINUE_PROCESSING;
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

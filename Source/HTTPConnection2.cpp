@@ -9,12 +9,12 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_HTTPConnection2==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_HTTPConnection2==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #include "HTTPConnection2.h"
 #include "TCPInterface.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(HTTPConnection2,HTTPConnection2);
 
@@ -27,7 +27,7 @@ HTTPConnection2::~HTTPConnection2()
 }
 bool HTTPConnection2::TransmitRequest(const char* stringToTransmit, const char* host, unsigned short port, bool useSSL, int ipVersion, SystemAddress useAddress, void *userData)
 {
-	Request *request = RakNet::OP_NEW<Request>(_FILE_AND_LINE_);
+	Request *request = UncNet::OP_NEW<Request>(_FILE_AND_LINE_);
 	request->host=host;
 	request->chunked = false;
 	if (useAddress!=UNASSIGNED_SYSTEM_ADDRESS)
@@ -35,7 +35,7 @@ bool HTTPConnection2::TransmitRequest(const char* stringToTransmit, const char* 
 		request->hostEstimatedAddress=useAddress;
 		if (IsConnected(useAddress)==false)
 		{
-			RakNet::OP_DELETE(request, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(request, _FILE_AND_LINE_);
 			return false;
 		}
 	}
@@ -43,7 +43,7 @@ bool HTTPConnection2::TransmitRequest(const char* stringToTransmit, const char* 
 	{
 		if (request->hostEstimatedAddress.FromString(host, '|', ipVersion)==false)
 		{
-			RakNet::OP_DELETE(request, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(request, _FILE_AND_LINE_);
 			return false;
 		}
 	}
@@ -89,10 +89,10 @@ bool HTTPConnection2::TransmitRequest(const char* stringToTransmit, const char* 
 		}
 		else
 		{
-			#if RAKNET_SUPPORT_IPV6
+			#if UNCNET_SUPPORT_IPV6
 				tcpInterface->Connect(host, port, false, AF_INET6);
 			#else
-				RakAssert("HTTPConnection2::TransmitRequest needs define  RAKNET_SUPPORT_IPV6" && 0);
+				RakAssert("HTTPConnection2::TransmitRequest needs define  UNCNET_SUPPORT_IPV6" && 0);
 			#endif
 		}
 	}
@@ -120,7 +120,7 @@ bool HTTPConnection2::GetResponse( RakString &stringTransmitted, RakString &host
 		contentOffset = completedRequest->contentOffset;
 		*userData = completedRequest->userData;
 
-		RakNet::OP_DELETE(completedRequest, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(completedRequest, _FILE_AND_LINE_);
 		return true;
 	}
 	else
@@ -406,9 +406,9 @@ PluginReceiveResult HTTPConnection2::OnReceive(Packet *packet)
 	return RR_CONTINUE_PROCESSING;
 }
 
-void HTTPConnection2::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void HTTPConnection2::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 	(void) isIncoming; // unknown
 
 	SendPendingRequestToConnectedSystem(systemAddress);
@@ -498,7 +498,7 @@ void HTTPConnection2::RemovePendingRequest(SystemAddress sa)
 		if (request->hostEstimatedAddress==sa)
 		{
 			pendingRequests.RemoveAtIndex(i);
-			RakNet::OP_DELETE(request, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(request, _FILE_AND_LINE_);
 		}
 		else
 			i++;
@@ -521,10 +521,10 @@ void HTTPConnection2::SendNextPendingRequest(void)
 		}
 		else
 		{
-#if RAKNET_SUPPORT_IPV6
+#if UNCNET_SUPPORT_IPV6
 			tcpInterface->Connect(pendingRequest->host.C_String(), pendingRequest->port, false, AF_INET6);
 #else
-			RakAssert("HTTPConnection2::TransmitRequest needs define  RAKNET_SUPPORT_IPV6" && 0);
+			RakAssert("HTTPConnection2::TransmitRequest needs define  UNCNET_SUPPORT_IPV6" && 0);
 #endif
 		}
 	}
@@ -544,10 +544,10 @@ void HTTPConnection2::OnFailedConnectionAttempt(Packet *packet, PI2_FailedConnec
 
 	SendNextPendingRequest();
 }
-void HTTPConnection2::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void HTTPConnection2::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 
 	if (systemAddress==UNASSIGNED_SYSTEM_ADDRESS)
 		return;
@@ -618,4 +618,4 @@ void HTTPConnection2::SendRequest(Request *request)
 	tcpInterface->Send(request->stringToTransmit.C_String(), (unsigned int) request->stringToTransmit.GetLength(), request->hostCompletedAddress, false);
 }
 
-#endif // #if _RAKNET_SUPPORT_HTTPConnection2==1 && _RAKNET_SUPPORT_TCPInterface==1
+#endif // #if _UNCNET_SUPPORT_HTTPConnection2==1 && _UNCNET_SUPPORT_TCPInterface==1

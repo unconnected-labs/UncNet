@@ -9,15 +9,15 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_DynDNS==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_DynDNS==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #include "TCPInterface.h"
-#include "RakNetSocket2.h"
+#include "UncNetSocket2.h"
 #include "DynDNS.h"
 #include "GetTime.h"
 #include "Base64Encoder.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 struct DynDnsResult
 {
@@ -51,13 +51,13 @@ DynDNS::DynDNS()
 DynDNS::~DynDNS()
 {
 	if (tcp)
-		RakNet::OP_DELETE(tcp, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(tcp, _FILE_AND_LINE_);
 }
 void DynDNS::Stop(void)
 {
 	tcp->Stop();
 	connectPhase = CP_IDLE;
-	RakNet::OP_DELETE(tcp, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(tcp, _FILE_AND_LINE_);
 	tcp=0;
 }
 
@@ -68,7 +68,7 @@ void DynDNS::UpdateHostIPAsynch(const char *dnsHost, const char *newIPAddress, c
 	myIPStr[0]=0;
 
 	if (tcp==0)
-		tcp = RakNet::OP_NEW<TCPInterface>(_FILE_AND_LINE_);
+		tcp = UncNet::OP_NEW<TCPInterface>(_FILE_AND_LINE_);
 	connectPhase = CP_IDLE;
 	host = dnsHost;
 
@@ -123,16 +123,16 @@ void DynDNS::Update(void)
 			connectPhase = CP_WAITING_FOR_DYNDNS_RESPONSE;
 			tcp->Send(getString.C_String(), (unsigned int) getString.GetLength(), serverAddress, false);
 		}
-		phaseTimeout=RakNet::GetTime()+1000;
+		phaseTimeout=UncNet::GetTime()+1000;
 	}
 
-	if (connectPhase==CP_WAITING_FOR_CHECKIP_RESPONSE && RakNet::GetTime()>phaseTimeout)
+	if (connectPhase==CP_WAITING_FOR_CHECKIP_RESPONSE && UncNet::GetTime()>phaseTimeout)
 	{
 		connectPhase = CP_CONNECTING_TO_DYNDNS;
 		tcp->CloseConnection(checkIpAddress);
 		tcp->Connect("members.dyndns.org", 80, false);
 	}
-	else if (connectPhase==CP_WAITING_FOR_DYNDNS_RESPONSE && RakNet::GetTime()>phaseTimeout)
+	else if (connectPhase==CP_WAITING_FOR_DYNDNS_RESPONSE && UncNet::GetTime()>phaseTimeout)
 	{
 		SetCompleted(RC_DYNDNS_TIMEOUT, "DynDNS did not respond");
 		return;
@@ -218,7 +218,7 @@ void DynDNS::Update(void)
 				char existingHost[65];
 				existingHost[0]=0;
 				// Resolve DNS we are setting. If equal to current then abort
-				RakNetSocket2::DomainNameToIP(host.C_String(), existingHost);
+				UncNetSocket2::DomainNameToIP(host.C_String(), existingHost);
 				if (existingHost && strcmp(existingHost, myIPStr)==0)
 				{
 					// DynDNS considers setting the IP to what it is already set abuse
@@ -246,4 +246,4 @@ void DynDNS::Update(void)
 }
 
 
-#endif // _RAKNET_SUPPORT_DynDNS
+#endif // _UNCNET_SUPPORT_DynDNS

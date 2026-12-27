@@ -14,7 +14,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_HTTPConnection==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_HTTPConnection==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #ifndef __HTTP_CONNECTION
 #define __HTTP_CONNECTION
@@ -22,10 +22,10 @@
 #include "Export.h"
 #include "RakString.h"
 #include "RakMemoryOverride.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "DS_Queue.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class TCPInterface;
@@ -70,7 +70,7 @@ public:
 
     /// Get one result from the server
 	/// \pre HasResult must return true
-    RakNet::RakString Read(void);
+    UncNet::RakString Read(void);
 
 	/// Call periodically to do time-based updates
 	void Update(void);
@@ -105,12 +105,12 @@ public:
 
 		operator int () const { return code; }
 
-		RakNet::RakString data;
+		UncNet::RakString data;
 		int code;  // ResponseCodes
     };
 
     /// Queued events of failed exchanges with the HTTP server
-    bool HasBadResponse(int *code, RakNet::RakString *data);
+    bool HasBadResponse(int *code, UncNet::RakString *data);
 
 	/// Returns false if the connection is not doing anything else
 	bool IsBusy(void) const;
@@ -120,9 +120,9 @@ public:
 
 	struct OutgoingCommand
 	{
-		RakNet::RakString remotePath;
-		RakNet::RakString data;
-		RakNet::RakString contentType;
+		UncNet::RakString remotePath;
+		UncNet::RakString data;
+		UncNet::RakString contentType;
 		bool isPost;
 	};
 
@@ -132,7 +132,7 @@ public:
 private:
     SystemAddress server;
     TCPInterface *tcp;
-	RakNet::RakString host;
+	UncNet::RakString host;
 	unsigned short port;
 	DataStructures::Queue<BadResponse> badResponses;
 
@@ -145,8 +145,8 @@ private:
 		CS_PROCESSING,
 	} connectionState;
 
-	RakNet::RakString incomingData;
-	DataStructures::Queue<RakNet::RakString> results;
+	UncNet::RakString incomingData;
+	DataStructures::Queue<UncNet::RakString> results;
 
 	void CloseConnection();
 	
@@ -158,7 +158,7 @@ private:
 		RAK_HTTP_REQUEST_SENT,
 		RAK_HTTP_IDLE } state;
 
-    RakNet::RakString outgoing, incoming, path, contentType;
+    UncNet::RakString outgoing, incoming, path, contentType;
     void Process(Packet *packet); // the workhorse
     
     // this helps check the various status lists in TCPInterface
@@ -168,8 +168,8 @@ private:
 
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

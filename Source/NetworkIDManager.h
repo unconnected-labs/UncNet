@@ -15,13 +15,13 @@
 #ifndef __NETWORK_ID_MANAGER_H
 #define __NETWORK_ID_MANAGER_H
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 #include "RakMemoryOverride.h"
 #include "NetworkIDObject.h"
 #include "Rand.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 /// Increase this value if you plan to have many persistent objects
@@ -75,6 +75,6 @@ protected:
 
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

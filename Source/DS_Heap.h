@@ -15,8 +15,8 @@
 
 
 
-#ifndef __RAKNET_HEAP_H
-#define __RAKNET_HEAP_H
+#ifndef __UNCNET_HEAP_H
+#define __UNCNET_HEAP_H
 
 #include "RakMemoryOverride.h"
 #include "DS_List.h"
@@ -28,7 +28,7 @@
 #endif
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	template <class weight_type, class data_type, bool isMaxHeap>

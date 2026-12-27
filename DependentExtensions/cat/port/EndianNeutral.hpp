@@ -60,10 +60,10 @@ namespace cat {
     CAT_INLINE u16 getBE16(u16 n) { return CAT_BOSWAP16(n); }
     CAT_INLINE u32 getBE32(u32 n) { return CAT_BOSWAP32(n); }
     CAT_INLINE u64 getBE64(u64 n) { return CAT_BOSWAP64(n); }
-    CAT_INLINE s16 swapBE(s16 &n) { return n = CAT_BOSWAP16((u16)n); }
+    CAT_INLINE s16 swapBE(s16 &n) { return n = static_cast<s16>(CAT_BOSWAP16((u16)n)); }
     CAT_INLINE s32 swapBE(s32 &n) { return n = CAT_BOSWAP32((u32)n); }
     CAT_INLINE s64 swapBE(s64 &n) { return n = CAT_BOSWAP64((u64)n); }
-    CAT_INLINE s16 getBE(s16 n) { return CAT_BOSWAP16((u16)n); }
+    CAT_INLINE s16 getBE(s16 n) { return static_cast<s16>(CAT_BOSWAP16((u16)n)); }
     CAT_INLINE s32 getBE(s32 n) { return CAT_BOSWAP32((u32)n); }
     CAT_INLINE s64 getBE(s64 n) { return CAT_BOSWAP64((u64)n); }
 
@@ -90,10 +90,10 @@ namespace cat {
     CAT_INLINE u16 getLE16(u16 n) { return CAT_BOSWAP16(n); }
     CAT_INLINE u32 getLE32(u32 n) { return CAT_BOSWAP32(n); }
     CAT_INLINE u64 getLE64(u64 n) { return CAT_BOSWAP64(n); }
-    CAT_INLINE s16 swapLE(s16 &n) { return n = CAT_BOSWAP16((u16)n); }
+    CAT_INLINE s16 swapLE(s16 &n) { return n = static_cast<s16>(CAT_BOSWAP16((u16)n)); }
     CAT_INLINE s32 swapLE(s32 &n) { return n = CAT_BOSWAP32((u32)n); }
     CAT_INLINE s64 swapLE(s64 &n) { return n = CAT_BOSWAP64((u64)n); }
-    CAT_INLINE s16 getLE(s16 n) { return CAT_BOSWAP16((u16)n); }
+    CAT_INLINE s16 getLE(s16 n) { return static_cast<s16>(CAT_BOSWAP16((u16)n)); }
     CAT_INLINE s32 getLE(s32 n) { return CAT_BOSWAP32((u32)n); }
     CAT_INLINE s64 getLE(s64 n) { return CAT_BOSWAP64((u64)n); }
 
@@ -130,10 +130,10 @@ namespace cat {
 	CAT_INLINE u16 getBE16(u16 n) { return Endianness::IsBigEndian() ? n : CAT_BOSWAP16(n); }
 	CAT_INLINE u32 getBE32(u32 n) { return Endianness::IsBigEndian() ? n : CAT_BOSWAP32(n); }
 	CAT_INLINE u64 getBE64(u64 n) { return Endianness::IsBigEndian() ? n : CAT_BOSWAP64(n); }
-	CAT_INLINE s16 swapBE(s16 &n) { return Endianness::IsBigEndian() ? n : n = CAT_BOSWAP16((u16)n); }
+	CAT_INLINE s16 swapBE(s16 &n) { return Endianness::IsBigEndian() ? n : n = static_cast<s16>(CAT_BOSWAP16((u16)n)); }
 	CAT_INLINE s32 swapBE(s32 &n) { return Endianness::IsBigEndian() ? n : n = CAT_BOSWAP32((u32)n); }
 	CAT_INLINE s64 swapBE(s64 &n) { return Endianness::IsBigEndian() ? n : n = CAT_BOSWAP64((u64)n); }
-	CAT_INLINE s16 getBE(s16 n) { return Endianness::IsBigEndian() ? n : CAT_BOSWAP16((u16)n); }
+	CAT_INLINE s16 getBE(s16 n) { return Endianness::IsBigEndian() ? n : static_cast<s16>(CAT_BOSWAP16((u16)n)); }
 	CAT_INLINE s32 getBE(s32 n) { return Endianness::IsBigEndian() ? n : CAT_BOSWAP32((u32)n); }
 	CAT_INLINE s64 getBE(s64 n) { return Endianness::IsBigEndian() ? n : CAT_BOSWAP64((u64)n); }
 
@@ -158,10 +158,10 @@ namespace cat {
 	CAT_INLINE u16 getLE16(u16 n) { return Endianness::IsLittleEndian() ? n : CAT_BOSWAP16(n); }
 	CAT_INLINE u32 getLE32(u32 n) { return Endianness::IsLittleEndian() ? n : CAT_BOSWAP32(n); }
 	CAT_INLINE u64 getLE64(u64 n) { return Endianness::IsLittleEndian() ? n : CAT_BOSWAP64(n); }
-	CAT_INLINE s16 swapLE(s16 &n) { return Endianness::IsLittleEndian() ? n : n = CAT_BOSWAP16((u16)n); }
+	CAT_INLINE s16 swapLE(s16 &n) { return Endianness::IsLittleEndian() ? n : n = static_cast<s16>(CAT_BOSWAP16((u16)n)); }
 	CAT_INLINE s32 swapLE(s32 &n) { return Endianness::IsLittleEndian() ? n : n = CAT_BOSWAP32((u32)n); }
 	CAT_INLINE s64 swapLE(s64 &n) { return Endianness::IsLittleEndian() ? n : n = CAT_BOSWAP64((u64)n); }
-	CAT_INLINE s16 getLE(s16 n) { return Endianness::IsLittleEndian() ? n : CAT_BOSWAP16((u16)n); }
+	CAT_INLINE s16 getLE(s16 n) { return Endianness::IsLittleEndian() ? n : static_cast<s16>(CAT_BOSWAP16((u16)n)); }
 	CAT_INLINE s32 getLE(s32 n) { return Endianness::IsLittleEndian() ? n : CAT_BOSWAP32((u32)n); }
 	CAT_INLINE s64 getLE(s64 n) { return Endianness::IsLittleEndian() ? n : CAT_BOSWAP64((u64)n); }
 

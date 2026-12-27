@@ -22,7 +22,7 @@
 #include "Export.h"
 #include "DS_LinkedList.h" 
 
-namespace RakNet
+namespace UncNet
 {
 
 /// This generates special cases of the huffman encoding tree using 8 bit keys with the additional condition that unused combinations of 8 bits are treated as a frequency of 1
@@ -37,11 +37,11 @@ public:
 	/// \param [in] input Array of bytes to encode
 	/// \param [in] sizeInBytes size of \a input
 	/// \param [out] output The bitstream to write to
-	void EncodeArray( unsigned char *input, size_t sizeInBytes, RakNet::BitStream * output );
+	void EncodeArray( unsigned char *input, size_t sizeInBytes, UncNet::BitStream * output );
 
 	// \brief Decodes an array encoded by EncodeArray().
-	unsigned DecodeArray( RakNet::BitStream * input, BitSize_t sizeInBits, size_t maxCharsToWrite, unsigned char *output );
-	void DecodeArray( unsigned char *input, BitSize_t sizeInBits, RakNet::BitStream * output );
+	unsigned DecodeArray( UncNet::BitStream * input, BitSize_t sizeInBits, size_t maxCharsToWrite, unsigned char *output );
+	void DecodeArray( unsigned char *input, BitSize_t sizeInBits, UncNet::BitStream * output );
 
 	/// \brief Given a frequency table of 256 elements, all with a frequency of 1 or more, generate the tree.
 	void GenerateFromFrequencyTable( unsigned int frequencyTable[ 256 ] );
@@ -69,6 +69,6 @@ private:
 	void InsertNodeIntoSortedList( HuffmanEncodingTreeNode * node, DataStructures::LinkedList<HuffmanEncodingTreeNode *> *huffmanEncodingTreeNodeList ) const;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

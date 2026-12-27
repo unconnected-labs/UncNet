@@ -15,7 +15,7 @@
 /*
 UDPProxyClient: End user
 UDPProxyServer: open server, to route messages from end users that can't connect to each other using UDPForwarder class.
-UDPProxyCoordinator: Server somewhere, connected to by RakNet, to maintain a list of UDPProxyServer
+UDPProxyCoordinator: Server somewhere, connected to by UncNet, to maintain a list of UDPProxyServer
 
 UDPProxyServer
  On startup, log into UDPProxyCoordinator and register self

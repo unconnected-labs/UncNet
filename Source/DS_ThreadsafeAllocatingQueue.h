@@ -49,9 +49,9 @@ public:
 protected:
 
 	mutable MemoryPool<structureType> memoryPool;
-	RakNet::SimpleMutex memoryPoolMutex;
+	UncNet::SimpleMutex memoryPoolMutex;
 	Queue<structureType*> queue;
-	RakNet::SimpleMutex queueMutex;
+	UncNet::SimpleMutex queueMutex;
 };
 	
 template <class structureType>

@@ -25,7 +25,7 @@
 #endif
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	// Prototype to prevent error in CircularLinkedList class when a reference is made to a LinkedList class
@@ -272,8 +272,8 @@ namespace DataStructures
 			else
 				if ( original_copy.list_size == 1 )
 				{
-					this->root = RakNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
-					// root->item = RakNet::OP_NEW<LinkedListType>( _FILE_AND_LINE_ );
+					this->root = UncNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
+					// root->item = UncNet::OP_NEW<LinkedListType>( _FILE_AND_LINE_ );
 					this->root->next = this->root;
 					this->root->previous = this->root;
 					this->list_size = 1;
@@ -286,8 +286,8 @@ namespace DataStructures
 				{
 					// Setup the first part of the root node
 					original_copy_pointer = original_copy.root;
-					this->root = RakNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
-					// root->item = RakNet::OP_NEW<LinkedListType>( _FILE_AND_LINE_ );
+					this->root = UncNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
+					// root->item = UncNet::OP_NEW<LinkedListType>( _FILE_AND_LINE_ );
 					this->position = this->root;
 					// *(root->item)=*((original_copy.root)->item);
 					this->root->item = original_copy.root->item;
@@ -306,8 +306,8 @@ namespace DataStructures
 						original_copy_pointer = original_copy_pointer->next;
 
 						// Create a new node and point position to it
-						this->position = RakNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
-						// position->item = RakNet::OP_NEW<LinkedListType>( _FILE_AND_LINE_ );
+						this->position = UncNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
+						// position->item = UncNet::OP_NEW<LinkedListType>( _FILE_AND_LINE_ );
 
 						// Copy the item to the new node
 						// *(position->item)=*(original_copy_pointer->item);
@@ -378,8 +378,8 @@ namespace DataStructures
 		else
 			if ( original_copy.list_size == 1 )
 			{
-				this->root = RakNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
-				// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				this->root = UncNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
+				// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 				this->root->next = this->root;
 				this->root->previous = this->root;
 				this->list_size = 1;
@@ -392,8 +392,8 @@ namespace DataStructures
 			{
 				// Setup the first part of the root node
 				original_copy_pointer = original_copy.root;
-				this->root = RakNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
-				// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				this->root = UncNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
+				// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 				this->position = this->root;
 				// *(root->item)=*((original_copy.root)->item);
 				this->root->item = original_copy.root->item;
@@ -410,8 +410,8 @@ namespace DataStructures
 					original_copy_pointer = original_copy_pointer->next;
 
 					// Create a new node and point position to it
-					this->position = RakNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
-					// position->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+					this->position = UncNet::OP_NEW<typename LinkedList::node>( _FILE_AND_LINE_ );
+					// position->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 
 					// Copy the item to the new node
 					// *(position->item)=*(original_copy_pointer->item);
@@ -462,8 +462,8 @@ namespace DataStructures
 		else
 			if ( original_copy.list_size == 1 )
 			{
-				this->root = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-				// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				this->root = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+				// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 				this->root->next = this->root;
 				this->root->previous = this->root;
 				this->list_size = 1;
@@ -476,8 +476,8 @@ namespace DataStructures
 			{
 				// Setup the first part of the root node
 				original_copy_pointer = original_copy.root;
-				this->root = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-				// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				this->root = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+				// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 				this->position = this->root;
 				// *(root->item)=*((original_copy.root)->item);
 				this->root->item = original_copy.root->item;
@@ -496,8 +496,8 @@ namespace DataStructures
 					original_copy_pointer = original_copy_pointer->next;
 
 					// Create a new node and point position to it
-					this->position = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-					// position->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+					this->position = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+					// position->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 
 					// Copy the item to the new node
 					// *(position->item)=*(original_copy_pointer->item);
@@ -553,8 +553,8 @@ namespace DataStructures
 			else
 				if ( original_copy.list_size == 1 )
 				{
-					this->root = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-					// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+					this->root = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+					// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 					this->root->next = this->root;
 					this->root->previous = this->root;
 					this->list_size = 1;
@@ -567,8 +567,8 @@ namespace DataStructures
 				{
 					// Setup the first part of the root node
 					original_copy_pointer = original_copy.root;
-					this->root = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-					// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+					this->root = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+					// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 					this->position = this->root;
 					// *(root->item)=*((original_copy.root)->item);
 					this->root->item = original_copy.root->item;
@@ -585,8 +585,8 @@ namespace DataStructures
 						original_copy_pointer = original_copy_pointer->next;
 
 						// Create a new node and point position to it
-						this->position = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-						// position->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+						this->position = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+						// position->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 
 						// Copy the item to the new node
 						// *(position->item)=*(original_copy_pointer->item);
@@ -626,8 +626,8 @@ namespace DataStructures
 
 		if ( list_size == 0 )
 		{
-			this->root = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-			// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+			this->root = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+			// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 			//*(root->item)=input;
 			this->root->item = input;
 			this->root->next = this->root;
@@ -639,8 +639,8 @@ namespace DataStructures
 		else
 			if ( list_size == 1 )
 			{
-				this->position = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-				// position->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				this->position = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+				// position->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 				this->root->next = this->position;
 				this->root->previous = this->position;
 				this->position->previous = this->root;
@@ -665,8 +665,8 @@ namespace DataStructures
 
 				Note that the order of the following statements is important  */
 
-				new_node = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-				// new_node->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				new_node = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+				// new_node->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 
 				// *(new_node->item)=input;
 				new_node->item = input;
@@ -703,8 +703,8 @@ namespace DataStructures
 
 		if ( this->list_size == 0 )
 		{
-			this->root = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-			// root->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+			this->root = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+			// root->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 			// *(root->item)=input;
 			this->root->item = input;
 			this->root->next = this->root;
@@ -718,8 +718,8 @@ namespace DataStructures
 		else
 			if ( list_size == 1 )
 			{
-				this->position = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-				// position->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				this->position = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+				// position->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 				this->root->next = this->position;
 				this->root->previous = this->position;
 				this->position->previous = this->root;
@@ -746,8 +746,8 @@ namespace DataStructures
 
 				Note that the order of the following statements is important  */
 
-				new_node = RakNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
-				// new_node->item = RakNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
+				new_node = UncNet::OP_NEW<typename CircularLinkedList::node>( _FILE_AND_LINE_ );
+				// new_node->item = UncNet::OP_NEW<CircularLinkedListType>( _FILE_AND_LINE_ );
 
 				// *(new_node->item)=input;
 				new_node->item = input;
@@ -791,8 +791,8 @@ namespace DataStructures
 		else
 			if ( this->list_size == 1 )
 			{
-				// RakNet::OP_DELETE(root->item, _FILE_AND_LINE_);
-				RakNet::OP_DELETE(this->root, _FILE_AND_LINE_);
+				// UncNet::OP_DELETE(root->item, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(this->root, _FILE_AND_LINE_);
 				this->root = this->position = 0;
 				this->list_size = 0;
 			}
@@ -806,8 +806,8 @@ namespace DataStructures
 				if ( this->position == this->root )
 					this->root = new_position;
 
-				// RakNet::OP_DELETE(position->item, _FILE_AND_LINE_);
-				RakNet::OP_DELETE(this->position, _FILE_AND_LINE_);
+				// UncNet::OP_DELETE(position->item, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(this->position, _FILE_AND_LINE_);
 
 				this->position = new_position;
 
@@ -960,9 +960,9 @@ namespace DataStructures
 		if ( this->list_size == 0 )
 			return ;
 		else
-			if ( this->list_size == 1 )  // {RakNet::OP_DELETE(root->item); RakNet::OP_DELETE(root, _FILE_AND_LINE_);}
+			if ( this->list_size == 1 )  // {UncNet::OP_DELETE(root->item); UncNet::OP_DELETE(root, _FILE_AND_LINE_);}
 			{
-				RakNet::OP_DELETE(this->root, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(this->root, _FILE_AND_LINE_);
 			}
 
 			else
@@ -976,8 +976,8 @@ namespace DataStructures
 				{
 					temp = current;
 					current = current->next;
-					// RakNet::OP_DELETE(temp->item, _FILE_AND_LINE_);
-					RakNet::OP_DELETE(temp, _FILE_AND_LINE_);
+					// UncNet::OP_DELETE(temp->item, _FILE_AND_LINE_);
+					UncNet::OP_DELETE(temp, _FILE_AND_LINE_);
 				}
 
 				while ( current != this->root );

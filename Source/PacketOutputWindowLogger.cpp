@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 
 #if defined(UNICODE)
 #include "RakWString.h"
@@ -21,7 +21,7 @@
 #include "WindowsIncludes.h"
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 PacketOutputWindowLogger::PacketOutputWindowLogger()
 {
@@ -34,11 +34,11 @@ void PacketOutputWindowLogger::WriteLog(const char *str)
 #if defined(_WIN32)
 
 	#if defined(UNICODE)
-		RakNet::RakWString str2 = str;
+		UncNet::RakWString str2 = str;
 		str2+="\n";
 		OutputDebugString(str2.C_String());
 	#else
-		RakNet::RakString str2 = str;
+		UncNet::RakString str2 = str;
 		str2+="\n";
 		OutputDebugString(str2.C_String());
 	#endif
@@ -49,4 +49,4 @@ void PacketOutputWindowLogger::WriteLog(const char *str)
 #endif
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

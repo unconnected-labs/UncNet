@@ -19,7 +19,7 @@
 
 #include "RakMemoryOverride.h"
 
-namespace RakNet {
+namespace UncNet {
 /// Forward declarations
 class HuffmanEncodingTree;
 
@@ -59,6 +59,6 @@ private:
 	unsigned int frequency[ 256 ];
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

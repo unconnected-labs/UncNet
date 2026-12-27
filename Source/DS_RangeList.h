@@ -55,18 +55,18 @@ namespace DataStructures
 		void Clear(void);
 		unsigned Size(void) const;
 		unsigned RangeSum(void) const;
-		RakNet::BitSize_t Serialize(RakNet::BitStream *in, RakNet::BitSize_t maxBits, bool clearSerialized);
-		bool Deserialize(RakNet::BitStream *out);
+		UncNet::BitSize_t Serialize(UncNet::BitStream *in, UncNet::BitSize_t maxBits, bool clearSerialized);
+		bool Deserialize(UncNet::BitStream *out);
 
 		DataStructures::OrderedList<range_type, RangeNode<range_type> , RangeNodeComp<range_type> > ranges;
 	};
 
 	template <class range_type>
-	RakNet::BitSize_t RangeList<range_type>::Serialize(RakNet::BitStream *in, RakNet::BitSize_t maxBits, bool clearSerialized)
+	UncNet::BitSize_t RangeList<range_type>::Serialize(UncNet::BitStream *in, UncNet::BitSize_t maxBits, bool clearSerialized)
 	{
 		RakAssert(ranges.Size() < (unsigned short)-1);
-		RakNet::BitStream tempBS;
-		RakNet::BitSize_t bitsWritten;
+		UncNet::BitStream tempBS;
+		UncNet::BitSize_t bitsWritten;
 		unsigned short countWritten;
 		unsigned i;
 		countWritten=0;
@@ -92,12 +92,12 @@ namespace DataStructures
 		}
 
 		in->AlignWriteToByteBoundary();
-		RakNet::BitSize_t before=in->GetWriteOffset();
+		UncNet::BitSize_t before=in->GetWriteOffset();
 		in->Write(countWritten);
 		bitsWritten+=in->GetWriteOffset()-before;
-	//	RAKNET_DEBUG_PRINTF("%i ", in->GetNumberOfBitsUsed());
+	//	UNCNET_DEBUG_PRINTF("%i ", in->GetNumberOfBitsUsed());
 		in->Write(&tempBS, tempBS.GetNumberOfBitsUsed());
-	//	RAKNET_DEBUG_PRINTF("%i %i \n", tempBS.GetNumberOfBitsUsed(),in->GetNumberOfBitsUsed());
+	//	UNCNET_DEBUG_PRINTF("%i %i \n", tempBS.GetNumberOfBitsUsed(),in->GetNumberOfBitsUsed());
 
 		if (clearSerialized && countWritten)
 		{
@@ -112,7 +112,7 @@ namespace DataStructures
 		return bitsWritten;
 	}
 	template <class range_type>
-	bool RangeList<range_type>::Deserialize(RakNet::BitStream *out)
+	bool RangeList<range_type>::Deserialize(UncNet::BitStream *out)
 	{
 		ranges.Clear(true, _FILE_AND_LINE_);
 		unsigned short count;

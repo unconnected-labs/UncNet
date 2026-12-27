@@ -29,7 +29,7 @@
 #define _TABLE_MAX_COLUMN_NAME_LENGTH 64
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 
@@ -92,7 +92,7 @@ namespace DataStructures
 			/// Binary
 			void Get(char *output, int *outputLength);
 
-			RakNet::RakString ToString(ColumnType columnType);
+			UncNet::RakString ToString(ColumnType columnType);
 
 			// assignment operator and copy constructor
 			Cell& operator = ( const Cell& input );

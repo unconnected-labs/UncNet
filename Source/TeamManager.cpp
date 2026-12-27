@@ -9,14 +9,14 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_TeamManager==1
+#if _UNCNET_SUPPORT_TeamManager==1
 
 #include "TeamManager.h"
 #include "BitStream.h"
 #include "MessageIdentifiers.h"
 #include "GetTime.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 
 enum TeamManagerOperations
@@ -133,7 +133,7 @@ bool TM_TeamMember::RequestTeam(TeamSelection teamSelection)
 		bsOut.Write(world->GetWorldId());
 		bsOut.Write(networkId);
 		bsOut.Write(teamSelection.teamParameter.noTeamSubcategory);
-		world->BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+		world->BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 
 		StoreLastTeams();
 
@@ -309,7 +309,7 @@ bool TM_TeamMember::CancelTeamRequest(TM_Team *specificTeamToCancel)
 	{
 		bsOut.Write(false);
 	}
-	world->BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+	world->BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 
 	world->GetTeamManager()->PushBitStream(&bsOut);
 
@@ -354,7 +354,7 @@ bool TM_TeamMember::LeaveTeam(TM_Team* team, NoTeamId _noTeamSubcategory)
 	bsOut.Write(networkId);
 	bsOut.Write(team->GetNetworkID());
 	bsOut.Write(noTeamSubcategory);
-	world->BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+	world->BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 
 	if (world->GetHost()==world->GetTeamManager()->GetMyGUIDUnified())
 	{
@@ -514,7 +514,7 @@ bool TM_TeamMember::DeserializeConstruction(TeamManager *teamManager, BitStream 
 			rt.requested = world->GetTeamByNetworkID(teamRequestedId);
 			RakAssert(rt.requested);
 		}
-		rt.whenRequested=RakNet::GetTime();
+		rt.whenRequested=UncNet::GetTime();
 		rt.requestIndex=world->teamRequestIndex++; // In case whenRequested is the same between two teams when sorting team requests
 		if (
 			(hasTeamToLeave==false || (hasTeamToLeave==true && rt.teamToLeave!=0)) &&
@@ -677,7 +677,7 @@ void TM_TeamMember::UpdateTeamsRequestedToAny(void)
 {
 	teamsRequested.Clear(true, _FILE_AND_LINE_);
 	joinTeamType=JOIN_ANY_AVAILABLE_TEAM;
-	whenJoinAnyRequested=RakNet::GetTime();
+	whenJoinAnyRequested=UncNet::GetTime();
 	joinAnyRequestIndex=world->teamRequestIndex++; // In case whenRequested is the same between two teams when sorting team requests
 }
 
@@ -699,7 +699,7 @@ void TM_TeamMember::AddToRequestedTeams(TM_Team *teamToJoin)
 	rt.isTeamSwitch=false;
 	rt.requested=teamToJoin;
 	rt.teamToLeave=0;
-	rt.whenRequested=RakNet::GetTime();
+	rt.whenRequested=UncNet::GetTime();
 	rt.requestIndex=world->teamRequestIndex++; // In case whenRequested is the same between two teams when sorting team requests
 	teamsRequested.Push(rt, _FILE_AND_LINE_ );
 }
@@ -714,7 +714,7 @@ void TM_TeamMember::AddToRequestedTeams(TM_Team *teamToJoin, TM_Team *teamToLeav
 	rt.isTeamSwitch=true;
 	rt.requested=teamToJoin;
 	rt.teamToLeave=teamToLeave;
-	rt.whenRequested=RakNet::GetTime();
+	rt.whenRequested=UncNet::GetTime();
 	rt.requestIndex=world->teamRequestIndex++; // In case whenRequested is the same between two teams when sorting team requests
 	teamsRequested.Push(rt, _FILE_AND_LINE_ );
 }
@@ -1064,7 +1064,7 @@ TM_World::TM_World()
 {
 	teamManager=0;
 	balanceTeamsIsActive=false;
-	hostGuid=UNASSIGNED_RAKNET_GUID;
+	hostGuid=UNASSIGNED_UNCNET_GUID;
 	worldId=0;
 	autoAddParticipants=true;
 	teamRequestIndex=0;
@@ -1086,9 +1086,9 @@ TeamManager *TM_World::GetTeamManager(void) const
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::AddParticipant(RakNetGUID rakNetGUID)
+void TM_World::AddParticipant(UncNetGUID uncNetGUID)
 {
-	participants.Push(rakNetGUID, _FILE_AND_LINE_ );
+	participants.Push(uncNetGUID, _FILE_AND_LINE_ );
 
 	// Send to remote system status of balanceTeamsIsActive
 
@@ -1100,16 +1100,16 @@ void TM_World::AddParticipant(RakNetGUID rakNetGUID)
 		bsOut.WriteCasted<MessageID>(ID_RUN_SetBalanceTeamsInitial);
 		bsOut.Write(GetWorldId());
 		bsOut.Write(balanceTeamsIsActive);
-		teamManager->SendUnified(&bsOut, HIGH_PRIORITY, RELIABLE_ORDERED, 0,rakNetGUID, false);
+		teamManager->SendUnified(&bsOut, HIGH_PRIORITY, RELIABLE_ORDERED, 0,uncNetGUID, false);
 	}
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::RemoveParticipant(RakNetGUID rakNetGUID)
+void TM_World::RemoveParticipant(UncNetGUID uncNetGUID)
 {
 	unsigned int i;
-	i = participants.GetIndexOf(rakNetGUID);
+	i = participants.GetIndexOf(uncNetGUID);
 	if (i!=(unsigned int)-1)
 		participants.RemoveAtIndex(i);
 }
@@ -1123,7 +1123,7 @@ void TM_World::SetAutoManageConnections(bool autoAdd)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::GetParticipantList(DataStructures::List<RakNetGUID> &participantList)
+void TM_World::GetParticipantList(DataStructures::List<UncNetGUID> &participantList)
 {
 	participantList = participants;
 }
@@ -1325,12 +1325,12 @@ bool TM_World::GetBalanceTeams(void) const
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::SetHost(RakNetGUID _hostGuid)
+void TM_World::SetHost(UncNetGUID _hostGuid)
 {
 	if (hostGuid==_hostGuid)
 		return;
 
-	RakAssert(_hostGuid!=UNASSIGNED_RAKNET_GUID);
+	RakAssert(_hostGuid!=UNASSIGNED_UNCNET_GUID);
 
 	hostGuid=_hostGuid;
 
@@ -1340,7 +1340,7 @@ void TM_World::SetHost(RakNetGUID _hostGuid)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-RakNetGUID TM_World::GetHost(void) const
+UncNetGUID TM_World::GetHost(void) const
 {
 	return hostGuid;
 }
@@ -1371,23 +1371,23 @@ void TM_World::Clear(void)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void TM_World::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
 	(void) systemAddress;
 
-	RemoveParticipant(rakNetGUID);
+	RemoveParticipant(uncNetGUID);
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void TM_World::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
 	(void) isIncoming;
 	(void) systemAddress;
 
 	if (autoAddParticipants)
-		AddParticipant(rakNetGUID);
+		AddParticipant(uncNetGUID);
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1451,7 +1451,7 @@ void TM_World::KickExcessMembers(NoTeamId noTeamId)
 				bsOut.Write(true);
 				bsOut.Write(true);
 				bsOut.Write(team->GetNetworkID());
-				BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+				BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 			}
 
 		}
@@ -1525,7 +1525,7 @@ void TM_World::FillRequestedSlots(void)
 					bsOut.Write(GetWorldId());
 					bsOut.Write(teamMember->GetNetworkID());
 					bsOut.Write(team->GetNetworkID());
-					BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+					BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 				}
 			}
 			else
@@ -1575,7 +1575,7 @@ void TM_World::FillRequestedSlots(void)
 					}
 					else
 						bsOut.Write(false);
-					BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+					BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 				}
 			}
 		}
@@ -1644,7 +1644,7 @@ void TM_World::GetSortedJoinRequests(DataStructures::OrderedList<TM_World::JoinR
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::BroadcastToParticipants(RakNet::BitStream *bsOut, RakNetGUID exclusionGuid)
+void TM_World::BroadcastToParticipants(UncNet::BitStream *bsOut, UncNetGUID exclusionGuid)
 {
 	for (unsigned int i=0; i < participants.Size(); i++)
 	{
@@ -1656,7 +1656,7 @@ void TM_World::BroadcastToParticipants(RakNet::BitStream *bsOut, RakNetGUID excl
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TM_World::BroadcastToParticipants(unsigned char *data, const int length, RakNetGUID exclusionGuid)
+void TM_World::BroadcastToParticipants(unsigned char *data, const int length, UncNetGUID exclusionGuid)
 {
 	for (unsigned int i=0; i < participants.Size(); i++)
 	{
@@ -1745,10 +1745,10 @@ int TM_World::JoinSpecificTeam(TM_TeamMember *teamMember, TM_Team *team, bool is
 
 					// Send ID_TEAM_BALANCER_TEAM_ASSIGNED to all, for swapped member
 					// Calling function sends ID_RUN_RemoveFromTeamsRequestedAndAddTeam which pushes ID_TEAM_BALANCER_TEAM_ASSIGNED for teamMember
-					RakNet::BitStream bitStream;
+					UncNet::BitStream bitStream;
 					bitStream.WriteCasted<MessageID>(ID_TEAM_BALANCER_TEAM_ASSIGNED);
 					teamManager->EncodeTeamAssigned(&bitStream, swappingMember);
-					BroadcastToParticipants(&bitStream, UNASSIGNED_RAKNET_GUID);
+					BroadcastToParticipants(&bitStream, UNASSIGNED_UNCNET_GUID);
 
 					return 1;
 				}
@@ -1833,7 +1833,7 @@ TM_World* TeamManager::AddWorld(WorldId worldId)
 {
 	RakAssert(worldsArray[worldId]==0 && "World already in use");
 
-	TM_World *newWorld = RakNet::OP_NEW<TM_World>(_FILE_AND_LINE_);
+	TM_World *newWorld = UncNet::OP_NEW<TM_World>(_FILE_AND_LINE_);
 	newWorld->worldId=worldId;
 	newWorld->teamManager=this;
 	newWorld->hostGuid=GetMyGUIDUnified();
@@ -1851,7 +1851,7 @@ void TeamManager::RemoveWorld(WorldId worldId)
 	{
 		if (worldsList[i]==worldsArray[worldId])
 		{
-			RakNet::OP_DELETE(worldsList[i],_FILE_AND_LINE_);
+			UncNet::OP_DELETE(worldsList[i],_FILE_AND_LINE_);
 			worldsList.RemoveAtIndexFast(i);
 			break;
 		}
@@ -1901,7 +1901,7 @@ void TeamManager::SetTopology(TMTopology _topology)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::EncodeTeamFull(RakNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team)
+void TeamManager::EncodeTeamFull(UncNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team)
 {
 	bitStream->WriteCasted<MessageID>(ID_TEAM_BALANCER_REQUESTED_TEAM_FULL);
 	EncodeTeamFullOrLocked(bitStream, teamMember, team);
@@ -1920,7 +1920,7 @@ void TeamManager::DecomposeTeamFull(Packet *packet,
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::EncodeTeamLocked(RakNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team)
+void TeamManager::EncodeTeamLocked(UncNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team)
 {
 	bitStream->WriteCasted<MessageID>(ID_TEAM_BALANCER_REQUESTED_TEAM_LOCKED);
 	EncodeTeamFullOrLocked(bitStream, teamMember, team);
@@ -1928,7 +1928,7 @@ void TeamManager::EncodeTeamLocked(RakNet::BitStream *bitStream, TM_TeamMember *
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::EncodeTeamFullOrLocked(RakNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team)
+void TeamManager::EncodeTeamFullOrLocked(UncNet::BitStream *bitStream, TM_TeamMember *teamMember, TM_Team *team)
 {
 	bitStream->Write(teamMember->world->GetWorldId());
 	bitStream->Write(teamMember->GetNetworkID());
@@ -1941,7 +1941,7 @@ void TeamManager::EncodeTeamFullOrLocked(RakNet::BitStream *bitStream, TM_TeamMe
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::DecomposeTeamFullOrLocked(RakNet::BitStream *bsIn, TM_World **world, TM_TeamMember **teamMember, TM_Team **team,
+void TeamManager::DecomposeTeamFullOrLocked(UncNet::BitStream *bsIn, TM_World **world, TM_TeamMember **teamMember, TM_Team **team,
 							   uint16_t &currentMembers, uint16_t &memberLimitIncludingBalancing, bool &balancingIsActive, JoinPermissions &joinPermissions)
 {
 	WorldId worldId;
@@ -1981,7 +1981,7 @@ void TeamManager::DecomposeTeamLocked(Packet *packet,
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::EncodeTeamAssigned(RakNet::BitStream *bitStream, TM_TeamMember *teamMember)
+void TeamManager::EncodeTeamAssigned(UncNet::BitStream *bitStream, TM_TeamMember *teamMember)
 {
 	bitStream->Write(teamMember->world->GetWorldId());
 	bitStream->Write(teamMember->GetNetworkID());
@@ -1996,7 +1996,7 @@ void TeamManager::EncodeTeamAssigned(RakNet::BitStream *bitStream, TM_TeamMember
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::ProcessTeamAssigned(RakNet::BitStream *bsIn)
+void TeamManager::ProcessTeamAssigned(UncNet::BitStream *bsIn)
 {
 	TM_World *world;
 	TM_TeamMember *teamMember;
@@ -2033,7 +2033,7 @@ void TeamManager::DecodeTeamAssigned(Packet *packet, TM_World **world, TM_TeamMe
 	WorldId worldId;
 	NetworkID teamMemberId;
 
-	RakNet::BitStream bsIn(packet->data, packet->length, false);
+	UncNet::BitStream bsIn(packet->data, packet->length, false);
 	bsIn.IgnoreBytes(sizeof(MessageID));
 	bsIn.Read(worldId);
 	bsIn.Read(teamMemberId);
@@ -2055,7 +2055,7 @@ void TeamManager::DecodeTeamCancelled(Packet *packet, TM_World **world, TM_TeamM
 	WorldId worldId;
 	NetworkID teamMemberId;
 
-	RakNet::BitStream bsIn(packet->data, packet->length, false);
+	UncNet::BitStream bsIn(packet->data, packet->length, false);
 	bsIn.IgnoreBytes(sizeof(MessageID));
 	bsIn.Read(worldId);
 	bsIn.Read(teamMemberId);
@@ -2258,27 +2258,27 @@ PluginReceiveResult TeamManager::OnReceive(Packet *packet)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void TeamManager::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	for (unsigned int i=0; i < worldsList.Size(); i++)
 	{
-		worldsList[i]->OnClosedConnection(systemAddress, rakNetGUID, lostConnectionReason);
+		worldsList[i]->OnClosedConnection(systemAddress, uncNetGUID, lostConnectionReason);
 	}
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void TeamManager::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
 	for (unsigned int i=0; i < worldsList.Size(); i++)
 	{
-		worldsList[i]->OnNewConnection(systemAddress, rakNetGUID, isIncoming);
+		worldsList[i]->OnNewConnection(systemAddress, uncNetGUID, isIncoming);
 	}
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::Send( const RakNet::BitStream * bitStream, const AddressOrGUID systemIdentifier, bool broadcast )
+void TeamManager::Send( const UncNet::BitStream * bitStream, const AddressOrGUID systemIdentifier, bool broadcast )
 {
 	SendUnified(bitStream,HIGH_PRIORITY, RELIABLE_ORDERED, 0, systemIdentifier, broadcast);
 }
@@ -2310,7 +2310,7 @@ void TeamManager::RemoveFromTeamsRequestedAndAddTeam(TM_TeamMember *teamMember, 
 void TeamManager::PushTeamAssigned(TM_TeamMember *teamMember)
 {
 	// Push ID_TEAM_BALANCER_TEAM_ASSIGNED locally
-	RakNet::BitStream bitStream;
+	UncNet::BitStream bitStream;
 	bitStream.WriteCasted<MessageID>(ID_TEAM_BALANCER_TEAM_ASSIGNED);
 	EncodeTeamAssigned(&bitStream, teamMember);
 
@@ -2319,13 +2319,13 @@ void TeamManager::PushTeamAssigned(TM_TeamMember *teamMember)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-void TeamManager::PushBitStream(RakNet::BitStream *bitStream)
+void TeamManager::PushBitStream(UncNet::BitStream *bitStream)
 {
 	Packet *p = AllocatePacketUnified(bitStream->GetNumberOfBytesUsed());
 	memcpy(p->data, bitStream->GetData(), bitStream->GetNumberOfBytesUsed());
 	p->systemAddress=UNASSIGNED_SYSTEM_ADDRESS;
 	p->systemAddress.systemIndex=(SystemIndex)-1;
-	p->guid=UNASSIGNED_RAKNET_GUID;
+	p->guid=UNASSIGNED_UNCNET_GUID;
 	p->wasGeneratedLocally=true;
 	PushBackPacketUnified(p, true);
 }
@@ -2410,7 +2410,7 @@ void TeamManager::OnJoinAnyTeam(Packet *packet, TM_World *world)
 			// Send to sender ID_TEAM_BALANCER_TEAM_ASSIGNED
 			if (packet->guid!=GetMyGUIDUnified())
 			{
-				RakNet::BitStream bitStream;
+				UncNet::BitStream bitStream;
 				bitStream.WriteCasted<MessageID>(ID_TEAM_BALANCER_TEAM_ASSIGNED);
 				EncodeTeamAssigned(&bitStream, teamMember);
 				SendUnified(&bitStream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, packet->guid, false);
@@ -2436,7 +2436,7 @@ void TeamManager::OnJoinAnyTeam(Packet *packet, TM_World *world)
 				EncodeTeamLocked(&bsOut, teamMember, newTeam);
 			}
 			// SendUnified(&bsOut, HIGH_PRIORITY, RELIABLE_ORDERED, 0, packet->guid, false);
-			world->BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+			world->BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 			if (packet->guid!=GetMyGUIDUnified())
 				PushBitStream(&bsOut);
 		}
@@ -2529,7 +2529,7 @@ void TeamManager::OnJoinRequestedTeam(Packet *packet, TM_World *world)
 			// Send to sender ID_TEAM_BALANCER_TEAM_ASSIGNED
 			if (packet->guid!=GetMyGUIDUnified())
 			{
-				RakNet::BitStream bitStream;
+				UncNet::BitStream bitStream;
 				bitStream.WriteCasted<MessageID>(ID_TEAM_BALANCER_TEAM_ASSIGNED);
 				EncodeTeamAssigned(&bitStream, teamMember);
 				SendUnified(&bitStream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, packet->guid, false);
@@ -2564,7 +2564,7 @@ void TeamManager::OnJoinRequestedTeam(Packet *packet, TM_World *world)
 			}
 			// SendUnified(&bsOut, HIGH_PRIORITY, RELIABLE_ORDERED, 0, packet->guid, false);
 
-			world->BroadcastToParticipants(&bsOut, UNASSIGNED_RAKNET_GUID);
+			world->BroadcastToParticipants(&bsOut, UNASSIGNED_UNCNET_GUID);
 			if (packet->guid!=GetMyGUIDUnified())
 				PushBitStream(&bsOut);
 		}
@@ -2776,7 +2776,7 @@ void TeamManager::OnSetMemberLimit(Packet *packet, TM_World *world)
 			if (packet->guid==GetMyGUIDUnified())
 				world->BroadcastToParticipants(packet->data, packet->length, packet->guid);
 			else
-				world->BroadcastToParticipants(packet->data, packet->length, UNASSIGNED_RAKNET_GUID);
+				world->BroadcastToParticipants(packet->data, packet->length, UNASSIGNED_UNCNET_GUID);
 			world->FillRequestedSlots();
 			world->KickExcessMembers(noTeamId);
 		}
@@ -2804,7 +2804,7 @@ void TeamManager::OnSetJoinPermissions(Packet *packet, TM_World *world)
 			if (packet->guid==GetMyGUIDUnified())
 				world->BroadcastToParticipants(packet->data, packet->length, packet->guid);
 			else
-				world->BroadcastToParticipants(packet->data, packet->length, UNASSIGNED_RAKNET_GUID);
+				world->BroadcastToParticipants(packet->data, packet->length, UNASSIGNED_UNCNET_GUID);
 			world->FillRequestedSlots();
 		}
 	}
@@ -2827,7 +2827,7 @@ void TeamManager::OnSetBalanceTeams(Packet *packet, TM_World *world)
 		if (packet->guid==GetMyGUIDUnified())
 			world->BroadcastToParticipants(packet->data, packet->length, packet->guid);
 		else
-			world->BroadcastToParticipants(packet->data, packet->length, UNASSIGNED_RAKNET_GUID);
+			world->BroadcastToParticipants(packet->data, packet->length, UNASSIGNED_UNCNET_GUID);
 		
 		if (balanceTeams)
 			world->EnforceTeamBalance(noTeamId);
@@ -2849,5 +2849,5 @@ void TeamManager::OnSetBalanceTeamsInitial(Packet *packet, TM_World *world)
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-#endif // _RAKNET_SUPPORT_TeamManager==1
+#endif // _UNCNET_SUPPORT_TeamManager==1
 

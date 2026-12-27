@@ -9,14 +9,14 @@
  */
 
 /// \file
-/// \brief All the message identifiers used by RakNet.  Message identifiers comprise the first byte of any message.
+/// \brief All the message identifiers used by UncNet.  Message identifiers comprise the first byte of any message.
 ///
 
 
 #ifndef __MESSAGE_IDENTIFIERS_H
 #define __MESSAGE_IDENTIFIERS_H 
 
-#if defined(RAKNET_USE_CUSTOM_PACKET_IDS)
+#if defined(UNCNET_USE_CUSTOM_PACKET_IDS)
 #include "CustomPacketIdentifiers.h"
 #else
 
@@ -36,7 +36,7 @@ enum OutOfBandIdentifiers
 	ID_NAT_PONG,
 };
 
-/// You should not edit the file MessageIdentifiers.h as it is a part of RakNet static library
+/// You should not edit the file MessageIdentifiers.h as it is a part of UncNet static library
 /// To define your own message id, define an enum following the code example that follows. 
 ///
 /// \code
@@ -47,7 +47,7 @@ enum OutOfBandIdentifiers
 /// };
 /// \endcode 
 ///
-/// \note All these enumerations should be casted to (unsigned char) before writing them to RakNet::BitStream
+/// \note All these enumerations should be casted to (unsigned char) before writing them to UncNet::BitStream
 enum DefaultMessageIDTypes
 {
 	//
@@ -127,17 +127,17 @@ enum DefaultMessageIDTypes
 	ID_CONNECTION_BANNED,
 	/// RakPeer - The remote system is using a password and has refused our connection because we did not set the correct password.
 	ID_INVALID_PASSWORD,
-	// RAKNET_PROTOCOL_VERSION in RakNetVersion.h does not match on the remote system what we have on our system
+	// UNCNET_PROTOCOL_VERSION in UncNetVersion.h does not match on the remote system what we have on our system
 	// This means the two systems cannot communicate.
-	// The 2nd byte of the message contains the value of RAKNET_PROTOCOL_VERSION for the remote system
+	// The 2nd byte of the message contains the value of UNCNET_PROTOCOL_VERSION for the remote system
 	ID_INCOMPATIBLE_PROTOCOL_VERSION,
 	// Means that this IP address connected recently, and can't connect again as a security measure. See
 	/// RakPeer::SetLimitIPConnectionFrequency()
 	ID_IP_RECENTLY_CONNECTED,
-	/// RakPeer - The sizeof(RakNetTime) bytes following this byte represent a value which is automatically modified by the difference
+	/// RakPeer - The sizeof(UncNetTime) bytes following this byte represent a value which is automatically modified by the difference
 	/// in system times between the sender and the recipient. Requires that you call SetOccasionalPing.
 	ID_TIMESTAMP,
-    /// RakPeer - Pong from an unconnected system.  First byte is ID_UNCONNECTED_PONG, second sizeof(RakNet::TimeMS) bytes is the ping,
+    /// RakPeer - Pong from an unconnected system.  First byte is ID_UNCONNECTED_PONG, second sizeof(UncNet::TimeMS) bytes is the ping,
 	/// following bytes is system specific enumeration data.
 	/// Read using bitstreams
 	ID_UNCONNECTED_PONG,
@@ -156,7 +156,7 @@ enum DefaultMessageIDTypes
 	/// ConnectionGraph2 plugin - In a client/server environment, a client other than ourselves has been forcefully dropped.
 	///  Packet::systemAddress is modified to reflect the systemAddress of this client.
 	ID_REMOTE_CONNECTION_LOST,
-	/// ConnectionGraph2 plugin: Bytes 1-4 = count. for (count items) contains {SystemAddress, RakNetGUID, 2 byte ping}
+	/// ConnectionGraph2 plugin: Bytes 1-4 = count. for (count items) contains {SystemAddress, UncNetGUID, 2 byte ping}
 	ID_REMOTE_NEW_INCOMING_CONNECTION,
 
 	/// FileListTransfer plugin - Setup data
@@ -169,7 +169,7 @@ enum DefaultMessageIDTypes
 	/// DirectoryDeltaTransfer plugin - Request from a remote system for a download of a directory
 	ID_DDT_DOWNLOAD_REQUEST,
 	
-	/// RakNetTransport plugin - Transport provider message, used for remote console
+	/// UncNetTransport plugin - Transport provider message, used for remote console
 	ID_TRANSPORT_STRING,
 
  	/// ReplicaManager plugin - Create an object
@@ -228,17 +228,17 @@ enum DefaultMessageIDTypes
 	//ID_NAT_GROUP_PUNCHTHROUGH_FAILURE_NOTIFICATION,
 
 	/// NATPunchthrough plugin: Destination system is not connected to the server. Bytes starting at offset 1 contains the
-	///  RakNetGUID destination field of NatPunchthroughClient::OpenNAT().
+	///  UncNetGUID destination field of NatPunchthroughClient::OpenNAT().
 	ID_NAT_TARGET_NOT_CONNECTED,
 	/// NATPunchthrough plugin: Destination system is not responding to ID_NAT_GET_MOST_RECENT_PORT. Possibly the plugin is not installed.
-	///  Bytes starting at offset 1 contains the RakNetGUID  destination field of NatPunchthroughClient::OpenNAT().
+	///  Bytes starting at offset 1 contains the UncNetGUID  destination field of NatPunchthroughClient::OpenNAT().
 	ID_NAT_TARGET_UNRESPONSIVE,
 	/// NATPunchthrough plugin: The server lost the connection to the destination system while setting up punchthrough.
-	///  Possibly the plugin is not installed. Bytes starting at offset 1 contains the RakNetGUID  destination
+	///  Possibly the plugin is not installed. Bytes starting at offset 1 contains the UncNetGUID  destination
 	///  field of NatPunchthroughClient::OpenNAT().
 	ID_NAT_CONNECTION_TO_TARGET_LOST,
 	/// NATPunchthrough plugin: This punchthrough is already in progress. Possibly the plugin is not installed.
-	///  Bytes starting at offset 1 contains the RakNetGUID destination field of NatPunchthroughClient::OpenNAT().
+	///  Bytes starting at offset 1 contains the UncNetGUID destination field of NatPunchthroughClient::OpenNAT().
 	ID_NAT_ALREADY_IN_PROGRESS,
 	/// NATPunchthrough plugin: This message is generated on the local system, and does not come from the network.
 	///  packet::guid contains the destination field of NatPunchthroughClient::OpenNAT(). Byte 1 contains 1 if you are the sender, 0 if not
@@ -282,9 +282,9 @@ enum DefaultMessageIDTypes
 	ID_LOBBY2_SEND_MESSAGE,
 	ID_LOBBY2_SERVER_ERROR,
 
-	/// Informs user of a new host GUID. Packet::Guid contains this new host RakNetGuid. The old host can be read out using BitStream->Read(RakNetGuid) starting on byte 1
+	/// Informs user of a new host GUID. Packet::Guid contains this new host UncNetGuid. The old host can be read out using BitStream->Read(UncNetGuid) starting on byte 1
 	/// This is not returned until connected to a remote system
-	/// If the oldHost is UNASSIGNED_RAKNET_GUID, then this is the first time the host has been determined
+	/// If the oldHost is UNASSIGNED_UNCNET_GUID, then this is the first time the host has been determined
 	ID_FCM2_NEW_HOST,
 	/// \internal For FullyConnectedMesh2 plugin
 	ID_FCM2_REQUEST_FCMGUID,
@@ -349,9 +349,9 @@ enum DefaultMessageIDTypes
 	///
 	/// Connect as follows:
 	///
-	/// RakNet::BitStream bs(packet->data, packet->length, false);
+	/// UncNet::BitStream bs(packet->data, packet->length, false);
 	/// bs.IgnoreBytes(sizeof(MessageID));
-	/// RakNetGUID endpointGuid;
+	/// UncNetGUID endpointGuid;
 	/// bs.Read(endpointGuid);
 	/// unsigned short sourceToDestPort;
 	/// bs.Read(sourceToDestPort);
@@ -385,7 +385,7 @@ enum DefaultMessageIDTypes
 
 	/// The password we used to challenge the other system passed, meaning the other system has called TwoWayAuthentication::AddPassword() with the same password we passed to TwoWayAuthentication::Challenge()
 	/// You can read the identifier used to challenge as follows:
-	/// RakNet::BitStream bs(packet->data, packet->length, false); bs.IgnoreBytes(sizeof(RakNet::MessageID)); RakNet::RakString password; bs.Read(password);
+	/// UncNet::BitStream bs(packet->data, packet->length, false); bs.IgnoreBytes(sizeof(UncNet::MessageID)); UncNet::RakString password; bs.Read(password);
 	ID_TWO_WAY_AUTHENTICATION_INCOMING_CHALLENGE_SUCCESS,
 	ID_TWO_WAY_AUTHENTICATION_OUTGOING_CHALLENGE_SUCCESS,
 	/// A remote system sent us a challenge using TwoWayAuthentication::Challenge(), and the challenge failed.
@@ -393,11 +393,11 @@ enum DefaultMessageIDTypes
 	ID_TWO_WAY_AUTHENTICATION_INCOMING_CHALLENGE_FAILURE,
 	/// The other system did not add the password we used to TwoWayAuthentication::AddPassword()
 	/// You can read the identifier used to challenge as follows:
-	/// RakNet::BitStream bs(packet->data, packet->length, false); bs.IgnoreBytes(sizeof(MessageID)); RakNet::RakString password; bs.Read(password);
+	/// UncNet::BitStream bs(packet->data, packet->length, false); bs.IgnoreBytes(sizeof(MessageID)); UncNet::RakString password; bs.Read(password);
 	ID_TWO_WAY_AUTHENTICATION_OUTGOING_CHALLENGE_FAILURE,
 	/// The other system did not respond within a timeout threshhold. Either the other system is not running the plugin or the other system was blocking on some operation for a long time.
 	/// You can read the identifier used to challenge as follows:
-	/// RakNet::BitStream bs(packet->data, packet->length, false); bs.IgnoreBytes(sizeof(MessageID)); RakNet::RakString password; bs.Read(password);
+	/// UncNet::BitStream bs(packet->data, packet->length, false); bs.IgnoreBytes(sizeof(MessageID)); UncNet::RakString password; bs.Read(password);
 	ID_TWO_WAY_AUTHENTICATION_OUTGOING_CHALLENGE_TIMEOUT,
 	/// \internal
 	ID_TWO_WAY_AUTHENTICATION_NEGOTIATION,
@@ -432,6 +432,6 @@ enum DefaultMessageIDTypes
  
 };
 
-#endif // RAKNET_USE_CUSTOM_PACKET_IDS
+#endif // UNCNET_USE_CUSTOM_PACKET_IDS
 
 #endif

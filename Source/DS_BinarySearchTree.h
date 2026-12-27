@@ -27,7 +27,7 @@
 #endif
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	/**
@@ -68,7 +68,7 @@ namespace DataStructures
 	 * A.Add(10);
 	 * A.Add(15);
 	 * A.Add(5);
-	 * int* array = RakNet::OP_NEW<int >(A.Size(), _FILE_AND_LINE_ );
+	 * int* array = UncNet::OP_NEW<int >(A.Size(), _FILE_AND_LINE_ );
 	 * A.DisplayInorder(array);
 	 * array[0]; // returns 5
 	 * array[1]; // returns 10
@@ -573,8 +573,8 @@ namespace DataStructures
 					parent->right = 0;
 			}
 			
-			RakNet::OP_DELETE(node_to_delete->item, file, line);
-			RakNet::OP_DELETE(node_to_delete, file, line);
+			UncNet::OP_DELETE(node_to_delete->item, file, line);
+			UncNet::OP_DELETE(node_to_delete, file, line);
 			BinarySearchTree_size--;
 			return parent;
 		}
@@ -593,9 +593,9 @@ namespace DataStructures
 				else
 					root = current->right; // Without a parent this must be the root node
 					
-				RakNet::OP_DELETE(node_to_delete->item, file, line);
+				UncNet::OP_DELETE(node_to_delete->item, file, line);
 				
-				RakNet::OP_DELETE(node_to_delete, file, line);
+				UncNet::OP_DELETE(node_to_delete, file, line);
 				
 				BinarySearchTree_size--;
 				
@@ -616,9 +616,9 @@ namespace DataStructures
 					else
 						root = current->left; // Without a parent this must be the root node
 						
-					RakNet::OP_DELETE(node_to_delete->item, file, line);
+					UncNet::OP_DELETE(node_to_delete->item, file, line);
 					
-					RakNet::OP_DELETE(node_to_delete, file, line);
+					UncNet::OP_DELETE(node_to_delete, file, line);
 					
 					BinarySearchTree_size--;
 					
@@ -637,7 +637,7 @@ namespace DataStructures
 						current = current->left;
 					}
 					
-					// Replace the value held by the node to RakNet::OP_DELETE(with the value pointed to by current, _FILE_AND_LINE_);
+					// Replace the value held by the node to UncNet::OP_DELETE(with the value pointed to by current, _FILE_AND_LINE_);
 					*( node_to_delete->item ) = *( current->item );
 					
 					// Delete current.
@@ -649,9 +649,9 @@ namespace DataStructures
 						else
 							parent->left = 0;
 							
-						RakNet::OP_DELETE(current->item, file, line);
+						UncNet::OP_DELETE(current->item, file, line);
 						
-						RakNet::OP_DELETE(current, file, line);
+						UncNet::OP_DELETE(current, file, line);
 						
 						BinarySearchTree_size--;
 						
@@ -667,9 +667,9 @@ namespace DataStructures
 						else
 							parent->left = current->right;
 							
-						RakNet::OP_DELETE(current->item, file, line);
+						UncNet::OP_DELETE(current->item, file, line);
 						
-						RakNet::OP_DELETE(current, file, line);
+						UncNet::OP_DELETE(current, file, line);
 						
 						BinarySearchTree_size--;
 						
@@ -691,8 +691,8 @@ namespace DataStructures
 		if ( BinarySearchTree_size == 0 )
 		{
 			BinarySearchTree_size = 1;
-			root = RakNet::OP_NEW<typename BinarySearchTree::node>( file, line );
-			root->item = RakNet::OP_NEW<BinarySearchTreeType>( file, line );
+			root = UncNet::OP_NEW<typename BinarySearchTree::node>( file, line );
+			root->item = UncNet::OP_NEW<BinarySearchTreeType>( file, line );
 			*( root->item ) = input;
 			root->left = 0;
 			root->right = 0;
@@ -715,8 +715,8 @@ namespace DataStructures
 				{
 					if ( current->left == 0 )
 					{
-						current->left = RakNet::OP_NEW<typename BinarySearchTree::node>( file, line );
-						current->left->item = RakNet::OP_NEW<BinarySearchTreeType>( file, line );
+						current->left = UncNet::OP_NEW<typename BinarySearchTree::node>( file, line );
+						current->left->item = UncNet::OP_NEW<BinarySearchTreeType>( file, line );
 						current = current->left;
 						current->left = 0;
 						current->right = 0;
@@ -737,8 +737,8 @@ namespace DataStructures
 					{
 						if ( current->right == 0 )
 						{
-							current->right = RakNet::OP_NEW<typename BinarySearchTree::node>( file, line );
-							current->right->item = RakNet::OP_NEW<BinarySearchTreeType>( file, line );
+							current->right = UncNet::OP_NEW<typename BinarySearchTree::node>( file, line );
+							current->right->item = UncNet::OP_NEW<BinarySearchTreeType>( file, line );
 							current = current->right;
 							current->left = 0;
 							current->right = 0;
@@ -1091,8 +1091,8 @@ namespace DataStructures
 		{
 			if ( BinarySearchTree_size == 1 )
 			{
-				RakNet::OP_DELETE(root->item, file, line);
-				RakNet::OP_DELETE(root, file, line);
+				UncNet::OP_DELETE(root->item, file, line);
+				UncNet::OP_DELETE(root, file, line);
 				root = 0;
 				BinarySearchTree_size = 0;
 			}
@@ -1120,9 +1120,9 @@ namespace DataStructures
 						else
 							parent->right = 0;
 							
-						RakNet::OP_DELETE(current->item, file, line);
+						UncNet::OP_DELETE(current->item, file, line);
 						
-						RakNet::OP_DELETE(current, file, line);
+						UncNet::OP_DELETE(current, file, line);
 						
 						current = parent;
 						

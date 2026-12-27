@@ -9,14 +9,14 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_CloudClient==1 || _RAKNET_SUPPORT_CloudServer==1
+#if _UNCNET_SUPPORT_CloudClient==1 || _UNCNET_SUPPORT_CloudServer==1
 
 #include "CloudCommon.h"
 #include "BitStream.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
-int RakNet::CloudKeyComp(const CloudKey &key, const CloudKey &data)
+int UncNet::CloudKeyComp(const CloudKey &key, const CloudKey &data)
 {
 	if (key.primaryKey < data.primaryKey)
 		return -1;
@@ -31,11 +31,11 @@ int RakNet::CloudKeyComp(const CloudKey &key, const CloudKey &data)
 
 CloudQueryRow* CloudAllocator::AllocateCloudQueryRow(void)
 {
-	return RakNet::OP_NEW<CloudQueryRow>(_FILE_AND_LINE_);
+	return UncNet::OP_NEW<CloudQueryRow>(_FILE_AND_LINE_);
 }
 void CloudAllocator::DeallocateCloudQueryRow(CloudQueryRow *row)
 {
-	RakNet::OP_DELETE(row,_FILE_AND_LINE_);
+	UncNet::OP_DELETE(row,_FILE_AND_LINE_);
 }
 unsigned char *CloudAllocator::AllocateRowData(uint32_t bytesNeededForData)
 {
@@ -166,4 +166,4 @@ void CloudQueryResult::Serialize(bool writeToBitstream, BitStream *bitStream, Cl
 	SerializeCloudQueryRows(writeToBitstream, numRows, bitStream, allocator);
 }
 
-#endif // #if _RAKNET_SUPPORT_CloudMemoryClient==1 || _RAKNET_SUPPORT_CloudMemoryServer==1
+#endif // #if _UNCNET_SUPPORT_CloudMemoryClient==1 || _UNCNET_SUPPORT_CloudMemoryServer==1

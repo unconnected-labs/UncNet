@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_TelnetTransport==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_TelnetTransport==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #include "TelnetTransport.h"
 #include "TCPInterface.h"
@@ -26,7 +26,7 @@
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(TelnetTransport,TelnetTransport);
 
@@ -57,9 +57,9 @@ void TelnetTransport::Stop(void)
 	tcpInterface->Stop();
 	unsigned i;
 	for (i=0; i < remoteClients.Size(); i++)
-		RakNet::OP_DELETE(remoteClients[i], _FILE_AND_LINE_);
+		UncNet::OP_DELETE(remoteClients[i], _FILE_AND_LINE_);
 	remoteClients.Clear(false, _FILE_AND_LINE_);
-	RakNet::OP_DELETE(tcpInterface, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(tcpInterface, _FILE_AND_LINE_);
 	tcpInterface=0;
 }
 void TelnetTransport::Send(  SystemAddress systemAddress, const char *data,... )
@@ -113,9 +113,9 @@ Packet* TelnetTransport::Receive( void )
 		unsigned i;
 		for (i=0; i < p->length; i++)
 		{
-			RAKNET_DEBUG_PRINTF("%i ", p->data[i]);
+			UNCNET_DEBUG_PRINTF("%i ", p->data[i]);
 		}
-		RAKNET_DEBUG_PRINTF("\n");
+		UNCNET_DEBUG_PRINTF("\n");
 		tcpInterface->DeallocatePacket(p);
 		return 0;
 	}
@@ -290,7 +290,7 @@ SystemAddress TelnetTransport::HasLostConnection(void)
 		{
 			if (remoteClients[i]->systemAddress==systemAddress)
 			{
-				RakNet::OP_DELETE(remoteClients[i], _FILE_AND_LINE_);
+				UncNet::OP_DELETE(remoteClients[i], _FILE_AND_LINE_);
 				remoteClients[i]=remoteClients[remoteClients.Size()-1];
 				remoteClients.RemoveFromEnd();
 			}
@@ -340,7 +340,7 @@ bool TelnetTransport::ReassembleLine(TelnetTransport::TelnetClient* remoteClient
 		remoteClient->textInput[remoteClient->cursorPosition]=0;
 		remoteClient->cursorPosition=0;
 #ifdef _PRINTF_DEBUG
-		RAKNET_DEBUG_PRINTF("[Done] %s\n", remoteClient->textInput);
+		UNCNET_DEBUG_PRINTF("[Done] %s\n", remoteClient->textInput);
 #endif
 		return true;
 	}
@@ -350,7 +350,7 @@ bool TelnetTransport::ReassembleLine(TelnetTransport::TelnetClient* remoteClient
 		{
 			remoteClient->textInput[--remoteClient->cursorPosition]=0;
 #ifdef _PRINTF_DEBUG
-			RAKNET_DEBUG_PRINTF("[Back] %s\n", remoteClient->textInput);
+			UNCNET_DEBUG_PRINTF("[Back] %s\n", remoteClient->textInput);
 #endif
 		}
 	}
@@ -360,7 +360,7 @@ bool TelnetTransport::ReassembleLine(TelnetTransport::TelnetClient* remoteClient
 		{
 			remoteClient->textInput[remoteClient->cursorPosition++]=c;
 #ifdef _PRINTF_DEBUG
-			RAKNET_DEBUG_PRINTF("[Norm] %s\n", remoteClient->textInput);
+			UNCNET_DEBUG_PRINTF("[Norm] %s\n", remoteClient->textInput);
 #endif
 		}
 	}
@@ -371,4 +371,4 @@ bool TelnetTransport::ReassembleLine(TelnetTransport::TelnetClient* remoteClient
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

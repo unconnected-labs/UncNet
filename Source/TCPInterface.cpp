@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_TCPInterface==1
 
 /// \file
 /// \brief A simple TCP based server allowing sends and receives.  Can be connected to by a telnet client.
@@ -49,7 +49,7 @@
 #ifdef _WIN32
 #include "WSAStartupSingleton.h"
 #endif
-namespace RakNet
+namespace UncNet
 {
 RAK_THREAD_DECLARATION(UpdateTCPInterfaceLoop);
 RAK_THREAD_DECLARATION(ConnectionAttemptLoop);
@@ -58,7 +58,7 @@ RAK_THREAD_DECLARATION(ConnectionAttemptLoop);
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(TCPInterface,TCPInterface);
 
@@ -71,7 +71,7 @@ TCPInterface::TCPInterface()
 	remoteClientsLength=0;
 
 	StringCompressor::AddReference();
-	RakNet::StringTable::AddReference();
+	UncNet::StringTable::AddReference();
 
 #if OPEN_SSL_CLIENT_SUPPORT==1
 	ctx=0;
@@ -89,17 +89,17 @@ TCPInterface::~TCPInterface()
 	WSAStartupSingleton::Deref();
 #endif
 
-	RakNet::OP_DELETE_ARRAY(remoteClients,_FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(remoteClients,_FILE_AND_LINE_);
 
 	StringCompressor::RemoveReference();
-	RakNet::StringTable::RemoveReference();
+	UncNet::StringTable::RemoveReference();
 }
 #if !defined(WINDOWS_STORE_RT)
 bool TCPInterface::CreateListenSocket(unsigned short port, unsigned short maxIncomingConnections, unsigned short socketFamily, const char *bindAddress)
 {
 	(void) maxIncomingConnections;
 	(void) socketFamily;
-#if RAKNET_SUPPORT_IPV6!=1
+#if UNCNET_SUPPORT_IPV6!=1
 	listenSocket = socket__(AF_INET, SOCK_STREAM, 0);
 	if ((int)listenSocket ==-1)
 		return false;
@@ -165,7 +165,7 @@ bool TCPInterface::CreateListenSocket(unsigned short port, unsigned short maxInc
 	SocketLayer::SetSocketOptions(listenSocket, false, false);
 
 	listen__(listenSocket, maxIncomingConnections);
-#endif // #if RAKNET_SUPPORT_IPV6!=1
+#endif // #if UNCNET_SUPPORT_IPV6!=1
 
 	return true;
 }
@@ -209,7 +209,7 @@ bool TCPInterface::Start(unsigned short port, unsigned short maxIncomingConnecti
 	if (maxConnections==0)
 		maxConnections=1;
 	remoteClientsLength=maxConnections;
-	remoteClients=RakNet::OP_NEW_ARRAY<RemoteClient>(maxConnections,_FILE_AND_LINE_);
+	remoteClients=UncNet::OP_NEW_ARRAY<RemoteClient>(maxConnections,_FILE_AND_LINE_);
 
 
 	listenSocket=0;
@@ -230,7 +230,7 @@ bool TCPInterface::Start(unsigned short port, unsigned short maxIncomingConnecti
 
 
 
-	errorCode = RakNet::RakThread::Create(UpdateTCPInterfaceLoop, this, threadPriority);
+	errorCode = UncNet::RakThread::Create(UpdateTCPInterfaceLoop, this, threadPriority);
 
 
 	if (errorCode!=0)
@@ -303,7 +303,7 @@ void TCPInterface::Stop(void)
 #endif
 	}
 	remoteClientsLength=0;
-	RakNet::OP_DELETE_ARRAY(remoteClients,_FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(remoteClients,_FILE_AND_LINE_);
 	remoteClients=0;
 
 	incomingMessages.Clear(_FILE_AND_LINE_);
@@ -390,7 +390,7 @@ SystemAddress TCPInterface::Connect(const char* host, unsigned short remotePort,
 	}
 	else
 	{
-		ThisPtrPlusSysAddr *s = RakNet::OP_NEW<ThisPtrPlusSysAddr>( _FILE_AND_LINE_ );
+		ThisPtrPlusSysAddr *s = UncNet::OP_NEW<ThisPtrPlusSysAddr>( _FILE_AND_LINE_ );
 		s->systemAddress.FromStringExplicitPort(host,remotePort);
 		s->systemAddress.systemIndex=(SystemIndex) newRemoteClientIndex;
 		if (bindAddress)
@@ -406,11 +406,11 @@ SystemAddress TCPInterface::Connect(const char* host, unsigned short remotePort,
 
 
 
-		errorCode = RakNet::RakThread::Create(ConnectionAttemptLoop, s, threadPriority);
+		errorCode = UncNet::RakThread::Create(ConnectionAttemptLoop, s, threadPriority);
 
 		if (errorCode!=0)
 		{
-			RakNet::OP_DELETE(s, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(s, _FILE_AND_LINE_);
 			failedConnectionAttempts.Push(s->systemAddress, _FILE_AND_LINE_ );
 		}
 		return UNASSIGNED_SYSTEM_ADDRESS;
@@ -582,7 +582,7 @@ void TCPInterface::CloseConnection( SystemAddress systemAddress )
 
 	unsigned int i;
 	for (i=0; i < messageHandlerList.Size(); i++)
-		messageHandlerList[i]->OnClosedConnection(systemAddress, UNASSIGNED_RAKNET_GUID, LCR_CLOSED_BY_USER);
+		messageHandlerList[i]->OnClosedConnection(systemAddress, UNASSIGNED_UNCNET_GUID, LCR_CLOSED_BY_USER);
 
 	if (systemAddress.systemIndex<remoteClientsLength && remoteClients[systemAddress.systemIndex].systemAddress==systemAddress)
 	{
@@ -625,17 +625,17 @@ void TCPInterface::DeallocatePacket( Packet *packet )
 	{
 		// Came from userspace AllocatePacket
 		rakFree_Ex(packet->data, _FILE_AND_LINE_ );
-		RakNet::OP_DELETE(packet, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(packet, _FILE_AND_LINE_);
 	}
 }
 Packet* TCPInterface::AllocatePacket(unsigned dataSize)
 {
-	Packet*p = RakNet::OP_NEW<Packet>(_FILE_AND_LINE_);
+	Packet*p = UncNet::OP_NEW<Packet>(_FILE_AND_LINE_);
 	p->data=(unsigned char*) rakMalloc_Ex(dataSize,_FILE_AND_LINE_);
 	p->length=dataSize;
 	p->bitSize=BYTES_TO_BITS(dataSize);
 	p->deleteData=false;
-	p->guid=UNASSIGNED_RAKNET_GUID;
+	p->guid=UNASSIGNED_UNCNET_GUID;
 	p->systemAddress=UNASSIGNED_SYSTEM_ADDRESS;
 	p->systemAddress.systemIndex=(SystemIndex)-1;
 	return p;
@@ -663,7 +663,7 @@ SystemAddress TCPInterface::HasCompletedConnectionAttempt(void)
 	{
 		unsigned int i;
 		for (i=0; i < messageHandlerList.Size(); i++)
-			messageHandlerList[i]->OnNewConnection(sysAddr, UNASSIGNED_RAKNET_GUID, true);
+			messageHandlerList[i]->OnNewConnection(sysAddr, UNASSIGNED_UNCNET_GUID, true);
 	}
 
 	return sysAddr;
@@ -703,7 +703,7 @@ SystemAddress TCPInterface::HasNewIncomingConnection(void)
 
 		unsigned int i;
 		for (i=0; i < messageHandlerList.Size(); i++)
-			messageHandlerList[i]->OnNewConnection(out2, UNASSIGNED_RAKNET_GUID, true);
+			messageHandlerList[i]->OnNewConnection(out2, UNASSIGNED_UNCNET_GUID, true);
 
 		return *out;
 	}
@@ -723,7 +723,7 @@ SystemAddress TCPInterface::HasLostConnection(void)
 
 		unsigned int i;
 		for (i=0; i < messageHandlerList.Size(); i++)
-			messageHandlerList[i]->OnClosedConnection(out2, UNASSIGNED_RAKNET_GUID, LCR_DISCONNECTION_NOTIFICATION);
+			messageHandlerList[i]->OnClosedConnection(out2, UNASSIGNED_UNCNET_GUID, LCR_DISCONNECTION_NOTIFICATION);
 
 		return *out;
 	}
@@ -791,7 +791,7 @@ __TCPSOCKET__ TCPInterface::SocketConnect(const char* host, unsigned short remot
 	(void) connectResult;
 	(void) socketFamily;
 
-#if RAKNET_SUPPORT_IPV6!=1
+#if UNCNET_SUPPORT_IPV6!=1
 	sockaddr_in serverAddress;
 
 
@@ -867,7 +867,7 @@ __TCPSOCKET__ TCPInterface::SocketConnect(const char* host, unsigned short remot
 	connectResult=connect__(sockfd, res->ai_addr, res->ai_addrlen);
 	freeaddrinfo(res); // free the linked-list
 
-#endif // #if RAKNET_SUPPORT_IPV6!=1
+#endif // #if UNCNET_SUPPORT_IPV6!=1
 
 	if (connectResult==-1)
 	{
@@ -886,7 +886,7 @@ __TCPSOCKET__ TCPInterface::SocketConnect(const char* host, unsigned short remot
 #endif  // __native_client__
 }
 
-RAK_THREAD_DECLARATION(RakNet::ConnectionAttemptLoop)
+RAK_THREAD_DECLARATION(UncNet::ConnectionAttemptLoop)
 {
 
 
@@ -899,7 +899,7 @@ RAK_THREAD_DECLARATION(RakNet::ConnectionAttemptLoop)
 	TCPInterface *tcpInterface = s->tcpInterface;
 	int newRemoteClientIndex=systemAddress.systemIndex;
 	unsigned short socketFamily = s->socketFamily;
-	RakNet::OP_DELETE(s, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(s, _FILE_AND_LINE_);
 
 	char str1[64];
 	systemAddress.ToString(false, str1);
@@ -934,7 +934,7 @@ RAK_THREAD_DECLARATION(RakNet::ConnectionAttemptLoop)
 
 }
 
-RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
+RAK_THREAD_DECLARATION(UncNet::UpdateTCPInterfaceLoop)
 {
 
 
@@ -950,7 +950,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 	fd_set readFD, exceptionFD, writeFD;
 	sts->threadRunning.Increment();
 
-#if RAKNET_SUPPORT_IPV6!=1
+#if UNCNET_SUPPORT_IPV6!=1
 	sockaddr_in sockAddr;
 	int sockAddrSize = sizeof(sockAddr);
 #else
@@ -1073,7 +1073,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 						{
 							sts->remoteClients[newRemoteClientIndex].socket=newSock;
 
-#if RAKNET_SUPPORT_IPV6!=1
+#if UNCNET_SUPPORT_IPV6!=1
 							sts->remoteClients[newRemoteClientIndex].systemAddress.address.addr4.sin_addr.s_addr=sockAddr.sin_addr.s_addr;
 							sts->remoteClients[newRemoteClientIndex].systemAddress.SetPortNetworkOrder( sockAddr.sin_port);
 							sts->remoteClients[newRemoteClientIndex].systemAddress.systemIndex=newRemoteClientIndex;
@@ -1089,7 +1089,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 							//	sts->remoteClients[newRemoteClientIndex].systemAddress.address.addr6.sin6_port=ntohs( sts->remoteClients[newRemoteClientIndex].systemAddress.address.addr6.sin6_port );
 							}
 
-#endif // #if RAKNET_SUPPORT_IPV6!=1
+#endif // #if UNCNET_SUPPORT_IPV6!=1
 							sts->remoteClients[newRemoteClientIndex].SetActive(true);
 							sts->remoteClients[newRemoteClientIndex].isActiveMutex.Unlock();
 
@@ -1110,7 +1110,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 				else
 				{
 #ifdef _DO_PRINTF
-					RAKNET_DEBUG_PRINTF("Error: connection failed\n");
+					UNCNET_DEBUG_PRINTF("Error: connection failed\n");
 #endif
 				}
 			}
@@ -1120,7 +1120,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 				int err;
 				int errlen = sizeof(err);
 				getsockopt__(sts->listenSocket, SOL_SOCKET, SO_ERROR,(char*)&err, &errlen);
-				RAKNET_DEBUG_PRINTF("Socket error %s on listening socket\n", err);
+				UNCNET_DEBUG_PRINTF("Socket error %s on listening socket\n", err);
 #endif
 			}
 			
@@ -1151,7 +1151,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 // 							getsockopt__(sts->listenSocket, SOL_SOCKET, SO_ERROR,(char*)&err, &errlen);
 // 							in_addr in;
 // 							in.s_addr = sts->remoteClients[i].systemAddress.binaryAddress;
-// 							RAKNET_DEBUG_PRINTF("Socket error %i on %s:%i\n", err,inet_ntoa( in ), sts->remoteClients[i].systemAddress.GetPort() );
+// 							UNCNET_DEBUG_PRINTF("Socket error %i on %s:%i\n", err,inet_ntoa( in ), sts->remoteClients[i].systemAddress.GetPort() );
 // 						}
 // 						
 // #endif
@@ -1180,7 +1180,7 @@ RAK_THREAD_DECLARATION(RakNet::UpdateTCPInterfaceLoop)
 								incomingMessage=sts->incomingMessages.Allocate( _FILE_AND_LINE_ );
 								incomingMessage->data = (unsigned char*) rakMalloc_Ex( len+1, _FILE_AND_LINE_ );
 								memcpy(incomingMessage->data, data, len);
-								incomingMessage->data[len]=0; // Null terminate this so we can print it out as regular strings.  This is different from RakNet which does not do this.
+								incomingMessage->data[len]=0; // Null terminate this so we can print it out as regular strings.  This is different from UncNet which does not do this.
 								// printf("RECV: %s\n",incomingMessage->data);
 								/*
 								if (1)
@@ -1436,4 +1436,4 @@ int RemoteClient::Recv(char *data, const int dataSize)
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

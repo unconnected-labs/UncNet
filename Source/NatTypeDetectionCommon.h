@@ -18,13 +18,13 @@
 
 #include "NativeFeatureIncludes.h"
 
-#if _RAKNET_SUPPORT_NatTypeDetectionServer==1 || _RAKNET_SUPPORT_NatTypeDetectionClient==1
+#if _UNCNET_SUPPORT_NatTypeDetectionServer==1 || _UNCNET_SUPPORT_NatTypeDetectionClient==1
 
 #include "SocketIncludes.h"
-#include "RakNetTypes.h"
-#include "RakNetSocket2.h"
+#include "UncNetTypes.h"
+#include "UncNetSocket2.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 	/// All possible types of NATs (except NAT_TYPE_COUNT, which is an internal value) 
@@ -63,7 +63,7 @@ namespace RakNet
 	RAK_DLL_EXPORT const char * NATTypeDetectionResultToStringFriendly(NATTypeDetectionResult type);
 
 	/// \internal
-	RAK_DLL_EXPORT RakNetSocket2* CreateNonblockingBoundSocket(const char *bindAddr
+	RAK_DLL_EXPORT UncNetSocket2* CreateNonblockingBoundSocket(const char *bindAddr
 #ifdef __native_client__
 		,_PP_Instance_ chromeInstance
 #endif
@@ -71,9 +71,9 @@ namespace RakNet
 		);
 
 	/// \internal
-	//int NatTypeRecvFrom(char *data, RakNetSocket2* socket, SystemAddress &sender, RNS2EventHandler *eventHandler);
+	//int NatTypeRecvFrom(char *data, UncNetSocket2* socket, SystemAddress &sender, RNS2EventHandler *eventHandler);
 }
 
-#endif // #if _RAKNET_SUPPORT_NatTypeDetectionServer==1 || _RAKNET_SUPPORT_NatTypeDetectionClient==1
+#endif // #if _UNCNET_SUPPORT_NatTypeDetectionServer==1 || _UNCNET_SUPPORT_NatTypeDetectionClient==1
 
 #endif

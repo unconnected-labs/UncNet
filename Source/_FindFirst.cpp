@@ -21,8 +21,8 @@ static DataStructures::List< _findinfo_t* > fileInfo;
 */
 long _findfirst(const char *name, _finddata_t *f)
 {
-	RakNet::RakString nameCopy = name;
-        RakNet::RakString filter;
+	UncNet::RakString nameCopy = name;
+        UncNet::RakString filter;
 
         // This is linux only, so don't bother with '\'
 	const char* lastSep = strrchr(name,'/');
@@ -44,7 +44,7 @@ long _findfirst(const char *name, _finddata_t *f)
         
 	if(!dir) return -1;
 
-	_findinfo_t* fi = RakNet::OP_NEW<_findinfo_t>( _FILE_AND_LINE_ );
+	_findinfo_t* fi = UncNet::OP_NEW<_findinfo_t>( _FILE_AND_LINE_ );
 	fi->filter    = filter;
 	fi->dirName   = nameCopy;  // we need to remember this for stat()
 	fi->openedDir = dir;
@@ -107,10 +107,10 @@ int _findnext(long h, _finddata_t *f)
                 // a stat...  don't rely on entry->d_type, as this
                 // might be unavailable!
                 struct stat filestat;
-                RakNet::RakString fullPath = fi->dirName + entry->d_name;             
+                UncNet::RakString fullPath = fi->dirName + entry->d_name;             
                 if (stat(fullPath, &filestat) != 0)
                 {
-                    RAKNET_DEBUG_PRINTF("Cannot stat %s\n", fullPath.C_String());
+                    UNCNET_DEBUG_PRINTF("Cannot stat %s\n", fullPath.C_String());
                     continue;
                 }
 
@@ -153,7 +153,7 @@ int _findclose(long h)
     _findinfo_t* fi = fileInfo[h];
     closedir(fi->openedDir);
     fileInfo.RemoveAtIndex(h);
-    RakNet::OP_DELETE(fi, _FILE_AND_LINE_);
+    UncNet::OP_DELETE(fi, _FILE_AND_LINE_);
     return 0;   
 }
 #endif

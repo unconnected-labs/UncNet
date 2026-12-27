@@ -9,12 +9,12 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_LogCommandParser==1 && _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_LogCommandParser==1 && _UNCNET_SUPPORT_PacketLogger==1
 #include "PacketConsoleLogger.h"
 #include "LogCommandParser.h"
 #include <stdio.h>
 
-using namespace RakNet;
+using namespace UncNet;
 
 PacketConsoleLogger::PacketConsoleLogger()
 {
@@ -33,4 +33,4 @@ void PacketConsoleLogger::WriteLog(const char *str)
 		logCommandParser->WriteLog("PacketConsoleLogger", str);
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

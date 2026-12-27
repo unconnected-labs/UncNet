@@ -17,7 +17,7 @@
 #include "RakAssert.h"
 #include "RakAlloca.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 NetworkIDObject::NetworkIDObject()
 {

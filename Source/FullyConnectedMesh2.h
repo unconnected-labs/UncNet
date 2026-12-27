@@ -15,7 +15,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_FullyConnectedMesh2==1
+#if _UNCNET_SUPPORT_FullyConnectedMesh2==1
 
 #ifndef __FULLY_CONNECTED_MESH_2_H
 #define __FULLY_CONNECTED_MESH_2_H
@@ -29,7 +29,7 @@
 
 typedef int64_t FCM2Guid;
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -53,26 +53,26 @@ public:
 	/// \note This will not work on any console. It will also not work if NAT punchthrough is needed. Generally, this should be false and you should connect manually. It is here for legacy reasons.
 	/// \param[in] attemptConnection If true, we try to connect to any systems we are notified about with ID_REMOTE_NEW_INCOMING_CONNECTION, which comes from the ConnectionGraph2 plugin. Defaults to true.
 	/// \param[in] pw The password to use to connect with. Only used if \a attemptConnection is true
-	void SetConnectOnNewRemoteConnection(bool attemptConnection, RakNet::RakString pw);
+	void SetConnectOnNewRemoteConnection(bool attemptConnection, UncNet::RakString pw);
 
 	/// \brief The connected host is whichever system we are connected to that has been running the longest.
-	/// \details Will return UNASSIGNED_RAKNET_GUID if we are not connected to anyone, or if we are connected and are calculating the host
+	/// \details Will return UNASSIGNED_UNCNET_GUID if we are not connected to anyone, or if we are connected and are calculating the host
 	/// If includeCalculating is true, will return the estimated calculated host as long as the calculation is nearly complete
 	/// includeCalculating should be true if you are taking action based on another system becoming host, because not all host calculations may complete at the exact same time
 	/// \sa ConnectionGraph2::GetLowestAveragePingSystem() . If you need one system in the peer to peer group to relay data, have the host call this function after host migration, and use that system
 	/// \return System address of whichever system is host. 
-	RakNetGUID GetConnectedHost(void) const;
+	UncNetGUID GetConnectedHost(void) const;
 	SystemAddress GetConnectedHostAddr(void) const;
 
 	/// \return System address of whichever system is host. Always returns something, even though it may be our own system.
-	RakNetGUID GetHostSystem(void) const;
+	UncNetGUID GetHostSystem(void) const;
 
 	/// \return If our system is host
 	bool IsHostSystem(void) const;
 
 	/// Get the list of connected systems, from oldest connected to newest
 	/// This is also the order that the hosts will be chosen in
-	void GetHostOrder(DataStructures::List<RakNetGUID> &hostList);
+	void GetHostOrder(DataStructures::List<UncNetGUID> &hostList);
 
 	/// \param[in] includeCalculating If true, and we are currently calculating a new host, return the new host if the calculation is nearly complete
 	/// \return If our system is host
@@ -94,22 +94,22 @@ public:
 	/// \param[in] participant The new participant
 	/// \param[in] userContext Static data to be passed around with each participant, which can be queried with GetParticipantData().
 	/// \sa StartVerifiedJoin()
-	void AddParticipant(RakNetGUID rakNetGuid);
+	void AddParticipant(UncNetGUID uncNetGuid);
 
 	/// Get the participants added with AddParticipant()
 	/// \param[out] participantList Participants added with AddParticipant();
-	void GetParticipantList(DataStructures::List<RakNetGUID> &participantList);
+	void GetParticipantList(DataStructures::List<UncNetGUID> &participantList);
 
 	/// \brief Returns if a participant is in the participant list
-	/// \param[in] RakNetGUID of the participant to query
+	/// \param[in] UncNetGUID of the participant to query
 	/// \return True if in the list
-	bool HasParticipant(RakNetGUID participantGuid);
+	bool HasParticipant(UncNetGUID participantGuid);
 
 	/// \brief Reads userData written with SetMyContext()
-	/// \param[in] RakNetGUID of the participant to query
+	/// \param[in] UncNetGUID of the participant to query
 	/// \param[out] userContext Pointer to BitStream to be written to
 	/// \return True if data was written
-	// bool GetParticipantContext(RakNetGUID participantGuid, BitStream *userContext);
+	// bool GetParticipantContext(UncNetGUID participantGuid, BitStream *userContext);
 
 	/// Set data for other systems to read with GetParticipantContext
 	/// \param[in] userContext Pointer to BitStream to be read from
@@ -139,7 +139,7 @@ public:
 	/// StartVerifiedJoin() can manage the overhead of the negotiation involved so the programmer only has to deal with overall success or failure
 	///
 	/// Processing:
-	/// 1. Send the RakNetGUID and SystemAddress values of GetParticipantList() to the client with ID_FCM2_VERIFIED_JOIN_START
+	/// 1. Send the UncNetGUID and SystemAddress values of GetParticipantList() to the client with ID_FCM2_VERIFIED_JOIN_START
 	/// 2. The client, on ID_FCM2_VERIFIED_JOIN_START, can execute NatPunchthroughClient::OpenNAT() (optional), followed by RakPeerInterface::Connect() if punchthrough success, for each system returned from GetVerifiedJoinRequiredProcessingList()
 	/// 3. After all participants in step 2 have connected, failed to connect, or failed NatPunchthrough, the client automatically sends the results to the server.
 	/// 4. The server compares the results of the operations in step 2 with the values from GetParticpantList().
@@ -152,7 +152,7 @@ public:
 	///
 	/// \brief Notify the client of GetParticipantList() in order to connect to each of those systems until the mesh has been completed
 	/// \param[in] client The system to send ID_FCM2_VERIFIED_JOIN_START to
-	virtual void StartVerifiedJoin(RakNetGUID client);
+	virtual void StartVerifiedJoin(UncNetGUID client);
 	
 	/// \brief On ID_FCM2_VERIFIED_JOIN_CAPABLE , accept or reject the new connection
 	/// \code
@@ -164,35 +164,35 @@ public:
 	/// \sa WriteVJCUserData()
 	virtual void RespondOnVerifiedJoinCapable(Packet *packet, bool accept, BitStream *additionalData);
 
-	/// \brief On ID_FCM2_VERIFIED_JOIN_START, read the SystemAddress and RakNetGUID values of each system to connect to
+	/// \brief On ID_FCM2_VERIFIED_JOIN_START, read the SystemAddress and UncNetGUID values of each system to connect to
 	/// \code
 	/// DataStructures::List<SystemAddress> addresses;
-	/// DataStructures::List<RakNetGUID> guids;
+	/// DataStructures::List<UncNetGUID> guids;
 	/// fullyConnectedMesh->GetVerifiedJoinRequiredProcessingList(packet->guid, addresses, guids);
 	/// for (unsigned int i=0; i < addresses.Size(); i++)
 	///		rakPeer[i]->Connect(addresses[i].ToString(false), addresses[i].GetPort(), 0, 0);
 	/// \endcode
 	/// \param[in] host Which system sent ID_FCM2_VERIFIED_JOIN_START
 	/// \param[out] addresses SystemAddress values of systems to connect to. List has the same number and order as \a guids
-	/// \param[out] guids RakNetGUID values of systems to connect to. List has the same number and order as \a guids
+	/// \param[out] guids UncNetGUID values of systems to connect to. List has the same number and order as \a guids
 	/// \param[out] userData What was written with WriteVJSUserData
-	virtual void GetVerifiedJoinRequiredProcessingList(RakNetGUID host,
+	virtual void GetVerifiedJoinRequiredProcessingList(UncNetGUID host,
 		DataStructures::List<SystemAddress> &addresses,
-		DataStructures::List<RakNetGUID> &guids,
+		DataStructures::List<UncNetGUID> &guids,
 		DataStructures::List<BitStream*> &userData);
 
 	/// \brief On ID_FCM2_VERIFIED_JOIN_ACCEPTED, read additional data passed to RespondOnVerifiedJoinCapable()
 	/// \code
 	/// bool thisSystemAccepted;
-	/// DataStructures::List<RakNetGUID> systemsAccepted;
-	/// RakNet::BitStream additionalData;
+	/// DataStructures::List<UncNetGUID> systemsAccepted;
+	/// UncNet::BitStream additionalData;
 	/// fullyConnectedMesh->GetVerifiedJoinAcceptedAdditionalData(packet, &thisSystemAccepted, systemsAccepted, &additionalData);
 	/// \endcode
 	/// \param[in] packet Packet containing the ID_FCM2_VERIFIED_JOIN_ACCEPTED message
 	/// \param[out] thisSystemAccepted If true, it was this instance of RakPeerInterface that was accepted. If false, this is notification for another system
 	/// \param[out] systemsAccepted Which system(s) were added with AddParticipant(). If \a thisSystemAccepted is false, this list will only have length 1
 	/// \param[out] additionalData \a additionalData parameter passed to RespondOnVerifiedJoinCapable()
-	virtual void GetVerifiedJoinAcceptedAdditionalData(Packet *packet, bool *thisSystemAccepted, DataStructures::List<RakNetGUID> &systemsAccepted, BitStream *additionalData);
+	virtual void GetVerifiedJoinAcceptedAdditionalData(Packet *packet, bool *thisSystemAccepted, DataStructures::List<UncNetGUID> &systemsAccepted, BitStream *additionalData);
 
 	/// \brief On ID_FCM2_VERIFIED_JOIN_REJECTED, read additional data passed to RespondOnVerifiedJoinCapable()
 	/// \details This does not automatically close the connection. The following code will do so:
@@ -204,24 +204,24 @@ public:
 	virtual void GetVerifiedJoinRejectedAdditionalData(Packet *packet, BitStream *additionalData);
 
 	/// Override to write data when ID_FCM2_VERIFIED_JOIN_CAPABLE is sent
-	virtual void WriteVJCUserData(RakNet::BitStream *bsOut) {(void) bsOut;}
+	virtual void WriteVJCUserData(UncNet::BitStream *bsOut) {(void) bsOut;}
 
 	/// Use to read data written from WriteVJCUserData()
 	/// \code
-	/// RakNet::BitStream bsIn(packet->data,packet->length,false);
+	/// UncNet::BitStream bsIn(packet->data,packet->length,false);
 	/// FullyConnectedMesh2::SkipToVJCUserData(&bsIn);
 	/// // Your code here
-	static void SkipToVJCUserData(RakNet::BitStream *bsIn);
+	static void SkipToVJCUserData(UncNet::BitStream *bsIn);
 
 	/// Write custom user data to be sent with ID_FCM2_VERIFIED_JOIN_START, per user
 	/// \param[out] bsOut Write your data here, if any. Has to match what is read by ReadVJSUserData
-	/// \param[in] userGuid The RakNetGuid of the user you are writing for
+	/// \param[in] userGuid The UncNetGuid of the user you are writing for
 	/// \param[in] userContext The data set with SetMyContext() for that system. May be empty. To properly write userContext, you will need to first write userContext->GetNumberOfBitsUsed(), followed by bsOut->Write(userContext);
-	//virtual void WriteVJSUserData(RakNet::BitStream *bsOut, RakNetGUID userGuid, BitStream *userContext) {(void) bsOut; (void) userGuid; (void) userContext;}
-	virtual void WriteVJSUserData(RakNet::BitStream *bsOut, RakNetGUID userGuid) {(void) bsOut; (void) userGuid;}
+	//virtual void WriteVJSUserData(UncNet::BitStream *bsOut, UncNetGUID userGuid, BitStream *userContext) {(void) bsOut; (void) userGuid; (void) userContext;}
+	virtual void WriteVJSUserData(UncNet::BitStream *bsOut, UncNetGUID userGuid) {(void) bsOut; (void) userGuid;}
 
 	/// \internal
-	RakNet::TimeUS GetElapsedRuntime(void);
+	UncNet::TimeUS GetElapsedRuntime(void);
 
 	/// \internal
 	virtual PluginReceiveResult OnReceive(Packet *packet);
@@ -232,9 +232,9 @@ public:
 	/// \internal
 	virtual void OnRakPeerShutdown(void);
 	/// \internal
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 	/// \internal
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
 	/// \internal
 	virtual void OnFailedConnectionAttempt(Packet *packet, PI2_FailedConnectionAttemptReason failedConnectionAttemptReason);
 
@@ -242,12 +242,12 @@ public:
 	struct FCM2Participant
 	{
 		FCM2Participant() {}
-		FCM2Participant(const FCM2Guid &_fcm2Guid, const RakNetGUID &_rakNetGuid) : fcm2Guid(_fcm2Guid), rakNetGuid(_rakNetGuid) {}
+		FCM2Participant(const FCM2Guid &_fcm2Guid, const UncNetGUID &_uncNetGuid) : fcm2Guid(_fcm2Guid), uncNetGuid(_uncNetGuid) {}
 
 		// Low half is a random number.
 		// High half is the order we connected in (totalConnectionCount)
 		FCM2Guid fcm2Guid;
-		RakNetGUID rakNetGuid;
+		UncNetGUID uncNetGuid;
 		// BitStream userContext;
 	};
 
@@ -262,7 +262,7 @@ public:
 	struct VerifiedJoinInProgressMember
 	{
 		SystemAddress systemAddress;
-		RakNetGUID guid;
+		UncNetGUID guid;
 		JoinInProgressState joinInProgressState;
 		BitStream *userData;
 
@@ -272,7 +272,7 @@ public:
 	/// \internal
 	struct VerifiedJoinInProgress
 	{
-		RakNetGUID requester;
+		UncNetGUID requester;
 		DataStructures::List<VerifiedJoinInProgressMember> vjipMembers;
 		//bool sentResults;
 	};
@@ -281,9 +281,9 @@ public:
 	unsigned int GetTotalConnectionCount(void) const;
 
 protected:
-	void PushNewHost(const RakNetGUID &guid, RakNetGUID oldHost);
+	void PushNewHost(const UncNetGUID &guid, UncNetGUID oldHost);
 	void SendOurFCMGuid(SystemAddress addr);
-	void SendFCMGuidRequest(RakNetGUID rakNetGuid);
+	void SendFCMGuidRequest(UncNetGUID uncNetGuid);
 	void SendConnectionCountResponse(SystemAddress addr, unsigned int responseTotalConnectionCount);
 	void OnRequestFCMGuid(Packet *packet);
 	//void OnUpdateUserContext(Packet *packet);
@@ -291,33 +291,33 @@ protected:
 	void OnInformFCMGuid(Packet *packet);
 	void OnUpdateMinTotalConnectionCount(Packet *packet);
 	void AssignOurFCMGuid(void);
-	void CalculateHost(RakNetGUID *rakNetGuid, FCM2Guid *fcm2Guid);
-	// bool AddParticipantInternal( RakNetGUID rakNetGuid, FCM2Guid theirFCMGuid, BitStream *userContext );
-	bool AddParticipantInternal( RakNetGUID rakNetGuid, FCM2Guid theirFCMGuid );
+	void CalculateHost(UncNetGUID *uncNetGuid, FCM2Guid *fcm2Guid);
+	// bool AddParticipantInternal( UncNetGUID uncNetGuid, FCM2Guid theirFCMGuid, BitStream *userContext );
+	bool AddParticipantInternal( UncNetGUID uncNetGuid, FCM2Guid theirFCMGuid );
 	void CalculateAndPushHost(void);
 	bool ParticipantListComplete(void);
 	void IncrementTotalConnectionCount(unsigned int i);
 	PluginReceiveResult OnVerifiedJoinStart(Packet *packet);
 	PluginReceiveResult OnVerifiedJoinCapable(Packet *packet);
-	virtual void OnVerifiedJoinFailed(RakNetGUID hostGuid, bool callCloseConnection);
+	virtual void OnVerifiedJoinFailed(UncNetGUID hostGuid, bool callCloseConnection);
 	virtual void OnVerifiedJoinAccepted(Packet *packet);
 	virtual void OnVerifiedJoinRejected(Packet *packet);
-	unsigned int GetJoinsInProgressIndex(RakNetGUID requester) const;
-	void UpdateVerifiedJoinInProgressMember(const AddressOrGUID systemIdentifier, RakNetGUID guidToAssign, JoinInProgressState newState);
+	unsigned int GetJoinsInProgressIndex(UncNetGUID requester) const;
+	void UpdateVerifiedJoinInProgressMember(const AddressOrGUID systemIdentifier, UncNetGUID guidToAssign, JoinInProgressState newState);
 	bool ProcessVerifiedJoinInProgressIfCompleted(VerifiedJoinInProgress *vjip);
-	void ReadVerifiedJoinInProgressMember(RakNet::BitStream *bsIn, VerifiedJoinInProgressMember *vjipm);
+	void ReadVerifiedJoinInProgressMember(UncNet::BitStream *bsIn, VerifiedJoinInProgressMember *vjipm);
 	unsigned int GetVerifiedJoinInProgressMemberIndex(const AddressOrGUID systemIdentifier, VerifiedJoinInProgress *vjip);
 	void DecomposeJoinCapable(Packet *packet, VerifiedJoinInProgress *vjip);
-	void WriteVerifiedJoinCapable(RakNet::BitStream *bsOut, VerifiedJoinInProgress *vjip);
+	void WriteVerifiedJoinCapable(UncNet::BitStream *bsOut, VerifiedJoinInProgress *vjip);
 	void CategorizeVJIP(VerifiedJoinInProgress *vjip,
-		DataStructures::List<RakNetGUID> &participatingMembersOnClientSucceeded,
-		DataStructures::List<RakNetGUID> &participatingMembersOnClientFailed,
-		DataStructures::List<RakNetGUID> &participatingMembersNotOnClient,
-		DataStructures::List<RakNetGUID> &clientMembersNotParticipatingSucceeded,
-		DataStructures::List<RakNetGUID> &clientMembersNotParticipatingFailed);
+		DataStructures::List<UncNetGUID> &participatingMembersOnClientSucceeded,
+		DataStructures::List<UncNetGUID> &participatingMembersOnClientFailed,
+		DataStructures::List<UncNetGUID> &participatingMembersNotOnClient,
+		DataStructures::List<UncNetGUID> &clientMembersNotParticipatingSucceeded,
+		DataStructures::List<UncNetGUID> &clientMembersNotParticipatingFailed);
 
-	// Used to track how long RakNet has been running. This is so we know who has been running longest
-	RakNet::TimeUS startupTime;
+	// Used to track how long UncNet has been running. This is so we know who has been running longest
+	UncNet::TimeUS startupTime;
 
 	// Option for SetAutoparticipateConnections
 	bool autoParticipateConnections;
@@ -333,20 +333,20 @@ protected:
 	/// List of systems we know the FCM2Guid for
 	DataStructures::List<FCM2Participant*> fcm2ParticipantList;
 
-	RakNetGUID lastPushedHost;
+	UncNetGUID lastPushedHost;
 
 	// Optimization: Store last calculated host in these variables.
-	RakNetGUID hostRakNetGuid;
+	UncNetGUID hostUncNetGuid;
 	FCM2Guid hostFCM2Guid;
 
-	RakNet::RakString connectionPassword;
+	UncNet::RakString connectionPassword;
 	bool connectOnNewRemoteConnections;
 
 	DataStructures::List<VerifiedJoinInProgress*> joinsInProgress;
 	BitStream myContext;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 /*
 Startup()
@@ -421,4 +421,4 @@ AssignTheirGuid()
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

@@ -17,7 +17,7 @@
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 HuffmanEncodingTree::HuffmanEncodingTree()
 {
@@ -51,7 +51,7 @@ void HuffmanEncodingTree::FreeMemory( void )
 		if ( node->right )
 			nodeQueue.Push( node->right, _FILE_AND_LINE_  );
 
-		RakNet::OP_DELETE(node, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(node, _FILE_AND_LINE_);
 	}
 
 	// Delete the encoding table
@@ -77,7 +77,7 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( unsigned int frequencyTabl
 
 	for ( counter = 0; counter < 256; counter++ )
 	{
-		node = RakNet::OP_NEW<HuffmanEncodingTreeNode>( _FILE_AND_LINE_ );
+		node = UncNet::OP_NEW<HuffmanEncodingTreeNode>( _FILE_AND_LINE_ );
 		node->left = 0;
 		node->right = 0;
 		node->value = (unsigned char) counter;
@@ -103,7 +103,7 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( unsigned int frequencyTabl
 		HuffmanEncodingTreeNode *lesser, *greater;
 		lesser = huffmanEncodingTreeNodeList.Pop();
 		greater = huffmanEncodingTreeNodeList.Pop();
-		node = RakNet::OP_NEW<HuffmanEncodingTreeNode>( _FILE_AND_LINE_ );
+		node = UncNet::OP_NEW<HuffmanEncodingTreeNode>( _FILE_AND_LINE_ );
 		node->left = lesser;
 		node->right = greater;
 		node->weight = lesser->weight + greater->weight;
@@ -125,7 +125,7 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( unsigned int frequencyTabl
 	bool tempPath[ 256 ]; // Maximum path length is 256
 	unsigned short tempPathLength;
 	HuffmanEncodingTreeNode *currentNode;
-	RakNet::BitStream bitStream;
+	UncNet::BitStream bitStream;
 
 	// Generate the encryption table. From before, we have an array of pointers to all the leaves which contain pointers to their parents.
 	// This can be done more efficiently but this isn't bad and it's way easier to program and debug
@@ -168,7 +168,7 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( unsigned int frequencyTabl
 }
 
 // Pass an array of bytes to array and a preallocated BitStream to receive the output
-void HuffmanEncodingTree::EncodeArray( unsigned char *input, size_t sizeInBytes, RakNet::BitStream * output )
+void HuffmanEncodingTree::EncodeArray( unsigned char *input, size_t sizeInBytes, UncNet::BitStream * output )
 {		
 	unsigned counter;
 
@@ -199,7 +199,7 @@ void HuffmanEncodingTree::EncodeArray( unsigned char *input, size_t sizeInBytes,
 	}
 }
 
-unsigned HuffmanEncodingTree::DecodeArray( RakNet::BitStream * input, BitSize_t sizeInBits, size_t maxCharsToWrite, unsigned char *output )
+unsigned HuffmanEncodingTree::DecodeArray( UncNet::BitStream * input, BitSize_t sizeInBits, size_t maxCharsToWrite, unsigned char *output )
 {
 	HuffmanEncodingTreeNode * currentNode;
 
@@ -232,14 +232,14 @@ unsigned HuffmanEncodingTree::DecodeArray( RakNet::BitStream * input, BitSize_t 
 }
 
 // Pass an array of encoded bytes to array and a preallocated BitStream to receive the output
-void HuffmanEncodingTree::DecodeArray( unsigned char *input, BitSize_t sizeInBits, RakNet::BitStream * output )
+void HuffmanEncodingTree::DecodeArray( unsigned char *input, BitSize_t sizeInBits, UncNet::BitStream * output )
 {
 	HuffmanEncodingTreeNode * currentNode;
 
 	if ( sizeInBits <= 0 )
 		return ;
 
-	RakNet::BitStream bitStream( input, BITS_TO_BYTES(sizeInBits), false );
+	UncNet::BitStream bitStream( input, BITS_TO_BYTES(sizeInBits), false );
 
 	currentNode = root;
 

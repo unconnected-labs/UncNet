@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPProxyCoordinator==1 && _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_UDPProxyCoordinator==1 && _UNCNET_SUPPORT_UDPForwarder==1
 
 #include "UDPProxyCoordinator.h"
 #include "BitStream.h"
@@ -24,7 +24,7 @@
 static const int DEFAULT_CLIENT_UNRESPONSIVE_PING_TIME=2000;
 static const int DEFAULT_UNRESPONSIVE_PING_TIME_COORDINATOR=DEFAULT_CLIENT_UNRESPONSIVE_PING_TIME+1000;
 
-using namespace RakNet;
+using namespace UncNet;
 
 // bool operator<( const DataStructures::MLKeyRef<unsigned short> &inputKey, const UDPProxyCoordinator::ServerWithPing &cls ) {return inputKey.Get() < cls.ping;}
 // bool operator>( const DataStructures::MLKeyRef<unsigned short> &inputKey, const UDPProxyCoordinator::ServerWithPing &cls ) {return inputKey.Get() > cls.ping;}
@@ -77,14 +77,14 @@ UDPProxyCoordinator::~UDPProxyCoordinator()
 {
 	Clear();
 }
-void UDPProxyCoordinator::SetRemoteLoginPassword(RakNet::RakString password)
+void UDPProxyCoordinator::SetRemoteLoginPassword(UncNet::RakString password)
 {
 	remoteLoginPassword=password;
 }
 void UDPProxyCoordinator::Update(void)
 {
 	unsigned int idx;
-	RakNet::TimeMS curTime = RakNet::GetTimeMS();
+	UncNet::TimeMS curTime = UncNet::GetTimeMS();
 	ForwardingRequest *fw;
 	idx=0;
 	while (idx < forwardingRequestList.Size())
@@ -102,7 +102,7 @@ void UDPProxyCoordinator::Update(void)
 			curTime > fw->timeoutAfterSuccess)
 		{
 			// Forwarding request succeeded, we waited a bit to prevent duplicates. Can forget about the entry now.
-			RakNet::OP_DELETE(fw,_FILE_AND_LINE_);
+			UncNet::OP_DELETE(fw,_FILE_AND_LINE_);
 			forwardingRequestList.RemoveAtIndex(idx);
 		}
 		else
@@ -131,10 +131,10 @@ PluginReceiveResult UDPProxyCoordinator::OnReceive(Packet *packet)
 	}
 	return RR_CONTINUE_PROCESSING;
 }
-void UDPProxyCoordinator::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void UDPProxyCoordinator::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 
 	unsigned int idx, idx2;
 
@@ -144,7 +144,7 @@ void UDPProxyCoordinator::OnClosedConnection(const SystemAddress &systemAddress,
 		if (forwardingRequestList[idx]->requestingAddress==systemAddress)
 		{
 			// Guy disconnected before the attempt completed
-			RakNet::OP_DELETE(forwardingRequestList[idx], _FILE_AND_LINE_);
+			UncNet::OP_DELETE(forwardingRequestList[idx], _FILE_AND_LINE_);
 			forwardingRequestList.RemoveAtIndex(idx );
 		}
 		else
@@ -172,14 +172,14 @@ void UDPProxyCoordinator::OnClosedConnection(const SystemAddress &systemAddress,
 }
 void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *packet)
 {
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(2);
 	SystemAddress sourceAddress;
 	incomingBs.Read(sourceAddress);
 	if (sourceAddress==UNASSIGNED_SYSTEM_ADDRESS)
 		sourceAddress=packet->systemAddress;
 	SystemAddress targetAddress;
-	RakNetGUID targetGuid;
+	UncNetGUID targetGuid;
 	bool usesAddress=false;
 	incomingBs.Read(usesAddress);
 	if (usesAddress)
@@ -192,7 +192,7 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 		incomingBs.Read(targetGuid);
 		targetAddress=rakPeerInterface->GetSystemAddressFromGuid(targetGuid);
 	}
-	ForwardingRequest *fw = RakNet::OP_NEW<ForwardingRequest>(_FILE_AND_LINE_);
+	ForwardingRequest *fw = UncNet::OP_NEW<ForwardingRequest>(_FILE_AND_LINE_);
 	fw->timeoutAfterSuccess=0;
 	incomingBs.Read(fw->timeoutOnNoDataMS);
 	bool hasServerSelectionBitstream=false;
@@ -200,7 +200,7 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 	if (hasServerSelectionBitstream)
 		incomingBs.Read(&(fw->serverSelectionBitstream));
 
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 	SenderAndTargetAddress sata;
 	sata.senderClientAddress=sourceAddress;
 	sata.targetClientAddress=targetAddress;
@@ -230,7 +230,7 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 		outgoingBs.Write(serverPublicIp);
 		outgoingBs.Write(forwardingPort);
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, packet->systemAddress, false);
-		RakNet::OP_DELETE(fw, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(fw, _FILE_AND_LINE_);
 		return;
 	}
 
@@ -242,7 +242,7 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 		outgoingBs.Write(targetAddress);
 		outgoingBs.Write(targetGuid);
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, packet->systemAddress, false);
-		RakNet::OP_DELETE(fw, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(fw, _FILE_AND_LINE_);
 		return;
 	}
 
@@ -254,7 +254,7 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 		outgoingBs.Write(targetAddress);
 		outgoingBs.Write(targetGuid);
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, packet->systemAddress, false);
-		RakNet::OP_DELETE(fw, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(fw, _FILE_AND_LINE_);
 		return;
 	}
 
@@ -275,7 +275,7 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 			outgoingBs.Write(serverList[idx]);
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, sourceAddress, false);
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, targetAddress, false);
-		fw->timeRequestedPings=RakNet::GetTimeMS();
+		fw->timeRequestedPings=UncNet::GetTimeMS();
 		unsigned int copyIndex;
 		for (copyIndex=0; copyIndex < serverList.Size(); copyIndex++)
 			fw->remainingServersToTry.Push(serverList[copyIndex], _FILE_AND_LINE_ );
@@ -290,9 +290,9 @@ void UDPProxyCoordinator::OnForwardingRequestFromClientToCoordinator(Packet *pac
 	}
 }
 
-void UDPProxyCoordinator::SendForwardingRequest(SystemAddress sourceAddress, SystemAddress targetAddress, SystemAddress serverAddress, RakNet::TimeMS timeoutOnNoDataMS)
+void UDPProxyCoordinator::SendForwardingRequest(SystemAddress sourceAddress, SystemAddress targetAddress, SystemAddress serverAddress, UncNet::TimeMS timeoutOnNoDataMS)
 {
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 	// Send request to desired server
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_GENERAL);
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_FORWARDING_REQUEST_FROM_COORDINATOR_TO_SERVER);
@@ -303,11 +303,11 @@ void UDPProxyCoordinator::SendForwardingRequest(SystemAddress sourceAddress, Sys
 }
 void UDPProxyCoordinator::OnLoginRequestFromServerToCoordinator(Packet *packet)
 {
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(2);
-	RakNet::RakString password;
+	UncNet::RakString password;
 	incomingBs.Read(password);
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 
 	if (remoteLoginPassword.IsEmpty())
 	{
@@ -345,7 +345,7 @@ void UDPProxyCoordinator::OnLoginRequestFromServerToCoordinator(Packet *packet)
 }
 void UDPProxyCoordinator::OnForwardingReplyFromServerToCoordinator(Packet *packet)
 {
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(2);
 	SenderAndTargetAddress sata;
 	incomingBs.Read(sata.senderClientAddress);
@@ -379,7 +379,7 @@ void UDPProxyCoordinator::OnForwardingReplyFromServerToCoordinator(Packet *packe
 	unsigned short forwardingPort;
 	incomingBs.Read(forwardingPort);
 
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 	if (success==UDPFORWARDER_SUCCESS)
 	{
 		outgoingBs.Write((MessageID)ID_UDP_PROXY_GENERAL);
@@ -402,9 +402,9 @@ void UDPProxyCoordinator::OnForwardingReplyFromServerToCoordinator(Packet *packe
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, sata.targetClientAddress, false);
 
 		// 05/18/09 Keep the entry around for some time after success, so duplicates are reported if attempting forwarding from the target system before notification of success
-		fw->timeoutAfterSuccess=RakNet::GetTimeMS()+fw->timeoutOnNoDataMS;
+		fw->timeoutAfterSuccess=UncNet::GetTimeMS()+fw->timeoutOnNoDataMS;
 		// forwardingRequestList.RemoveAtIndex(index);
-		// RakNet::OP_DELETE(fw,_FILE_AND_LINE_);
+		// UncNet::OP_DELETE(fw,_FILE_AND_LINE_);
 
 		return;
 	}
@@ -427,12 +427,12 @@ void UDPProxyCoordinator::OnForwardingReplyFromServerToCoordinator(Packet *packe
 		outgoingBs.Write(forwardingPort);
 		rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, fw->requestingAddress, false);
 		forwardingRequestList.RemoveAtIndex(index);
-		RakNet::OP_DELETE(fw,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(fw,_FILE_AND_LINE_);
 	}
 }
 void UDPProxyCoordinator::OnPingServersReplyFromClientToCoordinator(Packet *packet)
 {
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(2);
 	unsigned short serversToPingSize;
 	SystemAddress serverAddress;
@@ -508,15 +508,15 @@ void UDPProxyCoordinator::TryNextServer(SenderAndTargetAddress sata, ForwardingR
 	{
 		SendAllBusy(sata.senderClientAddress, sata.targetClientAddress, sata.targetClientGuid, fw->requestingAddress);
 		forwardingRequestList.Remove(sata);
-		RakNet::OP_DELETE(fw,_FILE_AND_LINE_);
+		UncNet::OP_DELETE(fw,_FILE_AND_LINE_);
 		return;
 	}
 
 	SendForwardingRequest(sata.senderClientAddress, sata.targetClientAddress, fw->currentlyAttemptedServerAddress, fw->timeoutOnNoDataMS);
 }
-void UDPProxyCoordinator::SendAllBusy(SystemAddress senderClientAddress, SystemAddress targetClientAddress, RakNetGUID targetClientGuid, SystemAddress requestingAddress)
+void UDPProxyCoordinator::SendAllBusy(SystemAddress senderClientAddress, SystemAddress targetClientAddress, UncNetGUID targetClientGuid, SystemAddress requestingAddress)
 {
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_GENERAL);
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_ALL_SERVERS_BUSY);
 	outgoingBs.Write(senderClientAddress);
@@ -529,7 +529,7 @@ void UDPProxyCoordinator::Clear(void)
 	serverList.Clear(true, _FILE_AND_LINE_);
 	for (unsigned int i=0; i < forwardingRequestList.Size(); i++)
 	{
-		RakNet::OP_DELETE(forwardingRequestList[i],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(forwardingRequestList[i],_FILE_AND_LINE_);
 	}
 	forwardingRequestList.Clear(false, _FILE_AND_LINE_);
 }
@@ -565,4 +565,4 @@ void UDPProxyCoordinator::ForwardingRequest::OrderRemainingServersToTry(void)
 	}
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

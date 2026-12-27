@@ -44,22 +44,22 @@
 #else
 #include <sys/time.h>
 #include <unistd.h>
-RakNet::TimeUS initialTime;
+UncNet::TimeUS initialTime;
 #endif
 
 static bool initialized=false;
 
 #if defined(GET_TIME_SPIKE_LIMIT) && GET_TIME_SPIKE_LIMIT>0
 #include "SimpleMutex.h"
-RakNet::TimeUS lastNormalizedReturnedValue=0;
-RakNet::TimeUS lastNormalizedInputValue=0;
+UncNet::TimeUS lastNormalizedReturnedValue=0;
+UncNet::TimeUS lastNormalizedInputValue=0;
 /// This constraints timer forward jumps to 1 second, and does not let it jump backwards
 /// See http://support.microsoft.com/kb/274323 where the timer can sometimes jump forward by hours or days
 /// This also has the effect where debugging a sending system won't treat the time spent halted past 1 second as elapsed network time
-RakNet::TimeUS NormalizeTime(RakNet::TimeUS timeIn)
+UncNet::TimeUS NormalizeTime(UncNet::TimeUS timeIn)
 {
-	RakNet::TimeUS diff, lastNormalizedReturnedValueCopy;
-	static RakNet::SimpleMutex mutex;
+	UncNet::TimeUS diff, lastNormalizedReturnedValueCopy;
+	static UncNet::SimpleMutex mutex;
 	
 	mutex.Lock();
 	if (timeIn>=lastNormalizedInputValue)
@@ -80,13 +80,13 @@ RakNet::TimeUS NormalizeTime(RakNet::TimeUS timeIn)
 	return lastNormalizedReturnedValueCopy;
 }
 #endif // #if defined(GET_TIME_SPIKE_LIMIT) && GET_TIME_SPIKE_LIMIT>0
-RakNet::Time RakNet::GetTime( void )
+UncNet::Time UncNet::GetTime( void )
 {
-	return (RakNet::Time)(GetTimeUS()/1000);
+	return (UncNet::Time)(GetTimeUS()/1000);
 }
-RakNet::TimeMS RakNet::GetTimeMS( void )
+UncNet::TimeMS UncNet::GetTimeMS( void )
 {
-	return (RakNet::TimeMS)(GetTimeUS()/1000);
+	return (UncNet::TimeMS)(GetTimeUS()/1000);
 }
 
 
@@ -137,7 +137,7 @@ RakNet::TimeMS RakNet::GetTimeMS( void )
 
 
 #if   defined(_WIN32)
-RakNet::TimeUS GetTimeUS_Windows( void )
+UncNet::TimeUS GetTimeUS_Windows( void )
 {
 	if ( initialized == false)
 	{
@@ -159,7 +159,7 @@ RakNet::TimeUS GetTimeUS_Windows( void )
 	}	
 
 	// 9/26/2010 In China running LuDaShi, QueryPerformanceFrequency has to be called every time because CPU clock speeds can be different
-	RakNet::TimeUS curTime;
+	UncNet::TimeUS curTime;
 	LARGE_INTEGER PerfVal;
 	LARGE_INTEGER yo1;
 
@@ -169,7 +169,7 @@ RakNet::TimeUS GetTimeUS_Windows( void )
 	__int64 quotient, remainder;
 	quotient=((PerfVal.QuadPart) / yo1.QuadPart);
 	remainder=((PerfVal.QuadPart) % yo1.QuadPart);
-	curTime = (RakNet::TimeUS) quotient*(RakNet::TimeUS)1000000 + (remainder*(RakNet::TimeUS)1000000 / yo1.QuadPart);
+	curTime = (UncNet::TimeUS) quotient*(UncNet::TimeUS)1000000 + (remainder*(UncNet::TimeUS)1000000 / yo1.QuadPart);
 
 #if defined(GET_TIME_SPIKE_LIMIT) && GET_TIME_SPIKE_LIMIT>0
 	return NormalizeTime(curTime);
@@ -178,22 +178,22 @@ RakNet::TimeUS GetTimeUS_Windows( void )
 #endif // #if defined(GET_TIME_SPIKE_LIMIT) && GET_TIME_SPIKE_LIMIT>0
 }
 #elif defined(__GNUC__)  || defined(__GCCXML__) || defined(__S3E__)
-RakNet::TimeUS GetTimeUS_Linux( void )
+UncNet::TimeUS GetTimeUS_Linux( void )
 {
 	timeval tp;
 	if ( initialized == false)
 	{
 		gettimeofday( &tp, 0 );
 		initialized=true;
-		// I do this because otherwise RakNet::Time in milliseconds won't work as it will underflow when dividing by 1000 to do the conversion
-		initialTime = ( tp.tv_sec ) * (RakNet::TimeUS) 1000000 + ( tp.tv_usec );
+		// I do this because otherwise UncNet::Time in milliseconds won't work as it will underflow when dividing by 1000 to do the conversion
+		initialTime = ( tp.tv_sec ) * (UncNet::TimeUS) 1000000 + ( tp.tv_usec );
 	}
 
 	// GCC
-	RakNet::TimeUS curTime;
+	UncNet::TimeUS curTime;
 	gettimeofday( &tp, 0 );
 
-	curTime = ( tp.tv_sec ) * (RakNet::TimeUS) 1000000 + ( tp.tv_usec );
+	curTime = ( tp.tv_sec ) * (UncNet::TimeUS) 1000000 + ( tp.tv_usec );
 
 #if defined(GET_TIME_SPIKE_LIMIT) && GET_TIME_SPIKE_LIMIT>0
 	return NormalizeTime(curTime - initialTime);
@@ -203,7 +203,7 @@ RakNet::TimeUS GetTimeUS_Linux( void )
 }
 #endif
 
-RakNet::TimeUS RakNet::GetTimeUS( void )
+UncNet::TimeUS UncNet::GetTimeUS( void )
 {
 
 
@@ -217,15 +217,15 @@ RakNet::TimeUS RakNet::GetTimeUS( void )
 	return GetTimeUS_Linux();
 #endif
 }
-bool RakNet::GreaterThan(RakNet::Time a, RakNet::Time b)
+bool UncNet::GreaterThan(UncNet::Time a, UncNet::Time b)
 {
 	// a > b?
-	const RakNet::Time halfSpan =(RakNet::Time) (((RakNet::Time)(const RakNet::Time)-1)/(RakNet::Time)2);
+	const UncNet::Time halfSpan =(UncNet::Time) (((UncNet::Time)(const UncNet::Time)-1)/(UncNet::Time)2);
 	return b!=a && b-a>halfSpan;
 }
-bool RakNet::LessThan(RakNet::Time a, RakNet::Time b)
+bool UncNet::LessThan(UncNet::Time a, UncNet::Time b)
 {
 	// a < b?
-	const RakNet::Time halfSpan = ((RakNet::Time)(const RakNet::Time)-1)/(RakNet::Time)2;
+	const UncNet::Time halfSpan = ((UncNet::Time)(const UncNet::Time)-1)/(UncNet::Time)2;
 	return b!=a && b-a<halfSpan;
 }

@@ -10,7 +10,7 @@
 
 #include "UDPForwarder.h"
 
-#if _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_UDPForwarder==1
 
 #include "GetTime.h"
 #include "MTUSize.h"
@@ -27,10 +27,10 @@
 #define INVALID_SOCKET -1
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 static const unsigned short DEFAULT_MAX_FORWARD_ENTRIES=64;
 
-namespace RakNet
+namespace UncNet
 {
 	RAK_THREAD_DECLARATION(UpdateUDPForwarderGlobal);
 }
@@ -38,7 +38,7 @@ namespace RakNet
 UDPForwarder::ForwardEntry::ForwardEntry()
 {
 	socket=INVALID_SOCKET;
-	timeLastDatagramForwarded=RakNet::GetTimeMS();
+	timeLastDatagramForwarded=UncNet::GetTimeMS();
 	addr1Confirmed=UNASSIGNED_SYSTEM_ADDRESS;
 	addr2Confirmed=UNASSIGNED_SYSTEM_ADDRESS;
 }
@@ -77,7 +77,7 @@ void UDPForwarder::Startup(void)
 
 
 
-	errorCode = RakNet::RakThread::Create(UpdateUDPForwarderGlobal, this);
+	errorCode = UncNet::RakThread::Create(UpdateUDPForwarderGlobal, this);
 
 	if ( errorCode != 0 )
 	{
@@ -99,7 +99,7 @@ void UDPForwarder::Shutdown(void)
 
 	unsigned int j;
 	for (j=0; j < forwardListNotUpdated.Size(); j++)
-		RakNet::OP_DELETE(forwardListNotUpdated[j],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(forwardListNotUpdated[j],_FILE_AND_LINE_);
 	forwardListNotUpdated.Clear(false, _FILE_AND_LINE_);
 }
 void UDPForwarder::SetMaxForwardEntries(unsigned short maxEntries)
@@ -115,7 +115,7 @@ int UDPForwarder::GetUsedForwardEntries(void) const
 {
 	return (int) forwardListNotUpdated.Size();
 }
-UDPForwarderResult UDPForwarder::StartForwarding(SystemAddress source, SystemAddress destination, RakNet::TimeMS timeoutOnNoDataMS, const char *forceHostAddress, unsigned short socketFamily,
+UDPForwarderResult UDPForwarder::StartForwarding(SystemAddress source, SystemAddress destination, UncNet::TimeMS timeoutOnNoDataMS, const char *forceHostAddress, unsigned short socketFamily,
 								  unsigned short *forwardingPort, __UDPSOCKET__ *forwardingSocket)
 {
 	// Invalid parameters?
@@ -178,12 +178,12 @@ void UDPForwarder::StopForwarding(SystemAddress source, SystemAddress destinatio
 	sfs->source=source;
 	stopForwardingCommands.Push(sfs);
 }
-void UDPForwarder::RecvFrom(RakNet::TimeMS curTime, ForwardEntry *forwardEntry)
+void UDPForwarder::RecvFrom(UncNet::TimeMS curTime, ForwardEntry *forwardEntry)
 {
 #ifndef __native_client__
 	char data[ MAXIMUM_MTU_SIZE ];
 
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 	sockaddr_storage their_addr;
 	memset(&their_addr,0,sizeof(their_addr));
 	sockaddr* sockAddrPtr;
@@ -214,7 +214,7 @@ void UDPForwarder::RecvFrom(RakNet::TimeMS curTime, ForwardEntry *forwardEntry)
 	int receivedDataLen, len=0;
 	//unsigned short portnum=0;
 
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 	receivedDataLen = recvfrom__( forwardEntry->socket, data, MAXIMUM_MTU_SIZE, flag, sockAddrPtr, socketlenPtr );
 #else
 	receivedDataLen = recvfrom__( forwardEntry->socket, data, MAXIMUM_MTU_SIZE, flag, ( sockaddr* ) & sockAddrIn, ( socklen_t* ) & len2 );
@@ -232,7 +232,7 @@ void UDPForwarder::RecvFrom(RakNet::TimeMS curTime, ForwardEntry *forwardEntry)
 				NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 				( LPTSTR ) & messageBuffer, 0, NULL );
 			// something has gone wrong here...
-			RAKNET_DEBUG_PRINTF( "recvfrom failed:Error code - %d\n%s", dwIOError, messageBuffer );
+			UNCNET_DEBUG_PRINTF( "recvfrom failed:Error code - %d\n%s", dwIOError, messageBuffer );
 
 			//Free the buffer.
 			LocalFree( messageBuffer );
@@ -256,7 +256,7 @@ void UDPForwarder::RecvFrom(RakNet::TimeMS curTime, ForwardEntry *forwardEntry)
 		return;
 
 	SystemAddress receivedAddr;
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 	if (their_addr.ss_family==AF_INET)
 	{
 		sockAddrIn=(sockaddr_in *)&their_addr;
@@ -327,7 +327,7 @@ void UDPForwarder::RecvFrom(RakNet::TimeMS curTime, ForwardEntry *forwardEntry)
 
 
 
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 		if (forwardTarget.address.addr4.sin_family==AF_INET)
 		{
 			do
@@ -397,7 +397,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 #endif
 	*/
 
-	RakNet::TimeMS curTime = RakNet::GetTimeMS();
+	UncNet::TimeMS curTime = UncNet::GetTimeMS();
 
 	StartForwardingInputStruct *sfis;
 	StartForwardingOutputStruct sfos;
@@ -446,12 +446,12 @@ void UDPForwarder::UpdateUDPForwarder(void)
 				int sock_opt;
 				sockaddr_in listenerSocketAddress;
 				listenerSocketAddress.sin_port = 0;
-				ForwardEntry *fe = RakNet::OP_NEW<UDPForwarder::ForwardEntry>(_FILE_AND_LINE_);
+				ForwardEntry *fe = UncNet::OP_NEW<UDPForwarder::ForwardEntry>(_FILE_AND_LINE_);
 				fe->addr1Unconfirmed=sfis->source;
 				fe->addr2Unconfirmed=sfis->destination;
 				fe->timeoutOnNoDataMS=sfis->timeoutOnNoDataMS;
 
-#if RAKNET_SUPPORT_IPV6!=1
+#if UNCNET_SUPPORT_IPV6!=1
 				fe->socket = socket__( AF_INET, SOCK_DGRAM, 0 );
 				listenerSocketAddress.sin_family = AF_INET;
 				if (sfis->forceHostAddress.IsEmpty()==false)
@@ -471,7 +471,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 				int ret = bind__( fe->socket, ( struct sockaddr * ) & listenerSocketAddress, sizeof( listenerSocketAddress ) );
 				if (ret==-1)
 				{
-					RakNet::OP_DELETE(fe,_FILE_AND_LINE_);
+					UncNet::OP_DELETE(fe,_FILE_AND_LINE_);
 					sfos.result=UDPFORWARDER_BIND_FAILED;
 				}
 				else
@@ -479,7 +479,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 					sfos.result=UDPFORWARDER_SUCCESS;
 				}
 
-#else // RAKNET_SUPPORT_IPV6==1
+#else // UNCNET_SUPPORT_IPV6==1
 				struct addrinfo hints;
 				memset(&hints, 0, sizeof (addrinfo)); // make sure the struct is empty
 				hints.ai_family = sfis->socketFamily;
@@ -516,7 +516,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 					sfos.result=UDPFORWARDER_BIND_FAILED;
 				else
 					sfos.result=UDPFORWARDER_SUCCESS;
-#endif  // RAKNET_SUPPORT_IPV6==1
+#endif  // UNCNET_SUPPORT_IPV6==1
 
 				if (sfos.result==UDPFORWARDER_SUCCESS)
 				{
@@ -575,7 +575,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 			{
 				fe = forwardListNotUpdated[i];
 				forwardListNotUpdated.RemoveAtIndexFast(i);
-				RakNet::OP_DELETE(fe, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(fe, _FILE_AND_LINE_);
 				break;
 			}
 		}
@@ -591,7 +591,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 		if (curTime > forwardListNotUpdated[i]->timeLastDatagramForwarded && // Account for timestamp wrap
 			curTime > forwardListNotUpdated[i]->timeLastDatagramForwarded+forwardListNotUpdated[i]->timeoutOnNoDataMS)
 		{
-			RakNet::OP_DELETE(forwardListNotUpdated[i],_FILE_AND_LINE_);
+			UncNet::OP_DELETE(forwardListNotUpdated[i],_FILE_AND_LINE_);
 			forwardListNotUpdated.RemoveAtIndex(i);
 		}
 		else
@@ -606,7 +606,7 @@ void UDPForwarder::UpdateUDPForwarder(void)
 	}
 }
 
-namespace RakNet {
+namespace UncNet {
 RAK_THREAD_DECLARATION(UpdateUDPForwarderGlobal)
 {
 
@@ -638,6 +638,6 @@ RAK_THREAD_DECLARATION(UpdateUDPForwarderGlobal)
 
 }
 
-} // namespace RakNet
+} // namespace UncNet
 
-#endif // #if _RAKNET_SUPPORT_FileOperations==1
+#endif // #if _UNCNET_SUPPORT_FileOperations==1

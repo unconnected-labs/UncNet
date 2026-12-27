@@ -19,7 +19,7 @@
 #include "SimpleMutex.h"
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 
 class RAK_DLL_EXPORT LocklessUint32_t

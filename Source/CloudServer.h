@@ -15,7 +15,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_CloudServer==1
+#if _UNCNET_SUPPORT_CloudServer==1
 
 #ifndef __CLOUD_SERVER_H
 #define __CLOUD_SERVER_H
@@ -31,7 +31,7 @@
 /// If the data is smaller than this value, an allocation is avoid. However, this value exists for every row
 #define CLOUD_SERVER_DATA_STACK_SIZE 32
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -48,21 +48,21 @@ public:
 
 	/// Called when a local client wants to post data
 	/// \return true to allow, false to reject
-	virtual bool OnPostRequest(RakNetGUID clientGuid, SystemAddress clientAddress, CloudKey key, uint32_t dataLength, const char *data)=0;
+	virtual bool OnPostRequest(UncNetGUID clientGuid, SystemAddress clientAddress, CloudKey key, uint32_t dataLength, const char *data)=0;
 
 	/// Called when a local client wants to release data that it has previously uploaded
 	/// \return true to allow, false to reject
-	virtual bool OnReleaseRequest(RakNetGUID clientGuid, SystemAddress clientAddress, DataStructures::List<CloudKey> &cloudKeys)=0;
+	virtual bool OnReleaseRequest(UncNetGUID clientGuid, SystemAddress clientAddress, DataStructures::List<CloudKey> &cloudKeys)=0;
 
 	/// Called when a local client wants to query data
 	/// If you return false, the client will get no response at all
 	/// \return true to allow, false to reject
-	virtual bool OnGetRequest(RakNetGUID clientGuid, SystemAddress clientAddress, CloudQuery &query, DataStructures::List<RakNetGUID> &specificSystems)=0;
+	virtual bool OnGetRequest(UncNetGUID clientGuid, SystemAddress clientAddress, CloudQuery &query, DataStructures::List<UncNetGUID> &specificSystems)=0;
 
 	/// Called when a local client wants to stop getting updates for data
 	/// If you return false, the client will keep getting updates for that data
 	/// \return true to allow, false to reject
-	virtual bool OnUnsubscribeRequest(RakNetGUID clientGuid, SystemAddress clientAddress, DataStructures::List<CloudKey> &cloudKeys, DataStructures::List<RakNetGUID> &specificSystems)=0;
+	virtual bool OnUnsubscribeRequest(UncNetGUID clientGuid, SystemAddress clientAddress, DataStructures::List<CloudKey> &cloudKeys, DataStructures::List<UncNetGUID> &specificSystems)=0;
 };
 
 /// \brief Stores client data, and allows cross-server communication to retrieve this data
@@ -92,15 +92,15 @@ public:
 	/// Sending a message telling the other system to call AddServer(), followed by calling AddServer() locally, would be sufficient for this to work.
 	/// \note This sends subscription data to the other system, using RELIABLE_ORDERED on channel 0
 	/// \param[in] systemIdentifier Identifier of the remote system
-	void AddServer(RakNetGUID systemIdentifier);
+	void AddServer(UncNetGUID systemIdentifier);
 
 	/// \brief Removes a server added through AddServer()
 	/// \param[in] systemIdentifier Identifier of the remote system
-	void RemoveServer(RakNetGUID systemIdentifier);
+	void RemoveServer(UncNetGUID systemIdentifier);
 
 	/// Return list of servers added with AddServer()
 	/// \param[out] remoteServers List of servers added
-	void GetRemoteServers(DataStructures::List<RakNetGUID> &remoteServersOut);
+	void GetRemoteServers(DataStructures::List<UncNetGUID> &remoteServersOut);
 
 	/// \brief Frees all memory. Does not remove query filters
 	void Clear(void);
@@ -128,7 +128,7 @@ public:
 protected:
 	virtual void Update(void);
 	virtual PluginReceiveResult OnReceive(Packet *packet);
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 	virtual void OnRakPeerShutdown(void);
 
 
@@ -163,25 +163,25 @@ protected:
 		/// System address of client that uploaded this data
 		SystemAddress clientSystemAddress;
 
-		/// RakNetGUID of server that is holding this data, and the client is connected to
-		RakNetGUID serverGUID;
+		/// UncNetGUID of server that is holding this data, and the client is connected to
+		UncNetGUID serverGUID;
 
-		/// RakNetGUID of client that uploaded this data
-		RakNetGUID clientGUID;
+		/// UncNetGUID of client that uploaded this data
+		UncNetGUID clientGUID;
 
 		/// When the key data changes from this particular system, notify these subscribers
 		/// This list mutually exclusive with CloudDataList::nonSpecificSubscribers
-		DataStructures::OrderedList<RakNetGUID, RakNetGUID> specificSubscribers;
+		DataStructures::OrderedList<UncNetGUID, UncNetGUID> specificSubscribers;
 	};
 	void WriteCloudQueryRowFromResultList(unsigned int i, DataStructures::List<CloudData*> &cloudDataResultList, DataStructures::List<CloudKey> &cloudKeyResultList, BitStream *bsOut);
 	void WriteCloudQueryRowFromResultList(DataStructures::List<CloudData*> &cloudDataResultList, DataStructures::List<CloudKey> &cloudKeyResultList, BitStream *bsOut);
 
-	static int KeyDataPtrComp( const RakNetGUID &key, CloudData* const &data );
+	static int KeyDataPtrComp( const UncNetGUID &key, CloudData* const &data );
 	struct CloudDataList
 	{
 		bool IsUnused(void) const {return keyData.Size()==0 && nonSpecificSubscribers.Size()==0;}
 		bool IsNotUploaded(void) const {return uploaderCount==0;}
-		bool RemoveSubscriber(RakNetGUID g) {
+		bool RemoveSubscriber(UncNetGUID g) {
 			bool objectExists;
 			unsigned int index;
 			index = nonSpecificSubscribers.GetIndexFromKey(g, &objectExists);
@@ -198,11 +198,11 @@ protected:
 		CloudKey key;
 
 		// Data uploaded from or subscribed to for various systems
-		DataStructures::OrderedList<RakNetGUID, CloudData*, CloudServer::KeyDataPtrComp> keyData;
+		DataStructures::OrderedList<UncNetGUID, CloudData*, CloudServer::KeyDataPtrComp> keyData;
 
 		/// When the key data changes from any system, notify these subscribers
 		/// This list mutually exclusive with CloudData::specificSubscribers
-		DataStructures::OrderedList<RakNetGUID, RakNetGUID> nonSpecificSubscribers;
+		DataStructures::OrderedList<UncNetGUID, UncNetGUID> nonSpecificSubscribers;
 	};
 
 	static int KeyDataListComp( const CloudKey &key, CloudDataList * const &data );
@@ -211,7 +211,7 @@ protected:
 	struct KeySubscriberID
 	{
 		CloudKey key;
-		DataStructures::OrderedList<RakNetGUID, RakNetGUID> specificSystemsSubscribedTo;
+		DataStructures::OrderedList<UncNetGUID, UncNetGUID> specificSystemsSubscribedTo;
 	};
 	static int KeySubscriberIDComp(const CloudKey &key, KeySubscriberID * const &data );
 
@@ -224,21 +224,21 @@ protected:
 		DataStructures::OrderedList<CloudKey,KeySubscriberID*,CloudServer::KeySubscriberIDComp> subscribedKeys;
 		uint64_t uploadedBytes;
 	};
-	DataStructures::Hash<RakNetGUID, RemoteCloudClient*, 2048, RakNetGUID::ToUint32> remoteSystems;
+	DataStructures::Hash<UncNetGUID, RemoteCloudClient*, 2048, UncNetGUID::ToUint32> remoteSystems;
 
 	// For a given user, release all subscribed and uploaded keys
-	void ReleaseSystem(RakNetGUID clientAddress );
+	void ReleaseSystem(UncNetGUID clientAddress );
 
 	// For a given user, release a set of keys
-	void ReleaseKeys(RakNetGUID clientAddress, DataStructures::List<CloudKey> &keys );
+	void ReleaseKeys(UncNetGUID clientAddress, DataStructures::List<CloudKey> &keys );
 
-	void NotifyClientSubscribersOfDataChange( CloudData *cloudData, CloudKey &key, DataStructures::OrderedList<RakNetGUID, RakNetGUID> &subscribers, bool wasUpdated );
-	void NotifyClientSubscribersOfDataChange( CloudQueryRow *row, DataStructures::OrderedList<RakNetGUID, RakNetGUID> &subscribers, bool wasUpdated );
+	void NotifyClientSubscribersOfDataChange( CloudData *cloudData, CloudKey &key, DataStructures::OrderedList<UncNetGUID, UncNetGUID> &subscribers, bool wasUpdated );
+	void NotifyClientSubscribersOfDataChange( CloudQueryRow *row, DataStructures::OrderedList<UncNetGUID, UncNetGUID> &subscribers, bool wasUpdated );
 	void NotifyServerSubscribersOfDataChange( CloudData *cloudData, CloudKey &key, bool wasUpdated );
 
 	struct RemoteServer
 	{
-		RakNetGUID serverAddress;
+		UncNetGUID serverAddress;
 		// This server needs to know about these keys when they are updated or deleted
 		DataStructures::OrderedList<CloudKey,CloudKey,CloudKeyComp> subscribedKeys;
 		// This server has uploaded these keys, and needs to know about Get() requests
@@ -251,14 +251,14 @@ protected:
 		bool gotSubscribedAndUploadedKeys;
 	};
 
-	static int RemoteServerComp(const RakNetGUID &key, RemoteServer* const &data );
-	DataStructures::OrderedList<RakNetGUID, RemoteServer*, CloudServer::RemoteServerComp> remoteServers;
+	static int RemoteServerComp(const UncNetGUID &key, RemoteServer* const &data );
+	DataStructures::OrderedList<UncNetGUID, RemoteServer*, CloudServer::RemoteServerComp> remoteServers;
 
 	struct BufferedGetResponseFromServer
 	{
 		void Clear(CloudAllocator *allocator);
 
-		RakNetGUID serverAddress;
+		UncNetGUID serverAddress;
 		CloudQueryResult queryResult;
 		bool gotResult;
 	};
@@ -267,12 +267,12 @@ protected:
 	{
 		// Inputs
 		CloudQuery cloudQuery;
-		DataStructures::List<RakNetGUID> specificSystems;
+		DataStructures::List<UncNetGUID> specificSystems;
 
 		void Serialize(bool writeToBitstream, BitStream *bitStream);
 	};
 
-	static int BufferedGetResponseFromServerComp(const RakNetGUID &key, BufferedGetResponseFromServer* const &data );
+	static int BufferedGetResponseFromServerComp(const UncNetGUID &key, BufferedGetResponseFromServer* const &data );
 	struct GetRequest
 	{
 		void Clear(CloudAllocator *allocator);
@@ -280,18 +280,18 @@ protected:
 		CloudQueryWithAddresses cloudQueryWithAddresses;
 
 		// When request started. If takes too long for a response from another system, can abort remaining systems
-		RakNet::Time requestStartTime;
+		UncNet::Time requestStartTime;
 
 		// Assigned by server that gets the request to identify response. See nextGetRequestId
 		uint32_t requestId;
 
-		RakNetGUID requestingClient;
+		UncNetGUID requestingClient;
 
-		DataStructures::OrderedList<RakNetGUID, BufferedGetResponseFromServer*, CloudServer::BufferedGetResponseFromServerComp> remoteServerResponses;
+		DataStructures::OrderedList<UncNetGUID, BufferedGetResponseFromServer*, CloudServer::BufferedGetResponseFromServerComp> remoteServerResponses;
 	};
 	static int GetRequestComp(const uint32_t &key, GetRequest* const &data );
 	DataStructures::OrderedList<uint32_t, GetRequest*, CloudServer::GetRequestComp> getRequests;
-	RakNet::Time nextGetRequestsCheck;
+	UncNet::Time nextGetRequestsCheck;
 
 	uint32_t nextGetRequestId;
 
@@ -303,7 +303,7 @@ protected:
 		DataStructures::List<CloudKey> &cloudKeyResultList
 		);
 
-	void SendUploadedAndSubscribedKeysToServer( RakNetGUID systemAddress );
+	void SendUploadedAndSubscribedKeysToServer( UncNetGUID systemAddress );
 	void SendUploadedKeyToServers( CloudKey &cloudKey );
 	void SendSubscribedKeyToServers( CloudKey &cloudKey );
 	void RemoveUploadedKeyFromServers( CloudKey &cloudKey );
@@ -323,8 +323,8 @@ protected:
 
 	CloudServer::CloudDataList *GetOrAllocateCloudDataList(CloudKey key, bool *dataRepositoryExists, unsigned int &dataRepositoryIndex);
 
-	void UnsubscribeFromKey(RemoteCloudClient *remoteCloudClient, RakNetGUID remoteCloudClientGuid, unsigned int keySubscriberIndex, CloudKey &cloudKey, DataStructures::List<RakNetGUID> &specificSystems);
-	void RemoveSpecificSubscriber(RakNetGUID specificSubscriber, CloudDataList *cloudDataList, RakNetGUID remoteCloudClientGuid);
+	void UnsubscribeFromKey(RemoteCloudClient *remoteCloudClient, UncNetGUID remoteCloudClientGuid, unsigned int keySubscriberIndex, CloudKey &cloudKey, DataStructures::List<UncNetGUID> &specificSystems);
+	void RemoveSpecificSubscriber(UncNetGUID specificSubscriber, CloudDataList *cloudDataList, UncNetGUID remoteCloudClientGuid);
 
 	DataStructures::List<CloudServerQueryFilter*> queryFilters;
 
@@ -332,7 +332,7 @@ protected:
 };
 
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
@@ -380,4 +380,4 @@ protected:
 //
 // 4. For a given client (such as on disconnect), remove all records of their subscriptions
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

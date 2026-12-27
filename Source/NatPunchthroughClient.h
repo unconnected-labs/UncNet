@@ -13,12 +13,12 @@
 ///
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_NatPunchthroughClient==1
+#if _UNCNET_SUPPORT_NatPunchthroughClient==1
 
 #ifndef __NAT_PUNCHTHROUGH_CLIENT_H
 #define __NAT_PUNCHTHROUGH_CLIENT_H
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 #include "PluginInterface2.h"
 #include "PacketPriority.h"
@@ -35,12 +35,12 @@
 // Buffalo WHR-HP-G54 OK
 // Netgear WGR614 ok
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
 struct Packet;
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 class PacketLogger;
 #endif
 
@@ -65,8 +65,8 @@ struct RAK_DLL_EXPORT PunchthroughConfiguration
 	}
 
 	/// How much time between each UDP send
-	RakNet::Time TIME_BETWEEN_PUNCH_ATTEMPTS_INTERNAL;
-	RakNet::Time TIME_BETWEEN_PUNCH_ATTEMPTS_EXTERNAL;
+	UncNet::Time TIME_BETWEEN_PUNCH_ATTEMPTS_INTERNAL;
+	UncNet::Time TIME_BETWEEN_PUNCH_ATTEMPTS_EXTERNAL;
 
 	/// How many tries for one port before giving up and going to the next port
 	int UDP_SENDS_PER_PORT_INTERNAL;
@@ -111,7 +111,7 @@ struct RAK_DLL_EXPORT NatPunchthroughDebugInterface_Printf : public NatPunchthro
 	virtual void OnClientMessage(const char *msg);
 };
 
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 /// \ingroup NAT_PUNCHTHROUGH_GROUP
 struct RAK_DLL_EXPORT NatPunchthroughDebugInterface_PacketLogger : public NatPunchthroughDebugInterface
 {
@@ -154,7 +154,7 @@ public:
 	/// You will get ID_NAT_PUNCHTHROUGH_SUCCEEDED on success
 	/// You will get ID_NAT_TARGET_NOT_CONNECTED, ID_NAT_TARGET_UNRESPONSIVE, ID_NAT_CONNECTION_TO_TARGET_LOST, ID_NAT_ALREADY_IN_PROGRESS, or ID_NAT_PUNCHTHROUGH_FAILED on failures of various types
 	/// However, if you lose connection to the facilitator, you may not necessarily get above
-	bool OpenNAT(RakNetGUID destination, const SystemAddress &facilitator);
+	bool OpenNAT(UncNetGUID destination, const SystemAddress &facilitator);
 
 	/*
 	/// \deprecated See FullyConnectedMesh2::StartVerifiedJoin() which is more flexible
@@ -164,7 +164,7 @@ public:
 	/// You will get ID_NAT_GROUP_PUNCH_SUCCEEDED on success
 	/// You will get ID_NAT_TARGET_NOT_CONNECTED, ID_NAT_ALREADY_IN_PROGRESS, or ID_NAT_GROUP_PUNCH_FAILED on failures of various types
 	/// However, if you lose connection to the facilitator, you may not necessarily get above
-	bool OpenNATGroup(DataStructures::List<RakNetGUID> destinationSystems, const SystemAddress &facilitator);
+	bool OpenNATGroup(DataStructures::List<UncNetGUID> destinationSystems, const SystemAddress &facilitator);
 	*/
 
 	/// Modify the system configuration if desired
@@ -185,10 +185,10 @@ public:
 	virtual PluginReceiveResult OnReceive(Packet *packet);
 
 	/// \internal For plugin handling
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
 
 	/// \internal For plugin handling
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 
 	virtual void OnAttach(void);
 	virtual void OnDetach(void);
@@ -197,11 +197,11 @@ public:
 
 	struct SendPing
 	{
-		RakNet::Time nextActionTime;
+		UncNet::Time nextActionTime;
 		SystemAddress targetAddress;
 		SystemAddress facilitator;
 		SystemAddress internalIds[MAXIMUM_NUMBER_OF_INTERNAL_IDS];
-		RakNetGUID targetGuid;
+		UncNetGUID targetGuid;
 		bool weAreSender;
 		int attemptCount;
 		int retryCount;
@@ -235,9 +235,9 @@ protected:
 	//void OnNatGroupPunchthroughReply(Packet *packet);
 	void OnGetMostRecentPort(Packet *packet);
 	void OnConnectAtTime(Packet *packet);
-	unsigned int GetPendingOpenNATIndex(RakNetGUID destination, const SystemAddress &facilitator);
-	void SendPunchthrough(RakNetGUID destination, const SystemAddress &facilitator);
-	void QueueOpenNAT(RakNetGUID destination, const SystemAddress &facilitator);
+	unsigned int GetPendingOpenNATIndex(UncNetGUID destination, const SystemAddress &facilitator);
+	void SendPunchthrough(UncNetGUID destination, const SystemAddress &facilitator);
+	void QueueOpenNAT(UncNetGUID destination, const SystemAddress &facilitator);
 	void SendQueuedOpenNAT(void);
 	void SendTTL(const SystemAddress &sa);
 	void SendOutOfBand(SystemAddress sa, MessageID oobId);
@@ -255,18 +255,18 @@ protected:
 	struct AddrAndGuid
 	{
 		SystemAddress addr;
-		RakNetGUID guid;
+		UncNetGUID guid;
 	};
 	DataStructures::List<AddrAndGuid> failedAttemptList;
 
 	struct DSTAndFac
 	{
-		RakNetGUID destination;
+		UncNetGUID destination;
 		SystemAddress facilitator;
 	};
 	DataStructures::Queue<DSTAndFac> queuedOpenNat;
 
-	void IncrementExternalAttemptCount(RakNet::Time time, RakNet::Time delta);
+	void IncrementExternalAttemptCount(UncNet::Time time, UncNet::Time delta);
 	unsigned short portStride;
 	enum
 	{
@@ -275,32 +275,32 @@ protected:
 		CALCULATING_PORT_STRIDE,
 		INCAPABLE_PORT_STRIDE
 	} hasPortStride;
-	RakNet::Time portStrideCalTimeout;
+	UncNet::Time portStrideCalTimeout;
 
 	/*
 	struct TimeAndGuid
 	{
-		RakNet::Time time;
-		RakNetGUID guid;
+		UncNet::Time time;
+		UncNetGUID guid;
 	};
 	DataStructures::List<TimeAndGuid> groupRequestsInProgress;
 
 	struct GroupPunchRequest
 	{
 		SystemAddress facilitator;
-		DataStructures::List<RakNetGUID> pendingList;
-		DataStructures::List<RakNetGUID> passedListGuid;
+		DataStructures::List<UncNetGUID> pendingList;
+		DataStructures::List<UncNetGUID> passedListGuid;
 		DataStructures::List<SystemAddress> passedListAddress;
-		DataStructures::List<RakNetGUID> failedList;
-		DataStructures::List<RakNetGUID> ignoredList;
+		DataStructures::List<UncNetGUID> failedList;
+		DataStructures::List<UncNetGUID> ignoredList;
 	};
 	DataStructures::List<GroupPunchRequest*> groupPunchRequests;
-	void UpdateGroupPunchOnNatResult(SystemAddress facilitator, RakNetGUID targetSystem, SystemAddress targetSystemAddress, int result); // 0=failed, 1=success, 2=ignore
+	void UpdateGroupPunchOnNatResult(SystemAddress facilitator, UncNetGUID targetSystem, SystemAddress targetSystemAddress, int result); // 0=failed, 1=success, 2=ignore
 	*/
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

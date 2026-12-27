@@ -13,7 +13,7 @@
 ///
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_HTTPConnection==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_HTTPConnection==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #include "TCPInterface.h"
 #include "HTTPConnection.h"
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(HTTPConnection,HTTPConnection);
 
@@ -60,7 +60,7 @@ void HTTPConnection::Get(const char *path)
 	outgoingCommand.Push(op, _FILE_AND_LINE_ );
 }
 
-bool HTTPConnection::HasBadResponse(int *code, RakNet::RakString *data)
+bool HTTPConnection::HasBadResponse(int *code, UncNet::RakString *data)
 {
     if(badResponses.IsEmpty())
         return false;
@@ -201,12 +201,12 @@ RakString HTTPConnection::Read(void)
 	if (results.IsEmpty())
 		return RakString();
 
-	RakNet::RakString resultStr = results.Pop();
+	UncNet::RakString resultStr = results.Pop();
     // const char *start_of_body = strstr(resultStr.C_String(), "\r\n\r\n");
 	const char *start_of_body = strpbrk(resultStr.C_String(), "\001\002\003%");
     
     if(start_of_body)
-		return RakNet::RakString::NonVariadic(start_of_body);
+		return UncNet::RakString::NonVariadic(start_of_body);
 	else
 		return resultStr;
 }
@@ -234,7 +234,7 @@ void HTTPConnection::ProcessTCPPacket(Packet *packet)
 			}
 		}
 
-		RakNet::RakString incomingTemp = RakNet::RakString::NonVariadic((const char*) packet->data);
+		UncNet::RakString incomingTemp = UncNet::RakString::NonVariadic((const char*) packet->data);
 		incomingTemp.URLDecode();
 		incomingData += incomingTemp;
 
@@ -307,4 +307,4 @@ HTTPConnection::~HTTPConnection(void)
 }
 
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

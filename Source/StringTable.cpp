@@ -14,13 +14,13 @@
 #include <stdio.h>
 #include "BitStream.h"
 #include "StringCompressor.h"
-using namespace RakNet;
+using namespace UncNet;
 
 StringTable* StringTable::instance=0;
 int StringTable::referenceCount=0;
 
 
-int RakNet::StrAndBoolComp( char *const &key, const StrAndBool &data )
+int UncNet::StrAndBoolComp( char *const &key, const StrAndBool &data )
 {
 	return strcmp(key,(const char*)data.str);
 }
@@ -44,7 +44,7 @@ void StringTable::AddReference(void)
 {
 	if (++referenceCount==1)
 	{
-		instance = RakNet::OP_NEW<StringTable>( _FILE_AND_LINE_ );
+		instance = UncNet::OP_NEW<StringTable>( _FILE_AND_LINE_ );
 	}
 }
 void StringTable::RemoveReference(void)
@@ -55,7 +55,7 @@ void StringTable::RemoveReference(void)
 	{
 		if (--referenceCount==0)
 		{
-			RakNet::OP_DELETE(instance, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(instance, _FILE_AND_LINE_);
 			instance=0;
 		}
 	}
@@ -87,7 +87,7 @@ void StringTable::AddString(const char *str, bool copyString)
 	RakAssert(orderedStringList.Size() < (StringTableType)-1);	
 	
 }
-void StringTable::EncodeString( const char *input, int maxCharsToWrite, RakNet::BitStream *output )
+void StringTable::EncodeString( const char *input, int maxCharsToWrite, UncNet::BitStream *output )
 {
 	unsigned index;
 	bool objectExists;
@@ -106,7 +106,7 @@ void StringTable::EncodeString( const char *input, int maxCharsToWrite, RakNet::
 	}
 }
 
-bool StringTable::DecodeString( char *output, int maxCharsToWrite, RakNet::BitStream *input )
+bool StringTable::DecodeString( char *output, int maxCharsToWrite, UncNet::BitStream *input )
 {
 	bool hasIndex=false;
 	RakAssert(maxCharsToWrite>0);
@@ -145,6 +145,6 @@ void StringTable::LogStringNotFound(const char *strName)
 	(void) strName;
 
 #ifdef _DEBUG
-	RAKNET_DEBUG_PRINTF("Efficiency Warning! Unregistered String %s sent to StringTable.\n", strName);
+	UNCNET_DEBUG_PRINTF("Efficiency Warning! Unregistered String %s sent to StringTable.\n", strName);
 #endif
 }

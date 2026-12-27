@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPProxyServer==1 && _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_UDPProxyServer==1 && _UNCNET_SUPPORT_UDPForwarder==1
 
 #include "UDPProxyServer.h"
 #include "BitStream.h"
@@ -17,7 +17,7 @@
 #include "RakPeerInterface.h"
 #include "MessageIdentifiers.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(UDPProxyServer,UDPProxyServer);
 
@@ -38,7 +38,7 @@ void UDPProxyServer::SetResultHandler(UDPProxyServerResultHandler *rh)
 {
 	resultHandler=rh;
 }
-bool UDPProxyServer::LoginToCoordinator(RakNet::RakString password, SystemAddress coordinatorAddress)
+bool UDPProxyServer::LoginToCoordinator(UncNet::RakString password, SystemAddress coordinatorAddress)
 {
 	unsigned int insertionIndex;
 	bool objectExists;
@@ -48,7 +48,7 @@ bool UDPProxyServer::LoginToCoordinator(RakNet::RakString password, SystemAddres
 	loggedInCoordinators.GetIndexFromKey(coordinatorAddress,&objectExists);
 	if (objectExists==true)
 		return false;
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_GENERAL);
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_LOGIN_REQUEST_FROM_SERVER_TO_COORDINATOR);
 	outgoingBs.Write(password);
@@ -90,9 +90,9 @@ PluginReceiveResult UDPProxyServer::OnReceive(Packet *packet)
 				{
 					loggingInCoordinators.RemoveAtIndex(removalIndex);
 
-					RakNet::BitStream incomingBs(packet->data, packet->length, false);
+					UncNet::BitStream incomingBs(packet->data, packet->length, false);
 					incomingBs.IgnoreBytes(2);
-					RakNet::RakString password;
+					UncNet::RakString password;
 					incomingBs.Read(password);
 					switch (packet->data[1])
 					{
@@ -124,10 +124,10 @@ PluginReceiveResult UDPProxyServer::OnReceive(Packet *packet)
 	}
 	return RR_CONTINUE_PROCESSING;
 }
-void UDPProxyServer::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void UDPProxyServer::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 
 	loggingInCoordinators.RemoveIfExists(systemAddress);
 	loggedInCoordinators.RemoveIfExists(systemAddress);
@@ -154,17 +154,17 @@ void UDPProxyServer::OnDetach(void)
 void UDPProxyServer::OnForwardingRequestFromCoordinatorToServer(Packet *packet)
 {
 	SystemAddress sourceAddress, targetAddress;
-	RakNet::BitStream incomingBs(packet->data, packet->length, false);
+	UncNet::BitStream incomingBs(packet->data, packet->length, false);
 	incomingBs.IgnoreBytes(2);
 	incomingBs.Read(sourceAddress);
 	incomingBs.Read(targetAddress);
-	RakNet::TimeMS timeoutOnNoDataMS;
+	UncNet::TimeMS timeoutOnNoDataMS;
 	incomingBs.Read(timeoutOnNoDataMS);
 	RakAssert(timeoutOnNoDataMS > 0 && timeoutOnNoDataMS <= UDP_FORWARDER_MAXIMUM_TIMEOUT);
 
 	unsigned short forwardingPort=0;
 	UDPForwarderResult success = udpForwarder.StartForwarding(sourceAddress, targetAddress, timeoutOnNoDataMS, 0, socketFamily, &forwardingPort, 0);
-	RakNet::BitStream outgoingBs;
+	UncNet::BitStream outgoingBs;
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_GENERAL);
 	outgoingBs.Write((MessageID)ID_UDP_PROXY_FORWARDING_REPLY_FROM_SERVER_TO_COORDINATOR);
 	outgoingBs.Write(sourceAddress);
@@ -175,4 +175,4 @@ void UDPProxyServer::OnForwardingRequestFromCoordinatorToServer(Packet *packet)
 	rakPeerInterface->Send(&outgoingBs, MEDIUM_PRIORITY, RELIABLE_ORDERED, 0, packet->systemAddress, false);
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

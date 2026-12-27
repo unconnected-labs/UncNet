@@ -21,7 +21,7 @@
 #include "DS_HuffmanEncodingTree.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 /// \brief Does compression on a block of data.  Not very good compression, but it's small and fast so is something you can compute at runtime.
@@ -31,10 +31,10 @@ public:
 	// GetInstance() and DestroyInstance(instance*)
 	STATIC_FACTORY_DECLARATIONS(DataCompressor)
 
-	static void Compress( unsigned char *userData, unsigned sizeInBytes, RakNet::BitStream * output );
-	static unsigned DecompressAndAllocate( RakNet::BitStream * input, unsigned char **output );
+	static void Compress( unsigned char *userData, unsigned sizeInBytes, UncNet::BitStream * output );
+	static unsigned DecompressAndAllocate( UncNet::BitStream * input, unsigned char **output );
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif

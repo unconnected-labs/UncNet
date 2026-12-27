@@ -11,7 +11,7 @@
 #ifndef __SENDTO_THREAD
 #define __SENDTO_THREAD
 
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 
 #ifdef USE_THREADED_SEND
 
@@ -20,7 +20,7 @@
 #include "DS_ThreadsafeAllocatingQueue.h"
 #include "ThreadPool.h"
 
-namespace RakNet
+namespace UncNet
 {
 class SendToThread
 {
@@ -32,7 +32,7 @@ public:
 	{
 		SOCKET s;
 		SystemAddress systemAddress;
-		unsigned short remotePortRakNetWasStartedOn_PS3;
+		unsigned short remotePortUncNetWasStartedOn_PS3;
 		unsigned int extraSocketOptions;
 		char data[MAXIMUM_MTU_SIZE];
 		unsigned short dataWriteOffset;

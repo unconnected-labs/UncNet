@@ -150,7 +150,7 @@ struct RAK_DLL_EXPORT ThreadPool
 protected:
 	// It is valid to cancel input before it is processed.  To do so, lock the inputQueue with inputQueueMutex,
 	// Scan the list, and remove the item you don't want.
-	RakNet::SimpleMutex inputQueueMutex, outputQueueMutex, workingThreadCountMutex, runThreadsMutex;
+	UncNet::SimpleMutex inputQueueMutex, outputQueueMutex, workingThreadCountMutex, runThreadsMutex;
 
 	void* (*perThreadDataFactory)();
 	void (*perThreadDataDestructor)(void*);
@@ -183,12 +183,12 @@ protected:
 	/// \internal
 	int numThreadsWorking;
 	/// \internal
-	RakNet::SimpleMutex numThreadsRunningMutex;
+	UncNet::SimpleMutex numThreadsRunningMutex;
 
-	RakNet::SignaledEvent quitAndIncomingDataEvents;
+	UncNet::SignaledEvent quitAndIncomingDataEvents;
 
 // #if defined(SN_TARGET_PSP2)
-// 	RakNet::RakThread::UltUlThreadRuntime *runtime;
+// 	UncNet::RakThread::UltUlThreadRuntime *runtime;
 // #endif
 };
 
@@ -329,7 +329,7 @@ bool ThreadPool<InputType, OutputType>::StartThreads(int numThreads, int stackSi
 	(void) stackSize;
 
 // #if defined(SN_TARGET_PSP2)
-// 	runtime = RakNet::RakThread::AllocRuntime(numThreads);
+// 	runtime = UncNet::RakThread::AllocRuntime(numThreads);
 // #endif
 
 	runThreadsMutex.Lock();
@@ -361,7 +361,7 @@ bool ThreadPool<InputType, OutputType>::StartThreads(int numThreads, int stackSi
 
 
 
-		errorCode = RakNet::RakThread::Create(WorkerThread<InputType, OutputType>, this);
+		errorCode = UncNet::RakThread::Create(WorkerThread<InputType, OutputType>, this);
 
 		if (errorCode!=0)
 		{
@@ -417,7 +417,7 @@ void ThreadPool<InputType, OutputType>::StopThreads(void)
 	quitAndIncomingDataEvents.CloseEvent();
 
 // #if defined(SN_TARGET_PSP2)
-// 	RakNet::RakThread::DeallocRuntime(runtime);
+// 	UncNet::RakThread::DeallocRuntime(runtime);
 // 	runtime=0;
 // #endif
 

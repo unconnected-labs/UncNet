@@ -18,7 +18,7 @@
 #include "PacketPriority.h"
 #include "DS_OrderedList.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 /// \brief Class to compare memory values of variables in a current state to a prior state
@@ -52,7 +52,7 @@ public:
 		SerializationContext();
 		~SerializationContext();
 
-		RakNetGUID guid;
+		UncNetGUID guid;
 		BitStream *bitStream;
 		uint32_t rakPeerSendReceipt;
 		RemoteSystemVariableHistory *variableHistory;
@@ -74,14 +74,14 @@ public:
 	/// The last value of each variable will be saved per remote system. Additionally, a history of \a _sendReceipts is stored to determine what to resend on packetloss.
 	/// When variables are lost, they will be flagged dirty and always resent to the system that lost it
 	/// Disadvantages: Every variable for every remote system is copied internally, in addition to a history list of what variables changed for which \a _sendReceipt. Very memory and CPU intensive for multiple connections.
-	/// Advantages: When data needs to be resent by RakNet, RakNet can only resend the value it currently has. This allows the application to control the resend, sending the most recent value of the variable. The end result is that bandwidth is used more efficiently because old data is never sent.
+	/// Advantages: When data needs to be resent by UncNet, UncNet can only resend the value it currently has. This allows the application to control the resend, sending the most recent value of the variable. The end result is that bandwidth is used more efficiently because old data is never sent.
 	/// \pre Upon getting ID_SND_RECEIPT_LOSS or ID_SND_RECEIPT_ACKED call OnMessageReceipt()
 	/// \pre AddRemoteSystemVariableHistory() and RemoveRemoteSystemVariableHistory() must be called for new and lost connections
 	/// \param[in] context Holds the context of this group of serialize calls. This can be a stack object just passed to the function.
 	/// \param[in] _guid Which system we are sending to
 	/// \param[in] _bitSteam Which bitStream to write to
 	/// \param[in] _sendReceipt Returned from RakPeer::IncrementNextSendReceipt() and passed to the Send() or SendLists() function. Identifies this update for ID_SND_RECEIPT_LOSS and ID_SND_RECEIPT_ACKED
-	void BeginUnreliableAckedSerialize(SerializationContext *context, RakNetGUID _guid, BitStream *_bitStream, uint32_t _sendReceipt);
+	void BeginUnreliableAckedSerialize(SerializationContext *context, UncNetGUID _guid, BitStream *_bitStream, uint32_t _sendReceipt);
 
 	/// \brief Call before doing one or more SerializeVariable calls for data that may be sent differently to every remote system (such as an invisibility flag that only teammates can see)
 	/// The last value of each variable will be saved per remote system.
@@ -92,7 +92,7 @@ public:
 	/// \param[in] context Holds the context of this group of serialize calls. This can be a stack object just passed to the function.
 	/// \param[in] _guid Which system we are sending to
 	/// \param[in] _bitSteam Which bitStream to write to
-	void BeginUniqueSerialize(SerializationContext *context, RakNetGUID _guid, BitStream *_bitStream);
+	void BeginUniqueSerialize(SerializationContext *context, UncNetGUID _guid, BitStream *_bitStream);
 
 	/// \brief Call before doing one or more SerializeVariable calls for data that is sent with the same value to every remote system (such as health, position, etc.)
 	/// This is the most common type of serialization, and also the most efficient
@@ -119,12 +119,12 @@ public:
 	/// BeginUnreliableAckedSerialize() and BeginUniqueSerialize() require knowledge of when connections are added and dropped
 	/// Call AddRemoteSystemVariableHistory() and RemoveRemoteSystemVariableHistory() to notify the system of these events
 	/// \param[in] _guid Which system we are sending to
-	void AddRemoteSystemVariableHistory(RakNetGUID guid);
+	void AddRemoteSystemVariableHistory(UncNetGUID guid);
 
 	/// BeginUnreliableAckedSerialize() and BeginUniqueSerialize() require knowledge of when connections are added and dropped
 	/// Call AddRemoteSystemVariableHistory() and RemoveRemoteSystemVariableHistory() to notify the system of these events
 	/// \param[in] _guid Which system we are sending to
-	void RemoveRemoteSystemVariableHistory(RakNetGUID guid);
+	void RemoveRemoteSystemVariableHistory(UncNetGUID guid);
 
 	/// BeginIdenticalSerialize() requires knowledge of when serialization has started for an object across multiple systems
 	/// This way it can setup the flag to do new comparisons against the last sent values, rather than just resending the last sent bitStream
@@ -147,7 +147,7 @@ public:
 	/// \param[in] guid Which system we are sending to
 	/// \param[in] receiptId Encoded in bytes 1-4 inclusive of ID_SND_RECEIPT_LOSS and ID_SND_RECEIPT_ACKED
 	/// \param[in] messageArrived True for ID_SND_RECEIPT_ACKED, false otherwise
-	void OnMessageReceipt(RakNetGUID guid, uint32_t receiptId, bool messageArrived);
+	void OnMessageReceipt(UncNetGUID guid, uint32_t receiptId, bool messageArrived);
 
 	/// Call to Serialize a variable
 	/// Will write to the bitSteam passed to \a context true, variableValue if the variable has changed or has never been written. Otherwise will write false.
@@ -232,7 +232,7 @@ protected:
 	// Also if a send does not arrive (ID_SND_RECEIPT_LOSS) we use updatedVariablesHistory to mark those variables as dirty, to resend them unreliably with the current values
 	struct RemoteSystemVariableHistory
 	{
-		RakNetGUID guid;
+		UncNetGUID guid;
 		VariableListDeltaTracker variableListDeltaTracker;
 		DataStructures::OrderedList<uint32_t,ChangedVariablesList*,VariableDeltaSerializer::UpdatedVariablesListPtrComp> updatedVariablesHistory;
 	};
@@ -244,21 +244,21 @@ protected:
 	DataStructures::MemoryPool<ChangedVariablesList> updatedVariablesMemoryPool;
 
 	bool didComparisonThisTick;
-	RakNet::BitStream identicalSerializationBs;
+	UncNet::BitStream identicalSerializationBs;
 
-	void FreeVarsAssociatedWithReceipt(RakNetGUID guid, uint32_t receiptId);
-	void DirtyAndFreeVarsAssociatedWithReceipt(RakNetGUID guid, uint32_t receiptId);
-	unsigned int GetVarsWrittenPerRemoteSystemListIndex(RakNetGUID guid);
+	void FreeVarsAssociatedWithReceipt(UncNetGUID guid, uint32_t receiptId);
+	void DirtyAndFreeVarsAssociatedWithReceipt(UncNetGUID guid, uint32_t receiptId);
+	unsigned int GetVarsWrittenPerRemoteSystemListIndex(UncNetGUID guid);
 	void RemoveRemoteSystemVariableHistory(void);
 
-	RemoteSystemVariableHistory* GetRemoteSystemVariableHistory(RakNetGUID guid);
+	RemoteSystemVariableHistory* GetRemoteSystemVariableHistory(UncNetGUID guid);
 
 	ChangedVariablesList *AllocChangedVariablesList(void);
 	void FreeChangedVariablesList(ChangedVariablesList *changedVariables);
 	void StoreChangedVariablesList(RemoteSystemVariableHistory *variableHistory, ChangedVariablesList *changedVariables, uint32_t sendReceipt);
 
-	RemoteSystemVariableHistory *StartVariableHistoryWrite(RakNetGUID guid);
-	unsigned int GetRemoteSystemHistoryListIndex(RakNetGUID guid);
+	RemoteSystemVariableHistory *StartVariableHistoryWrite(UncNetGUID guid);
+	unsigned int GetRemoteSystemHistoryListIndex(UncNetGUID guid);
 
 };
 

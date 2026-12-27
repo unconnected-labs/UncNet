@@ -73,8 +73,8 @@ void VariadicSQLParser::ExtractArguments( va_list argptr, const DataStructures::
 		return;
 
 	unsigned int i;
-	*argumentBinary=RakNet::OP_NEW_ARRAY<char *>(indices.Size(), _FILE_AND_LINE_);
-	*argumentLengths=RakNet::OP_NEW_ARRAY<int>(indices.Size(), _FILE_AND_LINE_);
+	*argumentBinary=UncNet::OP_NEW_ARRAY<char *>(indices.Size(), _FILE_AND_LINE_);
+	*argumentLengths=UncNet::OP_NEW_ARRAY<int>(indices.Size(), _FILE_AND_LINE_);
 
 	char **paramData=*argumentBinary;
 	int *paramLength=*argumentLengths;
@@ -91,7 +91,7 @@ void VariadicSQLParser::ExtractArguments( va_list argptr, const DataStructures::
 				paramLength[i]=sizeof(val);
 				paramData[i]=(char*) rakMalloc_Ex(paramLength[i], _FILE_AND_LINE_);
 				memcpy(paramData[i], &val, paramLength[i]);
-				if (RakNet::BitStream::IsNetworkOrder()==false) RakNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
+				if (UncNet::BitStream::IsNetworkOrder()==false) UncNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
 			}
 			break;
 		case 's':
@@ -108,7 +108,7 @@ void VariadicSQLParser::ExtractArguments( va_list argptr, const DataStructures::
 				paramLength[i]=sizeof(val);
 				paramData[i]=(char*) rakMalloc_Ex(paramLength[i], _FILE_AND_LINE_);
 				memcpy(paramData[i], &val, paramLength[i]);
-				if (RakNet::BitStream::IsNetworkOrder()==false) RakNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
+				if (UncNet::BitStream::IsNetworkOrder()==false) UncNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
 			}
 			break;
 			/*
@@ -120,7 +120,7 @@ void VariadicSQLParser::ExtractArguments( va_list argptr, const DataStructures::
 				paramLength[i]=sizeof(val);
 				paramData[i]=(char*) rakMalloc_Ex(paramLength[i], _FILE_AND_LINE_);
 				memcpy(paramData[i], &val, paramLength[i]);
-				if (RakNet::BitStream::IsNetworkOrder()==false) RakNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
+				if (UncNet::BitStream::IsNetworkOrder()==false) UncNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
 			}
 			break;
 			*/
@@ -132,7 +132,7 @@ void VariadicSQLParser::ExtractArguments( va_list argptr, const DataStructures::
 				paramLength[i]=sizeof(val);
 				paramData[i]=(char*) rakMalloc_Ex(paramLength[i], _FILE_AND_LINE_);
 				memcpy(paramData[i], &val, paramLength[i]);
-				if (RakNet::BitStream::IsNetworkOrder()==false) RakNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
+				if (UncNet::BitStream::IsNetworkOrder()==false) UncNet::BitStream::ReverseBytesInPlace((unsigned char*) paramData[i], paramLength[i]);
 			}
 			break;
 		case 'a':
@@ -155,6 +155,6 @@ void VariadicSQLParser::FreeArguments(const DataStructures::List<IndexAndType> &
 	unsigned int i;
 	for (i=0; i < indices.Size(); i++)
 		rakFree_Ex(argumentBinary[i],_FILE_AND_LINE_);
-	RakNet::OP_DELETE_ARRAY(argumentBinary,_FILE_AND_LINE_);
-	RakNet::OP_DELETE_ARRAY(argumentLengths,_FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(argumentBinary,_FILE_AND_LINE_);
+	UncNet::OP_DELETE_ARRAY(argumentLengths,_FILE_AND_LINE_);
 }

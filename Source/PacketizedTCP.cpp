@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #include "PacketizedTCP.h"
 #include "NativeTypes.h"
@@ -17,7 +17,7 @@
 #include "MessageIdentifiers.h"
 #include "RakAlloca.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 typedef uint32_t PTCPHeader;
 
@@ -46,8 +46,8 @@ void PacketizedTCP::Send( const char *data, unsigned length, const SystemAddress
 	PTCPHeader dataLength;
 	dataLength=length;
 #ifndef __BITSTREAM_NATIVE_END
-	if (RakNet::BitStream::DoEndianSwap())
-		RakNet::BitStream::ReverseBytes((unsigned char*) &length,(unsigned char*) &dataLength,sizeof(dataLength));
+	if (UncNet::BitStream::DoEndianSwap())
+		UncNet::BitStream::ReverseBytes((unsigned char*) &length,(unsigned char*) &dataLength,sizeof(dataLength));
 #else
 		dataLength=length;
 #endif
@@ -80,8 +80,8 @@ bool PacketizedTCP::SendList( const char **data, const unsigned int *lengths, co
 
 	PTCPHeader dataLength;
 #ifndef __BITSTREAM_NATIVE_END
-	if (RakNet::BitStream::DoEndianSwap())
-		RakNet::BitStream::ReverseBytes((unsigned char*) &totalLengthOfUserData,(unsigned char*) &dataLength,sizeof(dataLength));
+	if (UncNet::BitStream::DoEndianSwap())
+		UncNet::BitStream::ReverseBytes((unsigned char*) &totalLengthOfUserData,(unsigned char*) &dataLength,sizeof(dataLength));
 #else
 	dataLength=totalLengthOfUserData;
 #endif
@@ -172,25 +172,25 @@ Packet* PacketizedTCP::Receive( void )
 
 				// Peek the header to see if a full message is waiting
 				bq->ReadBytes((char*) &dataLength,sizeof(PTCPHeader),true);
-				if (RakNet::BitStream::DoEndianSwap())
-					RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &dataLength,sizeof(dataLength));
+				if (UncNet::BitStream::DoEndianSwap())
+					UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &dataLength,sizeof(dataLength));
 				// Header indicates packet length. If enough data is available, read out and return one packet
 				if (bq->GetBytesWritten()>=dataLength+sizeof(PTCPHeader))
 				{
 					do 
 					{
 						bq->IncrementReadOffset(sizeof(PTCPHeader));
-						outgoingPacket = RakNet::OP_NEW<Packet>(_FILE_AND_LINE_);
+						outgoingPacket = UncNet::OP_NEW<Packet>(_FILE_AND_LINE_);
 						outgoingPacket->length=dataLength;
 						outgoingPacket->bitSize=BYTES_TO_BITS(dataLength);
-						outgoingPacket->guid=UNASSIGNED_RAKNET_GUID;
+						outgoingPacket->guid=UNASSIGNED_UNCNET_GUID;
 						outgoingPacket->systemAddress=systemAddressFromPacket;
 						outgoingPacket->deleteData=false; // Did not come from the network
 						outgoingPacket->data=(unsigned char*) rakMalloc_Ex(dataLength, _FILE_AND_LINE_);
 						if (outgoingPacket->data==0)
 						{
 							notifyOutOfMemory(_FILE_AND_LINE_);
-							RakNet::OP_DELETE(outgoingPacket,_FILE_AND_LINE_);
+							UncNet::OP_DELETE(outgoingPacket,_FILE_AND_LINE_);
 							return 0;
 						}
 						bq->ReadBytes((char*) outgoingPacket->data,dataLength,false);
@@ -200,8 +200,8 @@ Packet* PacketizedTCP::Receive( void )
 						// Peek the header to see if a full message is waiting
 						if (bq->ReadBytes((char*) &dataLength,sizeof(PTCPHeader),true))
 						{
-							if (RakNet::BitStream::DoEndianSwap())
-								RakNet::BitStream::ReverseBytesInPlace((unsigned char*) &dataLength,sizeof(dataLength));
+							if (UncNet::BitStream::DoEndianSwap())
+								UncNet::BitStream::ReverseBytesInPlace((unsigned char*) &dataLength,sizeof(dataLength));
 						}
 						else
 							break;
@@ -216,20 +216,20 @@ Packet* PacketizedTCP::Receive( void )
 					// Return ID_DOWNLOAD_PROGRESS
 					if (newWritten/65536!=oldWritten/65536)
 					{
-						outgoingPacket = RakNet::OP_NEW<Packet>(_FILE_AND_LINE_);
+						outgoingPacket = UncNet::OP_NEW<Packet>(_FILE_AND_LINE_);
 						outgoingPacket->length=sizeof(MessageID) +
 							sizeof(unsigned int)*2 +
 							sizeof(unsigned int) +
 							65536;
 						outgoingPacket->bitSize=BYTES_TO_BITS(incomingPacket->length);
-						outgoingPacket->guid=UNASSIGNED_RAKNET_GUID;
+						outgoingPacket->guid=UNASSIGNED_UNCNET_GUID;
 						outgoingPacket->systemAddress=incomingPacket->systemAddress;
 						outgoingPacket->deleteData=false;
 						outgoingPacket->data=(unsigned char*) rakMalloc_Ex(outgoingPacket->length, _FILE_AND_LINE_);
 						if (outgoingPacket->data==0)
 						{
 							notifyOutOfMemory(_FILE_AND_LINE_);
-							RakNet::OP_DELETE(outgoingPacket,_FILE_AND_LINE_);
+							UncNet::OP_DELETE(outgoingPacket,_FILE_AND_LINE_);
 							return 0;
 						}
 
@@ -302,7 +302,7 @@ void PacketizedTCP::RemoveFromConnectionList(const SystemAddress &sa)
 		unsigned int index = connections.GetIndexAtKey(sa);
 		if (index!=(unsigned int)-1)
 		{
-			RakNet::OP_DELETE(connections[index],_FILE_AND_LINE_);
+			UncNet::OP_DELETE(connections[index],_FILE_AND_LINE_);
 			connections.RemoveAtIndex(index);
 		}
 	}
@@ -311,13 +311,13 @@ void PacketizedTCP::AddToConnectionList(const SystemAddress &sa)
 {
 	if (sa==UNASSIGNED_SYSTEM_ADDRESS)
 		return;
-	connections.SetNew(sa, RakNet::OP_NEW<DataStructures::ByteQueue>(_FILE_AND_LINE_));
+	connections.SetNew(sa, UncNet::OP_NEW<DataStructures::ByteQueue>(_FILE_AND_LINE_));
 }
 void PacketizedTCP::ClearAllConnections(void)
 {
 	unsigned int i;
 	for (i=0; i < connections.Size(); i++)
-		RakNet::OP_DELETE(connections[i],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(connections[i],_FILE_AND_LINE_);
 	connections.Clear();
 }
 SystemAddress PacketizedTCP::HasCompletedConnectionAttempt(void)
@@ -353,4 +353,4 @@ SystemAddress PacketizedTCP::HasLostConnection(void)
 	return UNASSIGNED_SYSTEM_ADDRESS;
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

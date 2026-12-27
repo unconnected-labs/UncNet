@@ -45,7 +45,7 @@ enum PacketPriority
 /// \note Do not reorder, I check on >= UNRELIABLE_WITH_ACK_RECEIPT
 enum PacketReliability
 {
-	/// Same as regular UDP, except that it will also discard duplicate datagrams.  RakNet adds (6 to 17) + 21 bits of overhead, 16 of which is used to detect duplicate packets and 6 to 17 of which is used for message length.
+	/// Same as regular UDP, except that it will also discard duplicate datagrams.  UncNet adds (6 to 17) + 21 bits of overhead, 16 of which is used to detect duplicate packets and 6 to 17 of which is used for message length.
 	UNRELIABLE,
 
 	/// Regular UDP with a sequence counter.  Out of order messages will be discarded.

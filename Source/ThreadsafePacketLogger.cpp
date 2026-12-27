@@ -9,12 +9,12 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 
 #include "ThreadsafePacketLogger.h"
 #include <string.h>
 
-using namespace RakNet;
+using namespace UncNet;
 
 ThreadsafePacketLogger::ThreadsafePacketLogger()
 {
@@ -45,4 +45,4 @@ void ThreadsafePacketLogger::AddToLog(const char *str)
 	logMessages.WriteUnlock();
 }
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

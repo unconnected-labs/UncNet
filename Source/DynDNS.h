@@ -15,14 +15,14 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_DynDNS==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_DynDNS==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #ifndef __DYN_DNS_H
 #define __DYN_DNS_H
 
 #include "RakString.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 class TCPInterface;
@@ -31,7 +31,7 @@ enum DynDnsResultCode
 {
 	// ----- Success -----
 	RC_SUCCESS,
-	RC_DNS_ALREADY_SET, // RakNet detects no action is needed
+	RC_DNS_ALREADY_SET, // UncNet detects no action is needed
 
 	// ----- Ignorable failure (treat same as success) -----
 	RC_NO_CHANGE, // DynDNS detects no action is needed (treated as abuse though)
@@ -73,14 +73,14 @@ public:
 	// Output
 	bool IsRunning(void) const {return connectPhase!=CP_IDLE;}
 	bool IsCompleted(void) const {return connectPhase==CP_IDLE;}
-	RakNet::DynDnsResultCode GetCompletedResultCode(void) {return result;}
+	UncNet::DynDnsResultCode GetCompletedResultCode(void) {return result;}
 	const char *GetCompletedDescription(void) const {return resultDescription;}
 	bool WasResultSuccessful(void) const {return result==RC_SUCCESS || result==RC_DNS_ALREADY_SET || result==RC_NO_CHANGE;}
 	char *GetMyPublicIP(void) const {return (char*) myIPStr;} // We get our public IP as part of the process. This is valid once completed
 
 protected:
 	void Stop(void);
-	void SetCompleted(RakNet::DynDnsResultCode _result, const char *_resultDescription) {Stop(); result=_result; resultDescription=_resultDescription;}
+	void SetCompleted(UncNet::DynDnsResultCode _result, const char *_resultDescription) {Stop(); result=_result; resultDescription=_resultDescription;}
 
 	enum ConnectPhase
 	{
@@ -92,19 +92,19 @@ protected:
 	};
 
 	TCPInterface *tcp;
-	RakNet::RakString getString;
+	UncNet::RakString getString;
 	SystemAddress serverAddress;
 	ConnectPhase connectPhase;
-	RakNet::RakString host;
-	RakNet::Time phaseTimeout;
+	UncNet::RakString host;
+	UncNet::Time phaseTimeout;
 	SystemAddress checkIpAddress;
 	const char *resultDescription;
-	RakNet::DynDnsResultCode result;
+	UncNet::DynDnsResultCode result;
 	char myIPStr[32];
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif // __DYN_DNS_H
 
-#endif // _RAKNET_SUPPORT_DynDNS
+#endif // _UNCNET_SUPPORT_DynDNS

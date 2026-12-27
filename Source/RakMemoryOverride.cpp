@@ -12,7 +12,7 @@
 #include "RakAssert.h"
 #include <stdlib.h>
 
-#ifdef _RAKNET_SUPPORT_DL_MALLOC
+#ifdef _UNCNET_SUPPORT_DL_MALLOC
 #include "rdlmalloc.h"
 #endif
 
@@ -22,7 +22,7 @@
 
 
 
-using namespace RakNet;
+using namespace UncNet;
 
 #if _USE_RAK_MEMORY_OVERRIDE==1
 	#if defined(malloc)
@@ -51,16 +51,16 @@ void DefaultOutOfMemoryHandler(const char *file, const long line)
 	RakAssert(0);
 }
 
-void * (*rakMalloc) (size_t size) = RakNet::_RakMalloc;
-void* (*rakRealloc) (void *p, size_t size) = RakNet::_RakRealloc;
-void (*rakFree) (void *p) = RakNet::_RakFree;
-void* (*rakMalloc_Ex) (size_t size, const char *file, unsigned int line) = RakNet::_RakMalloc_Ex;
-void* (*rakRealloc_Ex) (void *p, size_t size, const char *file, unsigned int line) = RakNet::_RakRealloc_Ex;
-void (*rakFree_Ex) (void *p, const char *file, unsigned int line) = RakNet::_RakFree_Ex;
+void * (*rakMalloc) (size_t size) = UncNet::_RakMalloc;
+void* (*rakRealloc) (void *p, size_t size) = UncNet::_RakRealloc;
+void (*rakFree) (void *p) = UncNet::_RakFree;
+void* (*rakMalloc_Ex) (size_t size, const char *file, unsigned int line) = UncNet::_RakMalloc_Ex;
+void* (*rakRealloc_Ex) (void *p, size_t size, const char *file, unsigned int line) = UncNet::_RakRealloc_Ex;
+void (*rakFree_Ex) (void *p, const char *file, unsigned int line) = UncNet::_RakFree_Ex;
 void (*notifyOutOfMemory) (const char *file, const long line)=DefaultOutOfMemoryHandler;
-void * (*dlMallocMMap) (size_t size) = RakNet::_DLMallocMMap;
-void * (*dlMallocDirectMMap) (size_t size) = RakNet::_DLMallocDirectMMap;
-int (*dlMallocMUnmap) (void* ptr, size_t size) = RakNet::_DLMallocMUnmap;
+void * (*dlMallocMMap) (size_t size) = UncNet::_DLMallocMMap;
+void * (*dlMallocDirectMMap) (size_t size) = UncNet::_DLMallocDirectMMap;
+int (*dlMallocMUnmap) (void* ptr, size_t size) = UncNet::_DLMallocMUnmap;
 
 void SetMalloc( void* (*userFunction)(size_t size) )
 {
@@ -138,22 +138,22 @@ int (*GetDLMallocMUnmap())(void* ptr, size_t size)
 {
 	return dlMallocMUnmap;
 }
-void* RakNet::_RakMalloc (size_t size)
+void* UncNet::_RakMalloc (size_t size)
 {
 	return malloc(size);
 }
 
-void* RakNet::_RakRealloc (void *p, size_t size)
+void* UncNet::_RakRealloc (void *p, size_t size)
 {
 	return realloc(p,size);
 }
 
-void RakNet::_RakFree (void *p)
+void UncNet::_RakFree (void *p)
 {
 	free(p);
 }
 
-void* RakNet::_RakMalloc_Ex (size_t size, const char *file, unsigned int line)
+void* UncNet::_RakMalloc_Ex (size_t size, const char *file, unsigned int line)
 {
 	(void) file;
 	(void) line;
@@ -161,7 +161,7 @@ void* RakNet::_RakMalloc_Ex (size_t size, const char *file, unsigned int line)
 	return malloc(size);
 }
 
-void* RakNet::_RakRealloc_Ex (void *p, size_t size, const char *file, unsigned int line)
+void* UncNet::_RakRealloc_Ex (void *p, size_t size, const char *file, unsigned int line)
 {
 	(void) file;
 	(void) line;
@@ -169,50 +169,50 @@ void* RakNet::_RakRealloc_Ex (void *p, size_t size, const char *file, unsigned i
 	return realloc(p,size);
 }
 
-void RakNet::_RakFree_Ex (void *p, const char *file, unsigned int line)
+void UncNet::_RakFree_Ex (void *p, const char *file, unsigned int line)
 {
 	(void) file;
 	(void) line;
 
 	free(p);
 }
-#ifdef _RAKNET_SUPPORT_DL_MALLOC
-void * RakNet::_DLMallocMMap (size_t size)
+#ifdef _UNCNET_SUPPORT_DL_MALLOC
+void * UncNet::_DLMallocMMap (size_t size)
 {
 	return RAK_MMAP_DEFAULT(size);
 }
-void * RakNet::_DLMallocDirectMMap (size_t size)
+void * UncNet::_DLMallocDirectMMap (size_t size)
 {
 	return RAK_DIRECT_MMAP_DEFAULT(size);
 }
-int RakNet::_DLMallocMUnmap (void *p, size_t size)
+int UncNet::_DLMallocMUnmap (void *p, size_t size)
 {
 	return RAK_MUNMAP_DEFAULT(p,size);
 }
 
-static mspace rakNetFixedHeapMSpace=0;
+static mspace uncNetFixedHeapMSpace=0;
 
 void* _DLMalloc(size_t size)
 {
-	return rak_mspace_malloc(rakNetFixedHeapMSpace,size);
+	return rak_mspace_malloc(uncNetFixedHeapMSpace,size);
 }
 
 void* _DLRealloc(void *p, size_t size)
 {
-	return rak_mspace_realloc(rakNetFixedHeapMSpace,p,size);
+	return rak_mspace_realloc(uncNetFixedHeapMSpace,p,size);
 }
 
 void _DLFree(void *p)
 {
 	if (p)
-		rak_mspace_free(rakNetFixedHeapMSpace,p);
+		rak_mspace_free(uncNetFixedHeapMSpace,p);
 }
 void* _DLMalloc_Ex (size_t size, const char *file, unsigned int line)
 {
 	(void) file;
 	(void) line;
 
-	return rak_mspace_malloc(rakNetFixedHeapMSpace,size);
+	return rak_mspace_malloc(uncNetFixedHeapMSpace,size);
 }
 
 void* _DLRealloc_Ex (void *p, size_t size, const char *file, unsigned int line)
@@ -220,7 +220,7 @@ void* _DLRealloc_Ex (void *p, size_t size, const char *file, unsigned int line)
 	(void) file;
 	(void) line;
 
-	return rak_mspace_realloc(rakNetFixedHeapMSpace,p,size);
+	return rak_mspace_realloc(uncNetFixedHeapMSpace,p,size);
 }
 
 void _DLFree_Ex (void *p, const char *file, unsigned int line)
@@ -229,10 +229,10 @@ void _DLFree_Ex (void *p, const char *file, unsigned int line)
 	(void) line;
 
 	if (p)
-		rak_mspace_free(rakNetFixedHeapMSpace,p);
+		rak_mspace_free(uncNetFixedHeapMSpace,p);
 }
 
-void UseRaknetFixedHeap(size_t initialCapacity,
+void UseUncnetFixedHeap(size_t initialCapacity,
 						void * (*yourMMapFunction) (size_t size),
 						void * (*yourDirectMMapFunction) (size_t size),
 						int (*yourMUnmapFunction) (void *p, size_t size))
@@ -247,14 +247,14 @@ void UseRaknetFixedHeap(size_t initialCapacity,
 	SetRealloc_Ex(_DLRealloc_Ex);
 	SetFree_Ex(_DLFree_Ex);
 
-	rakNetFixedHeapMSpace=rak_create_mspace(initialCapacity, 0);
+	uncNetFixedHeapMSpace=rak_create_mspace(initialCapacity, 0);
 }
-void FreeRakNetFixedHeap(void)
+void FreeUncNetFixedHeap(void)
 {
-	if (rakNetFixedHeapMSpace)
+	if (uncNetFixedHeapMSpace)
 	{
-		rak_destroy_mspace(rakNetFixedHeapMSpace);
-		rakNetFixedHeapMSpace=0;
+		rak_destroy_mspace(uncNetFixedHeapMSpace);
+		uncNetFixedHeapMSpace=0;
 	}
 
 	SetMalloc(_RakMalloc);
@@ -265,9 +265,9 @@ void FreeRakNetFixedHeap(void)
 	SetFree_Ex(_RakFree_Ex);
 }
 #else
-void * RakNet::_DLMallocMMap (size_t size) {(void) size; return 0;}
-void * RakNet::_DLMallocDirectMMap (size_t size) {(void) size; return 0;}
-int RakNet::_DLMallocMUnmap (void *p, size_t size) {(void) size; (void) p; return 0;}
+void * UncNet::_DLMallocMMap (size_t size) {(void) size; return 0;}
+void * UncNet::_DLMallocDirectMMap (size_t size) {(void) size; return 0;}
+int UncNet::_DLMallocMUnmap (void *p, size_t size) {(void) size; (void) p; return 0;}
 void* _DLMalloc(size_t size) {(void) size; return 0;}
 void* _DLRealloc(void *p, size_t size) {(void) p; (void) size; return 0;}
 void _DLFree(void *p) {(void) p;}
@@ -275,7 +275,7 @@ void* _DLMalloc_Ex (size_t size, const char *file, unsigned int line) {(void) si
 void* _DLRealloc_Ex (void *p, size_t size, const char *file, unsigned int line) {(void) p; (void) size; (void) file; (void) line; return 0;}
 void _DLFree_Ex (void *p, const char *file, unsigned int line) {(void) p; (void) file; (void) line;}
 
-void UseRaknetFixedHeap(size_t initialCapacity,
+void UseUncnetFixedHeap(size_t initialCapacity,
 						void * (*yourMMapFunction) (size_t size),
 						void * (*yourDirectMMapFunction) (size_t size),
 						int (*yourMUnmapFunction) (void *p, size_t size))
@@ -285,7 +285,7 @@ void UseRaknetFixedHeap(size_t initialCapacity,
 	(void) yourDirectMMapFunction;
 	(void) yourMUnmapFunction;
 }
-void FreeRakNetFixedHeap(void) {}
+void FreeUncNetFixedHeap(void) {}
 #endif
 
 #if _USE_RAK_MEMORY_OVERRIDE==1

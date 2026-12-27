@@ -16,18 +16,18 @@
 #define __INTERNAL_PACKET_H
 
 #include "PacketPriority.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakMemoryOverride.h"
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #include "NativeTypes.h"
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #if USE_SLIDING_WINDOW_CONGESTION_CONTROL!=1
-#include "CCRakNetUDT.h"
+#include "CCUncNetUDT.h"
 #else
-#include "CCRakNetSlidingWindow.h"
+#include "CCUncNetSlidingWindow.h"
 #endif
 
-namespace RakNet {
+namespace UncNet {
 
 typedef uint16_t SplitPacketIdType;
 typedef uint32_t SplitPacketIndexType;
@@ -40,7 +40,7 @@ typedef uint24_t MessageNumberType;
 /// were to wrap, the newly wrapped values would no longer be in use.  Warning: Too large of a value wastes bandwidth!
 typedef MessageNumberType OrderingIndexType;
 
-typedef RakNet::TimeUS RemoteSystemTimeType;
+typedef UncNet::TimeUS RemoteSystemTimeType;
 
 struct InternalPacketFixedSizeTransmissionHeader
 {
@@ -87,11 +87,11 @@ struct InternalPacket : public InternalPacketFixedSizeTransmissionHeader
 	/// Was this packet number used this update to track windowing drops or increases?  Each packet number is only used once per update.
 //	bool allowWindowUpdate;
 	///When this packet was created
-	RakNet::TimeUS creationTime;
+	UncNet::TimeUS creationTime;
 	///The resendNext time to take action on this packet
-	RakNet::TimeUS nextActionTime;
+	UncNet::TimeUS nextActionTime;
 	// For debugging
-	RakNet::TimeUS retransmissionTime;
+	UncNet::TimeUS retransmissionTime;
 	// Size of the header when encoded into a bitstream
 	BitSize_t headerLength;
 	/// Buffer is a pointer to the actual data, assuming this packet has data at all
@@ -124,7 +124,7 @@ struct InternalPacket : public InternalPacketFixedSizeTransmissionHeader
 	unsigned char stackData[128];
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 

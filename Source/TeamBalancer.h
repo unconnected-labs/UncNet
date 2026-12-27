@@ -16,7 +16,7 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_TeamBalancer==1
+#if _UNCNET_SUPPORT_TeamBalancer==1
 
 #ifndef __TEAM_BALANCER_H
 #define __TEAM_BALANCER_H
@@ -27,7 +27,7 @@
 #include "DS_List.h"
 #include "RakString.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -134,7 +134,7 @@ public:
 
 	struct TeamMember
 	{
-		RakNetGUID memberGuid;
+		UncNetGUID memberGuid;
 		NetworkID memberId;
 		TeamId currentTeam;
 		TeamId requestedTeam;
@@ -151,7 +151,7 @@ protected:
 	/// \internal
 	virtual PluginReceiveResult OnReceive(Packet *packet);
 	/// \internal
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 	/// \internal
 	void OnAttach(void);
 
@@ -160,7 +160,7 @@ protected:
 	void OnRequestAnyTeam(Packet *packet);
 	void OnRequestSpecificTeam(Packet *packet);
 
-	RakNetGUID hostGuid;
+	UncNetGUID hostGuid;
 	DefaultAssigmentAlgorithm defaultAssigmentAlgorithm;
 	bool forceTeamsToBeEven;
 	bool lockTeams;
@@ -170,7 +170,7 @@ protected:
 	DataStructures::List<unsigned short> teamLimits;
 	DataStructures::List<unsigned short> teamMemberCounts;
 	DataStructures::List<TeamMember> teamMembers;
-	unsigned int GetMemberIndex(NetworkID memberId, RakNetGUID guid) const;
+	unsigned int GetMemberIndex(NetworkID memberId, UncNetGUID guid) const;
 	unsigned int AddTeamMember(const TeamMember &tm); // Returns index of new member
 	void RemoveTeamMember(unsigned int index);
 	void EvenTeams(void);
@@ -190,17 +190,17 @@ protected:
 	TeamId GetFirstNonFullTeam(void) const;
 	void MoveMemberThatWantsToJoinTeam(TeamId teamId);
 	TeamId MoveMemberThatWantsToJoinTeamInternal(TeamId teamId);
-	void NotifyTeamsLocked(RakNetGUID target, TeamId requestedTeam);
-	void NotifyTeamSwitchPending(RakNetGUID target, TeamId requestedTeam, NetworkID memberId);
-	void NotifyNoTeam(NetworkID memberId, RakNetGUID target);
+	void NotifyTeamsLocked(UncNetGUID target, TeamId requestedTeam);
+	void NotifyTeamSwitchPending(UncNetGUID target, TeamId requestedTeam, NetworkID memberId);
+	void NotifyNoTeam(NetworkID memberId, UncNetGUID target);
 	void SwapTeamMembersByRequest(unsigned int memberIndex1, unsigned int memberIndex2);
-	void RemoveByGuid(RakNetGUID rakNetGUID);
+	void RemoveByGuid(UncNetGUID uncNetGUID);
 	bool TeamsWouldBeEvenOnSwitch(TeamId t1, TeamId t2);
 
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

@@ -9,23 +9,23 @@
  */
 
 /// \file
-/// \brief A RakNet plugin performing networking to communicate with UDPProxyServer. It allows UDPProxyServer to control our instance of UDPForwarder.
+/// \brief A UncNet plugin performing networking to communicate with UDPProxyServer. It allows UDPProxyServer to control our instance of UDPForwarder.
 ///
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPProxyServer==1 && _RAKNET_SUPPORT_UDPForwarder==1
+#if _UNCNET_SUPPORT_UDPProxyServer==1 && _UNCNET_SUPPORT_UDPForwarder==1
 
 #ifndef __UDP_PROXY_SERVER_H
 #define __UDP_PROXY_SERVER_H
 
 #include "Export.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "PluginInterface2.h"
 #include "UDPForwarder.h"
 #include "RakString.h"
 
-namespace RakNet
+namespace UncNet
 {
 class UDPProxyServer;
 
@@ -39,23 +39,23 @@ struct UDPProxyServerResultHandler
 	/// Called when our login succeeds
 	/// \param[out] usedPassword The password we passed to UDPProxyServer::LoginToCoordinator()
 	/// \param[out] proxyServer The plugin calling this callback
-	virtual void OnLoginSuccess(RakNet::RakString usedPassword, RakNet::UDPProxyServer *proxyServerPlugin)=0;
+	virtual void OnLoginSuccess(UncNet::RakString usedPassword, UncNet::UDPProxyServer *proxyServerPlugin)=0;
 
 	/// We are already logged in.
 	/// This login failed, but the system is operational as if it succeeded
 	/// \param[out] usedPassword The password we passed to UDPProxyServer::LoginToCoordinator()
 	/// \param[out] proxyServer The plugin calling this callback
-	virtual void OnAlreadyLoggedIn(RakNet::RakString usedPassword, RakNet::UDPProxyServer *proxyServerPlugin)=0;
+	virtual void OnAlreadyLoggedIn(UncNet::RakString usedPassword, UncNet::UDPProxyServer *proxyServerPlugin)=0;
 
 	/// The coordinator operator forgot to call UDPProxyCoordinator::SetRemoteLoginPassword()
 	/// \param[out] usedPassword The password we passed to UDPProxyServer::LoginToCoordinator()
 	/// \param[out] proxyServer The plugin calling this callback
-	virtual void OnNoPasswordSet(RakNet::RakString usedPassword, RakNet::UDPProxyServer *proxyServerPlugin)=0;
+	virtual void OnNoPasswordSet(UncNet::RakString usedPassword, UncNet::UDPProxyServer *proxyServerPlugin)=0;
 
 	/// The coordinator operator set a different password in UDPProxyCoordinator::SetRemoteLoginPassword() than what we passed
 	/// \param[out] usedPassword The password we passed to UDPProxyServer::LoginToCoordinator()
 	/// \param[out] proxyServer The plugin calling this callback
-	virtual void OnWrongPassword(RakNet::RakString usedPassword, RakNet::UDPProxyServer *proxyServerPlugin)=0;
+	virtual void OnWrongPassword(UncNet::RakString usedPassword, UncNet::UDPProxyServer *proxyServerPlugin)=0;
 };
 
 /// \brief UDPProxyServer to control our instance of UDPForwarder
@@ -85,7 +85,7 @@ public:
 	/// \pre Must be connected to the coordinator
 	/// \pre Coordinator must have set a password with UDPProxyCoordinator::SetRemoteLoginPassword()
 	/// \returns false if already logged in, or logging in. Returns true otherwise
-	bool LoginToCoordinator(RakNet::RakString password, SystemAddress coordinatorAddress);
+	bool LoginToCoordinator(UncNet::RakString password, SystemAddress coordinatorAddress);
 
 	/// \brief The server IP reported to the client is the IP address from the server to the coordinator.
 	/// If the server and coordinator are on the same LAN, you need to call SetServerPublicIP() to tell the client what address to connect to
@@ -103,7 +103,7 @@ public:
 	/// \internal
 	virtual void Update(void);
 	virtual PluginReceiveResult OnReceive(Packet *packet);
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
 	virtual void OnRakPeerStartup(void);
 	virtual void OnRakPeerShutdown(void);
 
@@ -123,4 +123,4 @@ protected:
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

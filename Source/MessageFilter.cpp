@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_MessageFilter==1
+#if _UNCNET_SUPPORT_MessageFilter==1
 
 #include "MessageFilter.h"
 #include "RakAssert.h"
@@ -24,14 +24,14 @@
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
-int RakNet::MessageFilterStrComp( char *const &key,char *const &data )
+int UncNet::MessageFilterStrComp( char *const &key,char *const &data )
 {
 	return strcmp(key,data);
 }
 
-int RakNet::FilterSetComp( const int &key, FilterSet * const &data )
+int UncNet::FilterSetComp( const int &key, FilterSet * const &data )
 {
 	if (key < data->filterSetID)
 		return -1;
@@ -44,7 +44,7 @@ STATIC_FACTORY_DEFINITIONS(MessageFilter,MessageFilter);
 
 MessageFilter::MessageFilter()
 {
-		whenLastTimeoutCheck=RakNet::GetTime();
+		whenLastTimeoutCheck=UncNet::GetTime();
 }
 MessageFilter::~MessageFilter()
 {
@@ -87,7 +87,7 @@ void MessageFilter::SetAllowRPC4(bool allow, const char* uniqueID, int filterSet
 		}
 	}
 }
-void MessageFilter::SetActionOnDisallowedMessage(bool kickOnDisallowed, bool banOnDisallowed, RakNet::TimeMS banTimeMS, int filterSetID)
+void MessageFilter::SetActionOnDisallowedMessage(bool kickOnDisallowed, bool banOnDisallowed, UncNet::TimeMS banTimeMS, int filterSetID)
 {
 	FilterSet *filterSet = GetFilterSetByID(filterSetID);
 	filterSet->kickOnDisallowedMessage=kickOnDisallowed;
@@ -106,7 +106,7 @@ void MessageFilter::SetTimeoutCallback(int filterSetID, void *userData, void (*i
 	filterSet->timeoutCallback=invalidMessageCallback;
 	filterSet->timeoutUserData=userData;
 }
-void MessageFilter::SetFilterMaxTime(int allowedTimeMS, bool banOnExceed, RakNet::TimeMS banTimeMS, int filterSetID)
+void MessageFilter::SetFilterMaxTime(int allowedTimeMS, bool banOnExceed, UncNet::TimeMS banTimeMS, int filterSetID)
 {
 	FilterSet *filterSet = GetFilterSetByID(filterSetID);
 	filterSet->maxMemberTimeMS=allowedTimeMS;
@@ -144,7 +144,7 @@ void MessageFilter::SetSystemFilterSet(AddressOrGUID addressOrGUID, int filterSe
 		FilteredSystem filteredSystem;
 		filteredSystem.filter = GetFilterSetByID(filterSetID);
 	//	filteredSystem.addressOrGUID=addressOrGUID;
-		filteredSystem.timeEnteredThisSet=RakNet::GetTimeMS();
+		filteredSystem.timeEnteredThisSet=UncNet::GetTimeMS();
 	//	systemList.Insert(addressOrGUID, filteredSystem, true, _FILE_AND_LINE_);
 		systemList.Push(addressOrGUID,filteredSystem,_FILE_AND_LINE_);
 	}
@@ -153,7 +153,7 @@ void MessageFilter::SetSystemFilterSet(AddressOrGUID addressOrGUID, int filterSe
 		if (filterSetID>=0)
 		{
 			FilterSet *filterSet = GetFilterSetByID(filterSetID);
-			systemList.ItemAtIndex(index).timeEnteredThisSet=RakNet::GetTimeMS();
+			systemList.ItemAtIndex(index).timeEnteredThisSet=UncNet::GetTimeMS();
 			systemList.ItemAtIndex(index).filter=filterSet;
 		}
 		else
@@ -235,7 +235,7 @@ void MessageFilter::Clear(void)
 }
 void MessageFilter::DeallocateFilterSet(FilterSet* filterSet)
 {
-	RakNet::OP_DELETE(filterSet, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(filterSet, _FILE_AND_LINE_);
 }
 FilterSet* MessageFilter::GetFilterSetByID(int filterSetID)
 {
@@ -247,7 +247,7 @@ FilterSet* MessageFilter::GetFilterSetByID(int filterSetID)
 		return filterList[index];
 	else
 	{
-		FilterSet *newFilterSet = RakNet::OP_NEW<FilterSet>( _FILE_AND_LINE_ );
+		FilterSet *newFilterSet = UncNet::OP_NEW<FilterSet>( _FILE_AND_LINE_ );
 		memset(newFilterSet->allowedIDs, 0, MESSAGE_FILTER_MAX_MESSAGE_ID * sizeof(bool));
 		newFilterSet->banOnFilterTimeExceed=false;
 		newFilterSet->kickOnDisallowedMessage=false;
@@ -277,7 +277,7 @@ void MessageFilter::OnInvalidMessage(FilterSet *filterSet, AddressOrGUID systemA
 	{
 		if (rakPeerInterface)
 			rakPeerInterface->CloseConnection(systemAddress, true, 0);
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 		else
 			tcpInterface->CloseConnection(systemAddress.systemAddress);
 #endif
@@ -286,7 +286,7 @@ void MessageFilter::OnInvalidMessage(FilterSet *filterSet, AddressOrGUID systemA
 void MessageFilter::Update(void)
 {
 	// Update all timers for all systems.  If those systems' filter sets are expired, take the appropriate action.
-	RakNet::Time curTime = RakNet::GetTime();
+	UncNet::Time curTime = UncNet::GetTime();
 	if (GreaterThan(curTime - 1000, whenLastTimeoutCheck))
 	{
 		DataStructures::List< FilteredSystem > itemList;
@@ -311,7 +311,7 @@ void MessageFilter::Update(void)
 				}
 				if (rakPeerInterface)
 					rakPeerInterface->CloseConnection(keyList[index], true, 0);
-#if _RAKNET_SUPPORT_PacketizedTCP==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_PacketizedTCP==1 && _UNCNET_SUPPORT_TCPInterface==1
 				else
 					tcpInterface->CloseConnection(keyList[index].systemAddress);
 #endif
@@ -323,27 +323,27 @@ void MessageFilter::Update(void)
 		whenLastTimeoutCheck=curTime+1000;
 	}
 }
-void MessageFilter::OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming)
+void MessageFilter::OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming)
 {
 	(void) systemAddress;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 	(void) isIncoming;
 
 	AddressOrGUID aog;
-	aog.rakNetGuid=rakNetGUID;
+	aog.uncNetGuid=uncNetGUID;
 	aog.systemAddress=systemAddress;
 
 	// New system, automatically assign to filter set if appropriate
 	if (autoAddNewConnectionsToFilter>=0 && systemList.HasData(aog)==false)
 		SetSystemFilterSet(aog, autoAddNewConnectionsToFilter);
 }
-void MessageFilter::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void MessageFilter::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 	(void) lostConnectionReason;
 
 	AddressOrGUID aog;
-	aog.rakNetGuid=rakNetGUID;
+	aog.uncNetGuid=uncNetGUID;
 	aog.systemAddress=systemAddress;
 
 	// Lost system, remove from the list
@@ -376,9 +376,9 @@ void MessageFilter::OnClosedConnection(const SystemAddress &systemAddress, RakNe
 	default:
 		if (packet->data[0]==ID_TIMESTAMP)
 		{
-			if (packet->length<sizeof(MessageID) + sizeof(RakNet::TimeMS))
+			if (packet->length<sizeof(MessageID) + sizeof(UncNet::TimeMS))
 				return RR_STOP_PROCESSING_AND_DEALLOCATE; // Invalid message
-			messageId=packet->data[sizeof(MessageID) + sizeof(RakNet::TimeMS)];
+			messageId=packet->data[sizeof(MessageID) + sizeof(UncNet::TimeMS)];
 		}
 		else
 			messageId=packet->data[0];
@@ -394,9 +394,9 @@ void MessageFilter::OnClosedConnection(const SystemAddress &systemAddress, RakNe
 		}
 		if (packet->data[0]==ID_RPC_PLUGIN)
 		{
-			RakNet::BitStream bsIn(packet->data,packet->length,false);
+			UncNet::BitStream bsIn(packet->data,packet->length,false);
 			bsIn.IgnoreBytes(2);
-			RakNet::RakString functionName;
+			UncNet::RakString functionName;
 			bsIn.ReadCompressed(functionName);
 			if (systemList.ItemAtIndex(index).filter->allowedRPC4.HasData(functionName)==false)
 			{
@@ -415,4 +415,4 @@ void MessageFilter::OnClosedConnection(const SystemAddress &systemAddress, RakNe
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

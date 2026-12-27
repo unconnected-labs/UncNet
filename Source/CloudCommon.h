@@ -9,15 +9,15 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_CloudClient==1 || _RAKNET_SUPPORT_CloudServer==1
+#if _UNCNET_SUPPORT_CloudClient==1 || _UNCNET_SUPPORT_CloudServer==1
 
 #ifndef __CLOUD_COMMON_H
 #define __CLOUD_COMMON_H
 
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakString.h"
 
-namespace RakNet
+namespace UncNet
 {
 
 class BitStream;
@@ -46,12 +46,12 @@ public:
 struct RAK_DLL_EXPORT CloudKey
 {
 	CloudKey() {}
-	CloudKey(RakNet::RakString _primaryKey, uint32_t _secondaryKey) : primaryKey(_primaryKey), secondaryKey(_secondaryKey) {}
+	CloudKey(UncNet::RakString _primaryKey, uint32_t _secondaryKey) : primaryKey(_primaryKey), secondaryKey(_secondaryKey) {}
 	~CloudKey() {}
 
 	/// Identifies the primary key. This is intended to be a major category, such as the name of the application
 	/// Must be non-empty
-	RakNet::RakString primaryKey;
+	UncNet::RakString primaryKey;
 
 	/// Identifies the secondary key. This is intended to be a subcategory enumeration, such as PLAYER_LIST or RUNNING_SCORES
 	uint32_t secondaryKey;
@@ -105,11 +105,11 @@ struct RAK_DLL_EXPORT CloudQueryRow
 	/// System address of client that uploaded this data
 	SystemAddress clientSystemAddress;
 
-	/// RakNetGUID of server that is holding this data, and the client is connected to
-	RakNetGUID serverGUID;
+	/// UncNetGUID of server that is holding this data, and the client is connected to
+	UncNetGUID serverGUID;
 
-	/// RakNetGUID of client that uploaded this data
-	RakNetGUID clientGUID;
+	/// UncNetGUID of client that uploaded this data
+	UncNetGUID clientGUID;
 
 	/// \internal
 	void Serialize(bool writeToBitstream, BitStream *bitStream, CloudAllocator *allocator);
@@ -143,8 +143,8 @@ struct RAK_DLL_EXPORT CloudQueryResult
 	void SerializeCloudQueryRows(bool writeToBitstream, uint32_t &numRows, BitStream *bitStream, CloudAllocator *allocator);
 };
 
-} // Namespace RakNet
+} // Namespace UncNet
 
 #endif // __CLOUD_COMMON_H
 
-#endif // #if _RAKNET_SUPPORT_CloudClient==1 || _RAKNET_SUPPORT_CloudServer==1
+#endif // #if _UNCNET_SUPPORT_CloudClient==1 || _UNCNET_SUPPORT_CloudServer==1

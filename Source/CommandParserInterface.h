@@ -17,11 +17,11 @@
 #define __COMMAND_PARSER_INTERFACE
 
 #include "RakMemoryOverride.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "DS_OrderedList.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class TransportInterface;
@@ -141,7 +141,7 @@ protected:
 	DataStructures::OrderedList<const char*, RegisteredCommand, RegisteredCommandComp> commandList;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 

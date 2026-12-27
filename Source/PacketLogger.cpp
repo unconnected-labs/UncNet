@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_PacketLogger==1
 
 #include "PacketLogger.h"
 #include "BitStream.h"
@@ -31,7 +31,7 @@
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(PacketLogger,PacketLogger);
 
@@ -95,7 +95,7 @@ unsigned int splitPacketId, unsigned int splitPacketIndex, unsigned int splitPac
 		sprintf(str3,"%5u",reliableMessageNumber);
 	}
 
-	sprintf(into, "%s,%s%s,%s,%s,%5u,%s,%u,%" PRINTF_64_BIT_MODIFIER "u,%s,%s,%i,%i,%i,%i,%s,"
+	snprintf(into, 1024, "%s,%s%s,%s,%s,%5u,%s,%u,%" PRINTF_64_BIT_MODIFIER "u,%s,%s,%i,%i,%i,%i,%s,"
 					, localtime
 					, prefix
 					, dir
@@ -119,8 +119,8 @@ void PacketLogger::OnDirectSocketSend(const char *data, const BitSize_t bitsUsed
 	if (logDirectMessages==false)
 		return;
 
-	char str[256];
-	FormatLine(str, "Snd", "Raw", 0, 0, data[0], bitsUsed, RakNet::GetTimeMS(), rakPeerInterface->GetExternalID(remoteSystemAddress), remoteSystemAddress, (unsigned int)-1,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1);
+	char str[1024];
+	FormatLine(str, "Snd", "Raw", 0, 0, data[0], bitsUsed, UncNet::GetTimeMS(), rakPeerInterface->GetExternalID(remoteSystemAddress), remoteSystemAddress, (unsigned int)-1,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1);
 	AddToLog(str);
 }
 
@@ -134,8 +134,8 @@ void PacketLogger::OnDirectSocketReceive(const char *data, const BitSize_t bitsU
 	if (logDirectMessages==false)
 		return;
 
-	char str[256];
-	FormatLine(str, "Rcv", "Raw", 0, 0, data[0], bitsUsed, RakNet::GetTime(), rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS), remoteSystemAddress,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1);
+	char str[1024];
+	FormatLine(str, "Rcv", "Raw", 0, 0, data[0], bitsUsed, UncNet::GetTime(), rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS), remoteSystemAddress,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1);
 	AddToLog(str);
 }
 void PacketLogger::OnReliabilityLayerNotification(const char *errorMessage, const BitSize_t bitsUsed, SystemAddress remoteSystemAddress, bool isError)
@@ -146,13 +146,13 @@ void PacketLogger::OnReliabilityLayerNotification(const char *errorMessage, cons
 		type=(char*) "RcvErr";
 	else
 		type=(char*) "RcvWrn";
-	FormatLine(str, type, errorMessage, 0, 0, "", bitsUsed, RakNet::GetTime(), rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS), remoteSystemAddress,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1);
+	FormatLine(str, type, errorMessage, 0, 0, "", bitsUsed, UncNet::GetTime(), rakPeerInterface->GetInternalID(UNASSIGNED_SYSTEM_ADDRESS), remoteSystemAddress,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1,(unsigned int)-1);
 	AddToLog(str);
 	RakAssert(isError==false);
 }
-void PacketLogger::OnAck(unsigned int messageNumber, SystemAddress remoteSystemAddress, RakNet::TimeMS time)
+void PacketLogger::OnAck(unsigned int messageNumber, SystemAddress remoteSystemAddress, UncNet::TimeMS time)
 {
-	char str[256];
+	char str[1024];
 	char str1[64], str2[62];
 	SystemAddress localSystemAddress = rakPeerInterface->GetExternalID(remoteSystemAddress);
 	localSystemAddress.ToString(true, str1);
@@ -171,12 +171,12 @@ void PacketLogger::OnAck(unsigned int messageNumber, SystemAddress remoteSystemA
 }
 void PacketLogger::OnPushBackPacket(const char *data, const BitSize_t bitsUsed, SystemAddress remoteSystemAddress)
 {
-	char str[256];
+	char str[1024];
 	char str1[64], str2[62];
 	SystemAddress localSystemAddress = rakPeerInterface->GetExternalID(remoteSystemAddress);
 	localSystemAddress.ToString(true, str1);
 	remoteSystemAddress.ToString(true, str2);
-	RakNet::TimeMS time = RakNet::GetTimeMS();
+	UncNet::TimeMS time = UncNet::GetTimeMS();
 	char localtime[128];
 	GetLocalTime(localtime);
 
@@ -190,9 +190,9 @@ void PacketLogger::OnPushBackPacket(const char *data, const BitSize_t bitsUsed, 
 					);
 	AddToLog(str);
 }
-void PacketLogger::OnInternalPacket(InternalPacket *internalPacket, unsigned frameNumber, SystemAddress remoteSystemAddress, RakNet::TimeMS time, int isSend)
+void PacketLogger::OnInternalPacket(InternalPacket *internalPacket, unsigned frameNumber, SystemAddress remoteSystemAddress, UncNet::TimeMS time, int isSend)
 {
-	char str[256];
+	char str[1024];
 	const char *sendTypes[] =
 	{
 		"Rcv",
@@ -215,7 +215,7 @@ void PacketLogger::OnInternalPacket(InternalPacket *internalPacket, unsigned fra
 
 	if (internalPacket->data[0]==ID_TIMESTAMP)
 	{
-		FormatLine(str, sendType, "Tms", reliableMessageNumber, frameNumber, internalPacket->data[1+sizeof(RakNet::Time)], internalPacket->dataBitLength, (unsigned long long)time, localSystemAddress, remoteSystemAddress, internalPacket->splitPacketId, internalPacket->splitPacketIndex, internalPacket->splitPacketCount, internalPacket->orderingIndex);
+		FormatLine(str, sendType, "Tms", reliableMessageNumber, frameNumber, internalPacket->data[1+sizeof(UncNet::Time)], internalPacket->dataBitLength, (unsigned long long)time, localSystemAddress, remoteSystemAddress, internalPacket->splitPacketId, internalPacket->splitPacketIndex, internalPacket->splitPacketCount, internalPacket->orderingIndex);
 	}
 	else
 	{
@@ -230,7 +230,7 @@ void PacketLogger::AddToLog(const char *str)
 }
 void PacketLogger::WriteLog(const char *str)
 {
-	RAKNET_DEBUG_PRINTF("%s\n", str);
+	UNCNET_DEBUG_PRINTF("%s\n", str);
 }
 void PacketLogger::WriteMiscellaneous(const char *type, const char *msg)
 {
@@ -238,7 +238,7 @@ void PacketLogger::WriteMiscellaneous(const char *type, const char *msg)
 	char str1[64];
 	SystemAddress localSystemAddress = rakPeerInterface->GetInternalID();
 	localSystemAddress.ToString(true, str1);
-	RakNet::TimeMS time = RakNet::GetTimeMS();
+	UncNet::TimeMS time = UncNet::GetTimeMS();
 	char localtime[128];
 	GetLocalTime(localtime);
 
@@ -409,7 +409,7 @@ const char* PacketLogger::BaseIDTOString(unsigned char Id)
 const char* PacketLogger::UserIDTOString(unsigned char Id)
 {
 	// Users should override this
-	static char str[256];
+	static char str[1024];
 	Itoa(Id, str, 10);
 	return (const char*) str;
 }
@@ -474,4 +474,4 @@ void PacketLogger::SetLogDirectMessages(bool send)
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

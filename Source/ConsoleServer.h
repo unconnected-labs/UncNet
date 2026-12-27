@@ -14,17 +14,17 @@
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_ConsoleServer==1
+#if _UNCNET_SUPPORT_ConsoleServer==1
 
 #ifndef __CONSOLE_SERVER_H
 #define __CONSOLE_SERVER_H
 
 #include "RakMemoryOverride.h"
 #include "DS_List.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class TransportInterface;
@@ -34,7 +34,7 @@ class CommandParserInterface;
 /// \brief The main entry point for the server portion of your remote console application support.
 /// \details ConsoleServer takes one TransportInterface and one or more CommandParserInterface (s)
 /// The TransportInterface will be used to send data between the server and the client.  The connecting client must support the
-/// protocol used by your derivation of TransportInterface . TelnetTransport and RakNetTransport are two such derivations .
+/// protocol used by your derivation of TransportInterface . TelnetTransport and UncNetTransport are two such derivations .
 /// When a command is sent by a remote console, it will be processed by your implementations of CommandParserInterface
 class RAK_DLL_EXPORT ConsoleServer
 {
@@ -47,7 +47,7 @@ public:
 
 	/// \brief Call this with a derivation of TransportInterface so that the console server can send and receive commands
 	/// \param[in] transportInterface Your interface to use.
-	/// \param[in] port The port to host on.  Telnet uses port 23 by default.  RakNet can use whatever you want.
+	/// \param[in] port The port to host on.  Telnet uses port 23 by default.  UncNet can use whatever you want.
 	void SetTransportProvider(TransportInterface *transportInterface, unsigned short port);
 
 	/// \brief Add an implementation of CommandParserInterface to the list of command parsers.
@@ -77,8 +77,8 @@ protected:
 	char *prompt;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

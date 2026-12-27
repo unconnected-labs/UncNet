@@ -10,7 +10,7 @@
 
 #include "LocklessTypes.h"
 
-using namespace RakNet;
+using namespace UncNet;
 
 LocklessUint32_t::LocklessUint32_t()
 {

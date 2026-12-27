@@ -1,5 +1,5 @@
-#ifndef RAKNET_SOCKETINCLUDES_H
-#define RAKNET_SOCKETINCLUDES_H
+#ifndef UNCNET_SOCKETINCLUDES_H
+#define UNCNET_SOCKETINCLUDES_H
 
 // All this crap just to include type SOCKET
 
@@ -95,4 +95,4 @@
 
 #endif
 
-#endif  // RAKNET_SOCKETINCLUDES_H
+#endif  // UNCNET_SOCKETINCLUDES_H

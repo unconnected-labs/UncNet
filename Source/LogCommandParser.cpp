@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_LogCommandParser==1
+#if _UNCNET_SUPPORT_LogCommandParser==1
 
 #include "LogCommandParser.h"
 #include "TransportInterface.h"
@@ -26,7 +26,7 @@
 #pragma warning( push )
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
 STATIC_FACTORY_DEFINITIONS(LogCommandParser,LogCommandParser);
 
@@ -286,4 +286,4 @@ void LogCommandParser::OnTransportChange(TransportInterface *transport)
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

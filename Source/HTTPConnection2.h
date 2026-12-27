@@ -13,7 +13,7 @@
 ///
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_HTTPConnection2==1 && _RAKNET_SUPPORT_TCPInterface==1
+#if _UNCNET_SUPPORT_HTTPConnection2==1 && _UNCNET_SUPPORT_TCPInterface==1
 
 #ifndef __HTTP_CONNECTION_2
 #define __HTTP_CONNECTION_2
@@ -21,13 +21,13 @@
 #include "Export.h"
 #include "RakString.h"
 #include "RakMemoryOverride.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "DS_List.h"
 #include "DS_Queue.h"
 #include "PluginInterface2.h"
 #include "SimpleMutex.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class TCPInterface;
@@ -50,7 +50,7 @@ public:
 	/// \param[in] stringToTransmit What string to transmit. See RakString::FormatForPOST(), RakString::FormatForGET(), RakString::FormatForDELETE()
 	/// \param[in] host The IP address to connect to
 	/// \param[in] port The port to connect to
-	/// \param[in] useSSL If to use SSL to connect. OPEN_SSL_CLIENT_SUPPORT must be defined to 1 in RakNetDefines.h or RakNetDefinesOverrides.h
+	/// \param[in] useSSL If to use SSL to connect. OPEN_SSL_CLIENT_SUPPORT must be defined to 1 in UncNetDefines.h or UncNetDefinesOverrides.h
 	/// \param[in] ipVersion 4 for IPV4, 6 for IPV6
 	/// \param[in] useAddress Assume we are connected to this address and send to it, rather than do a lookup
 	/// \param[in] userData
@@ -97,8 +97,8 @@ public:
 
 	/// \internal
 	virtual PluginReceiveResult OnReceive(Packet *packet);
-	virtual void OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason );
-	virtual void OnNewConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, bool isIncoming);
+	virtual void OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason );
+	virtual void OnNewConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, bool isIncoming);
 	virtual void OnFailedConnectionAttempt(Packet *packet, PI2_FailedConnectionAttemptReason failedConnectionAttemptReason);
 
 protected:
@@ -117,8 +117,8 @@ protected:
 
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

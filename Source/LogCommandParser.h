@@ -13,7 +13,7 @@
 ///
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_LogCommandParser==1
+#if _UNCNET_SUPPORT_LogCommandParser==1
 
 #ifndef __LOG_COMMAND_PARSER
 #define __LOG_COMMAND_PARSER
@@ -21,7 +21,7 @@
 #include "CommandParserInterface.h"
 #include "Export.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class RakPeerInterface;
@@ -62,8 +62,8 @@ public:
 
 	/// Write a log to a channel.
 	/// Logs are not buffered, so only remote consoles connected and subscribing at the time you write will get the output.
-	/// \param[in] format Same as RAKNET_DEBUG_PRINTF()
-	/// \param[in] ... Same as RAKNET_DEBUG_PRINTF()
+	/// \param[in] format Same as UNCNET_DEBUG_PRINTF()
+	/// \param[in] ... Same as UNCNET_DEBUG_PRINTF()
 	void WriteLog(const char *channelName, const char *format, ...);
 
 	/// A callback for when \a systemAddress has connected to us.
@@ -120,8 +120,8 @@ protected:
 	TransportInterface *trans;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

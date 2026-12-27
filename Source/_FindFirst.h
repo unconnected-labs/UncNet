@@ -43,8 +43,8 @@ typedef struct _finddata_t
 typedef struct _findinfo_t
 {
 	DIR*	openedDir;
-	RakNet::RakString filter;    
-	RakNet::RakString dirName;
+	UncNet::RakString filter;    
+	UncNet::RakString dirName;
 } _findinfo;
 
 long _findfirst(const char *name, _finddata_t *f);

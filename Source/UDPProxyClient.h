@@ -9,17 +9,17 @@
  */
 
 /// \file
-/// \brief A RakNet plugin performing networking to communicate with UDPProxyCoordinator. Ultimately used to tell UDPProxyServer to forward UDP packets.
+/// \brief A UncNet plugin performing networking to communicate with UDPProxyCoordinator. Ultimately used to tell UDPProxyServer to forward UDP packets.
 
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_UDPProxyClient==1
+#if _UNCNET_SUPPORT_UDPProxyClient==1
 
 #ifndef __UDP_PROXY_CLIENT_H
 #define __UDP_PROXY_CLIENT_H
 
 #include "Export.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "PluginInterface2.h"
 #include "DS_List.h"
 
@@ -28,7 +28,7 @@
 /// \details Used when NatPunchthroughClient fails
 /// \ingroup PLUGINS_GROUP
 
-namespace RakNet
+namespace UncNet
 {
 class UDPProxyClient;
 
@@ -48,7 +48,7 @@ struct UDPProxyClientResultHandler
 	/// \param[out] targetGuid \a targetGuid parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] proxyClient The plugin that is calling this callback
 	virtual void OnForwardingSuccess(const char *proxyIPAddress, unsigned short proxyPort,
-		SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, RakNetGUID targetGuid, RakNet::UDPProxyClient *proxyClientPlugin)=0;
+		SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, UncNetGUID targetGuid, UncNet::UDPProxyClient *proxyClientPlugin)=0;
 
 	/// Called when another system has setup forwarding, with our system as the target address.
 	/// Plugin automatically sends a datagram to proxyIPAddress before this callback, to open our router if necessary.
@@ -60,7 +60,7 @@ struct UDPProxyClientResultHandler
 	/// \param[out] targetGuid \a targetGuid parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] proxyClient The plugin that is calling this callback
 	virtual void OnForwardingNotification(const char *proxyIPAddress, unsigned short proxyPort,
-		SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, RakNetGUID targetGuid, RakNet::UDPProxyClient *proxyClientPlugin)=0;
+		SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, UncNetGUID targetGuid, UncNet::UDPProxyClient *proxyClientPlugin)=0;
 
 	/// Called when our forwarding request failed, because no UDPProxyServers are connected to UDPProxyCoordinator
 	/// \param[out] proxyCoordinator \a proxyCoordinator parameter originally passed to UDPProxyClient::RequestForwarding
@@ -68,7 +68,7 @@ struct UDPProxyClientResultHandler
 	/// \param[out] targetAddress \a targetAddress parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] targetGuid \a targetGuid parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] proxyClient The plugin that is calling this callback
-	virtual void OnNoServersOnline(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, RakNetGUID targetGuid, RakNet::UDPProxyClient *proxyClientPlugin)=0;
+	virtual void OnNoServersOnline(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, UncNetGUID targetGuid, UncNet::UDPProxyClient *proxyClientPlugin)=0;
 
 	/// Called when our forwarding request failed, because no UDPProxyServers are connected to UDPProxyCoordinator
 	/// \param[out] proxyCoordinator \a proxyCoordinator parameter originally passed to UDPProxyClient::RequestForwarding
@@ -76,7 +76,7 @@ struct UDPProxyClientResultHandler
 	/// \param[out] targetAddress \a targetAddress parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] targetGuid \a targetGuid parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] proxyClient The plugin that is calling this callback
-	virtual void OnRecipientNotConnected(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, RakNetGUID targetGuid, RakNet::UDPProxyClient *proxyClientPlugin)=0;
+	virtual void OnRecipientNotConnected(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, UncNetGUID targetGuid, UncNet::UDPProxyClient *proxyClientPlugin)=0;
 
 	/// Called when our forwarding request failed, because all UDPProxyServers that are connected to UDPProxyCoordinator are at their capacity
 	/// Either add more servers, or increase capacity via UDPForwarder::SetMaxForwardEntries()
@@ -85,7 +85,7 @@ struct UDPProxyClientResultHandler
 	/// \param[out] targetAddress \a targetAddress parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] targetGuid \a targetGuid parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] proxyClient The plugin that is calling this callback
-	virtual void OnAllServersBusy(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, RakNetGUID targetGuid, RakNet::UDPProxyClient *proxyClientPlugin)=0;
+	virtual void OnAllServersBusy(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, UncNetGUID targetGuid, UncNet::UDPProxyClient *proxyClientPlugin)=0;
 
 	/// Called when our forwarding request is already in progress on the \a proxyCoordinator.
 	/// This can be ignored, but indicates an unneeded second request
@@ -96,7 +96,7 @@ struct UDPProxyClientResultHandler
 	/// \param[out] targetAddress \a targetAddress parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] targetGuid \a targetGuid parameter originally passed to UDPProxyClient::RequestForwarding
 	/// \param[out] proxyClient The plugin that is calling this callback
-	virtual void OnForwardingInProgress(const char *proxyIPAddress, unsigned short proxyPort, SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, RakNetGUID targetGuid, RakNet::UDPProxyClient *proxyClientPlugin)=0;
+	virtual void OnForwardingInProgress(const char *proxyIPAddress, unsigned short proxyPort, SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddress, UncNetGUID targetGuid, UncNet::UDPProxyClient *proxyClientPlugin)=0;
 };
 
 
@@ -122,22 +122,22 @@ public:
 	void SetResultHandler(UDPProxyClientResultHandler *rh);
 
 	/// Sends a request to proxyCoordinator to find a server and have that server setup UDPForwarder::StartForwarding() on our address to \a targetAddressAsSeenFromCoordinator
-	/// The forwarded datagrams can be from any UDP source, not just RakNet
+	/// The forwarded datagrams can be from any UDP source, not just UncNet
 	/// \pre Must be connected to \a proxyCoordinator
 	/// \pre Systems running UDPProxyServer must be connected to \a proxyCoordinator and logged in via UDPProxyCoordinator::LoginServer() or UDPProxyServer::LoginToCoordinator()
 	/// \note May still fail, if all proxy servers have no open connections.
-	/// \note RakNet's protocol will ensure a message is sent at least every 5 seconds, so if routing RakNet messages, it is a reasonable value for timeoutOnNoDataMS, plus an extra few seconds for latency.
+	/// \note UncNet's protocol will ensure a message is sent at least every 5 seconds, so if routing UncNet messages, it is a reasonable value for timeoutOnNoDataMS, plus an extra few seconds for latency.
 	/// \param[in] proxyCoordinator System we are connected to that is running the UDPProxyCoordinator plugin
 	/// \param[in] sourceAddress External IP address of the system we want to forward messages from. This does not have to be our own system. To specify our own system, you can pass UNASSIGNED_SYSTEM_ADDRESS which the coordinator will treat as our external IP address.
-	/// \param[in] targetAddressAsSeenFromCoordinator External IP address of the system we want to forward messages to. If this system is connected to UDPProxyCoordinator at this address using RakNet, that system will ping the server and thus open the router for incoming communication. In any other case, you are responsible for doing your own network communication to have that system ping the server. See also targetGuid in the other version of RequestForwarding(), to avoid the need to know the IP address to the coordinator of the destination.
+	/// \param[in] targetAddressAsSeenFromCoordinator External IP address of the system we want to forward messages to. If this system is connected to UDPProxyCoordinator at this address using UncNet, that system will ping the server and thus open the router for incoming communication. In any other case, you are responsible for doing your own network communication to have that system ping the server. See also targetGuid in the other version of RequestForwarding(), to avoid the need to know the IP address to the coordinator of the destination.
 	/// \param[in] timeoutOnNoData If no data is sent by the forwarded systems, how long before removing the forward entry from UDPForwarder? UDP_FORWARDER_MAXIMUM_TIMEOUT is the maximum value. Recommended 10 seconds.
 	/// \param[in] serverSelectionBitstream If you want to send data to UDPProxyCoordinator::GetBestServer(), write it here
 	/// \return true if the request was sent, false if we are not connected to proxyCoordinator
-	bool RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddressAsSeenFromCoordinator, RakNet::TimeMS timeoutOnNoDataMS, RakNet::BitStream *serverSelectionBitstream=0);
+	bool RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, SystemAddress targetAddressAsSeenFromCoordinator, UncNet::TimeMS timeoutOnNoDataMS, UncNet::BitStream *serverSelectionBitstream=0);
 
 	/// Same as above, but specify the target with a GUID, in case you don't know what its address is to the coordinator
-	/// If requesting forwarding to a RakNet enabled system, then it is easier to use targetGuid instead of targetAddressAsSeenFromCoordinator
-	bool RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, RakNetGUID targetGuid, RakNet::TimeMS timeoutOnNoDataMS, RakNet::BitStream *serverSelectionBitstream=0);
+	/// If requesting forwarding to a UncNet enabled system, then it is easier to use targetGuid instead of targetAddressAsSeenFromCoordinator
+	bool RequestForwarding(SystemAddress proxyCoordinator, SystemAddress sourceAddress, UncNetGUID targetGuid, UncNet::TimeMS timeoutOnNoDataMS, UncNet::BitStream *serverSelectionBitstream=0);
 
 	/// \internal
 	virtual void Update(void);
@@ -157,7 +157,7 @@ public:
 	struct PingServerGroup
 	{
 		SenderAndTargetAddress sata;
-		RakNet::TimeMS startPingTime;
+		UncNet::TimeMS startPingTime;
 		SystemAddress coordinatorAddressForPings;
 		//DataStructures::Multilist<ML_UNORDERED_LIST, ServerWithPing> serversToPing;
 		DataStructures::List<ServerWithPing> serversToPing;
@@ -178,4 +178,4 @@ protected:
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

@@ -62,7 +62,7 @@ static unsigned int _state[ N + 1 ];     // state vector + 1 extra to not violat
 static unsigned int *_next;        // next random value is computed from here
 static int _left = -1; // can *next++ this many times before reloading
 
-using namespace RakNet;
+using namespace UncNet;
 
 void seedMT( unsigned int seed, unsigned int *state, unsigned int *&next, int &left );
 unsigned int reloadMT( unsigned int *state, unsigned int *&next, int &left );
@@ -142,8 +142,8 @@ void seedMT( unsigned int seed, unsigned int *state, unsigned int *&next, int &l
 	// so-- that's why the only change I made is to restrict to odd seeds.
 	//
 
-	register unsigned int x = ( seed | 1U ) & 0xFFFFFFFFU, *s = state;
-	register int j;
+	unsigned int x = ( seed | 1U ) & 0xFFFFFFFFU, *s = state;
+	int j;
 
 	for ( left = 0, *s++ = x, j = N; --j;
 		*s++ = ( x *= 69069U ) & 0xFFFFFFFFU )
@@ -154,8 +154,8 @@ void seedMT( unsigned int seed, unsigned int *state, unsigned int *&next, int &l
 
 unsigned int reloadMT( unsigned int *state, unsigned int *&next, int &left )
 {
-	register unsigned int * p0 = state, *p2 = state + 2, *pM = state + M, s0, s1;
-	register int j;
+	unsigned int * p0 = state, *p2 = state + 2, *pM = state + M, s0, s1;
+	int j;
 
 	if ( left < -1 )
 		seedMT( 4357U );
@@ -220,35 +220,35 @@ float frandomMT( unsigned int *state, unsigned int *&next, int &left )
 {
 	return ( float ) ( ( double ) randomMT(state, next, left) / 4294967296.0 );
 }
-RakNetRandom::RakNetRandom()
+UncNetRandom::UncNetRandom()
 {
 	left=-1;
 }
-RakNetRandom::~RakNetRandom()
+UncNetRandom::~UncNetRandom()
 {
 }
-void RakNetRandom::SeedMT( unsigned int seed )
+void UncNetRandom::SeedMT( unsigned int seed )
 {
 	printf("%i\n",seed);
 	seedMT(seed, state, next, left);
 }
 
-unsigned int RakNetRandom::ReloadMT( void )
+unsigned int UncNetRandom::ReloadMT( void )
 {
 	return reloadMT(state, next, left);
 }
 
-unsigned int RakNetRandom::RandomMT( void )
+unsigned int UncNetRandom::RandomMT( void )
 {
 	return randomMT(state, next, left);
 }
 
-float RakNetRandom::FrandomMT( void )
+float UncNetRandom::FrandomMT( void )
 {
 	return frandomMT(state, next, left);
 }
 
-void RakNetRandom::FillBufferMT( void *buffer, unsigned int bytes )
+void UncNetRandom::FillBufferMT( void *buffer, unsigned int bytes )
 {
 	fillBufferMT(buffer, bytes, state, next, left);
 }
@@ -265,7 +265,7 @@ seedMT(4357U);
 // print the first 2,002 random numbers seven to a line as an example
 
 for(j=0; j<2002; j++)
-RAKNET_DEBUG_PRINTF(" %10lu%s", (unsigned int) randomMT(), (j%7)==6 ? "\n" : "");
+UNCNET_DEBUG_PRINTF(" %10lu%s", (unsigned int) randomMT(), (j%7)==6 ? "\n" : "");
 
 return(EXIT_SUCCESS);
 }

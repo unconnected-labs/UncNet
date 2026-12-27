@@ -17,7 +17,8 @@ extern "C" {
 
 char * Gets ( char * str, int num )
 {
-	fgets(str, num, stdin);
+	if (fgets(str, num, stdin)==0 && num>0)
+		str[0]=0;
 	if (str[0]=='\n' || str[0]=='\r')
 		str[0]=0;
 

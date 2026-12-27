@@ -13,14 +13,14 @@
 ///
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_LogCommandParser==1 && _RAKNET_SUPPORT_PacketLogger==1
+#if _UNCNET_SUPPORT_LogCommandParser==1 && _UNCNET_SUPPORT_PacketLogger==1
 
 #ifndef __PACKET_CONSOLE_LOGGER_H_
 #define __PACKET_CONSOLE_LOGGER_H_
 
 #include "PacketLogger.h"
 
-namespace RakNet
+namespace UncNet
 {
 /// Forward declarations
 class LogCommandParser;
@@ -31,15 +31,15 @@ class RAK_DLL_EXPORT  PacketConsoleLogger : public PacketLogger
 {
 public:
 	PacketConsoleLogger();
-	// Writes to the command parser used for logging, which is accessed through a secondary communication layer (such as Telnet or RakNet) - See ConsoleServer.h
+	// Writes to the command parser used for logging, which is accessed through a secondary communication layer (such as Telnet or UncNet) - See ConsoleServer.h
 	virtual void SetLogCommandParser(LogCommandParser *lcp);
 	virtual void WriteLog(const char *str);
 protected:
 	LogCommandParser *logCommandParser;
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

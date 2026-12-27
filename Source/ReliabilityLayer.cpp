@@ -25,7 +25,7 @@
 #endif
 #include <math.h>
 
-using namespace RakNet;
+using namespace UncNet;
 
 // Can't figure out which library has this function on the PS3
 double Ceil(double d) {if (((double)((int)d))==d) return d; return (int) (d+1.0);}
@@ -68,20 +68,20 @@ static FILE *fp=0;
 
 BPSTracker::TimeAndValue2::TimeAndValue2() {}
 BPSTracker::TimeAndValue2::~TimeAndValue2() {}
-BPSTracker::TimeAndValue2::TimeAndValue2(RakNet::TimeUS t, uint64_t v1) : value1(v1), time(t) {}
-//BPSTracker::TimeAndValue2::TimeAndValue2(RakNet::TimeUS t, uint64_t v1, uint64_t v2) : time(t), value1(v1), value2(v2) {}
+BPSTracker::TimeAndValue2::TimeAndValue2(UncNet::TimeUS t, uint64_t v1) : value1(v1), time(t) {}
+//BPSTracker::TimeAndValue2::TimeAndValue2(UncNet::TimeUS t, uint64_t v1, uint64_t v2) : time(t), value1(v1), value2(v2) {}
 BPSTracker::BPSTracker() {Reset(_FILE_AND_LINE_);}
 BPSTracker::~BPSTracker() {}
 //void BPSTracker::Reset(const char *file, unsigned int line) {total1=total2=lastSec1=lastSec2=0; dataQueue.Clear(file,line);}
 void BPSTracker::Reset(const char *file, unsigned int line) {total1=lastSec1=0; dataQueue.Clear(file,line);}
-//void BPSTracker::Push2(RakNetTimeUS time, uint64_t value1, uint64_t value2) {dataQueue.Push(TimeAndValue2(time,value1,value2),_FILE_AND_LINE_); total1+=value1; lastSec1+=value1;  total2+=value2; lastSec2+=value2;}
-//uint64_t BPSTracker::GetBPS2(RakNetTimeUS time) {ClearExpired2(time); return lastSec2;}
-//void BPSTracker::GetBPS1And2(RakNetTimeUS time, uint64_t &out1, uint64_t &out2) {ClearExpired2(time); out1=lastSec1; out2=lastSec2;}
+//void BPSTracker::Push2(UncNetTimeUS time, uint64_t value1, uint64_t value2) {dataQueue.Push(TimeAndValue2(time,value1,value2),_FILE_AND_LINE_); total1+=value1; lastSec1+=value1;  total2+=value2; lastSec2+=value2;}
+//uint64_t BPSTracker::GetBPS2(UncNetTimeUS time) {ClearExpired2(time); return lastSec2;}
+//void BPSTracker::GetBPS1And2(UncNetTimeUS time, uint64_t &out1, uint64_t &out2) {ClearExpired2(time); out1=lastSec1; out2=lastSec2;}
 uint64_t BPSTracker::GetTotal1(void) const {return total1;}
 //uint64_t BPSTracker::GetTotal2(void) const {return total2;}
 
-// void BPSTracker::ClearExpired2(RakNet::TimeUS time) {
-// 	RakNet::TimeUS threshold=time;
+// void BPSTracker::ClearExpired2(UncNet::TimeUS time) {
+// 	UncNet::TimeUS threshold=time;
 // 	if (threshold < 1000000)
 // 		return;
 // 	threshold-=1000000;
@@ -92,7 +92,7 @@ uint64_t BPSTracker::GetTotal1(void) const {return total1;}
 // 		dataQueue.Pop();
 // 	}
 // }
-void BPSTracker::ClearExpired1(RakNet::TimeUS time)
+void BPSTracker::ClearExpired1(UncNet::TimeUS time)
 {
 	while (dataQueue.IsEmpty()==false &&
 #if CC_TIME_TYPE_BYTES==8
@@ -132,15 +132,15 @@ struct DatagramHeaderFormat
 
 	static unsigned int GetDataHeaderByteLength()
 	{
-		//return 2 + 3 + sizeof(RakNet::TimeMS) + sizeof(float)*2;
+		//return 2 + 3 + sizeof(UncNet::TimeMS) + sizeof(float)*2;
 		return 2 + 3 +
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-			sizeof(RakNetTimeMS) +
+			sizeof(UncNetTimeMS) +
 #endif
 			sizeof(float)*1;
 	}
 
-	void Serialize(RakNet::BitStream *b)
+	void Serialize(UncNet::BitStream *b)
 	{
 		// Not endian safe
 		//		RakAssert(GetDataHeaderByteLength()==sizeof(DatagramHeaderFormat));
@@ -154,7 +154,7 @@ struct DatagramHeaderFormat
 			b->Write(hasBAndAS);
 			b->AlignWriteToByteBoundary();
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-			RakNet::TimeMS timeMSLow=(RakNet::TimeMS) sourceSystemTime&0xFFFFFFFF; b->Write(timeMSLow);
+			UncNet::TimeMS timeMSLow=(UncNet::TimeMS) sourceSystemTime&0xFFFFFFFF; b->Write(timeMSLow);
 #endif
 			if (hasBAndAS)
 			{
@@ -176,12 +176,12 @@ struct DatagramHeaderFormat
 			b->Write(needsBAndAs);
 			b->AlignWriteToByteBoundary();
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-			RakNet::TimeMS timeMSLow=(RakNet::TimeMS) sourceSystemTime&0xFFFFFFFF; b->Write(timeMSLow);
+			UncNet::TimeMS timeMSLow=(UncNet::TimeMS) sourceSystemTime&0xFFFFFFFF; b->Write(timeMSLow);
 #endif
 			b->Write(datagramNumber);
 		}
 	}
-	void Deserialize(RakNet::BitStream *b)
+	void Deserialize(UncNet::BitStream *b)
 	{
 		// Not endian safe
 		//		b->ReadAlignedBytes((unsigned char*) this, sizeof(DatagramHeaderFormat));
@@ -196,7 +196,7 @@ struct DatagramHeaderFormat
 			b->Read(hasBAndAS);
 			b->AlignReadToByteBoundary();
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-			RakNet::TimeMS timeMS; b->Read(timeMS); sourceSystemTime=(CCTimeType) timeMS;
+			UncNet::TimeMS timeMS; b->Read(timeMS); sourceSystemTime=(CCTimeType) timeMS;
 #endif
 			if (hasBAndAS)
 			{
@@ -218,7 +218,7 @@ struct DatagramHeaderFormat
 				b->Read(needsBAndAs);
 				b->AlignReadToByteBoundary();
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-				RakNet::TimeMS timeMS; b->Read(timeMS); sourceSystemTime=(CCTimeType) timeMS;
+				UncNet::TimeMS timeMS; b->Read(timeMS); sourceSystemTime=(CCTimeType) timeMS;
 #endif
 				b->Read(datagramNumber);
 			}
@@ -242,9 +242,9 @@ struct DatagramHeaderFormat
 static int waitFlag=-1;
 #endif
 
-using namespace RakNet;
+using namespace UncNet;
 
-int RakNet::SplitPacketChannelComp( SplitPacketIdType const &key, SplitPacketChannel* const &data )
+int UncNet::SplitPacketChannelComp( SplitPacketIdType const &key, SplitPacketChannel* const &data )
 {
 #if PREALLOCATE_LARGE_MESSAGES==1
 	if (key < data->returnedPacket->splitPacketId)
@@ -358,14 +358,14 @@ void ReliabilityLayer::Reset( bool resetVariables, int MTUSize, bool _useSecurit
 #else
 		(void) _useSecurity;
 #endif // LIBCAT_SECURITY
-		congestionManager.Init(RakNet::GetTimeUS(), MTUSize - UDP_HEADER_SIZE);
+		congestionManager.Init(UncNet::GetTimeUS(), MTUSize - UDP_HEADER_SIZE);
 	}
 }
 
 //-------------------------------------------------------------------------------------------------------
 // Set the time, in MS, to use before considering ourselves disconnected after not being able to deliver a reliable packet
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::SetTimeoutTime( RakNet::TimeMS time )
+void ReliabilityLayer::SetTimeoutTime( UncNet::TimeMS time )
 {
 	timeoutTime=time;
 }
@@ -373,7 +373,7 @@ void ReliabilityLayer::SetTimeoutTime( RakNet::TimeMS time )
 //-------------------------------------------------------------------------------------------------------
 // Returns the value passed to SetTimeoutTime. or the default if it was never called
 //-------------------------------------------------------------------------------------------------------
-RakNet::TimeMS ReliabilityLayer::GetTimeoutTime(void)
+UncNet::TimeMS ReliabilityLayer::GetTimeoutTime(void)
 {
 	return timeoutTime;
 }
@@ -390,7 +390,7 @@ void ReliabilityLayer::InitializeVariables( void )
 	memset( &statistics, 0, sizeof( statistics ) );
 	memset( &heapIndexOffsets, 0, sizeof( heapIndexOffsets ) );
 	
-	statistics.connectionStartTime = RakNet::GetTimeUS();
+	statistics.connectionStartTime = UncNet::GetTimeUS();
 	splitPacketId = 0;
 	elapsedTimeSinceLastUpdate=0;
 	throughputCapCountdown=0;
@@ -398,7 +398,7 @@ void ReliabilityLayer::InitializeVariables( void )
 	internalOrderIndex=0;
 	timeToNextUnreliableCull=0;
 	unreliableLinkedListHead=0;
-	lastUpdateTime= RakNet::GetTimeUS();
+	lastUpdateTime= UncNet::GetTimeUS();
 	bandwidthExceededStatistic=false;
 	remoteSystemTime=0;
 	unreliableTimeout=0;
@@ -412,7 +412,7 @@ void ReliabilityLayer::InitializeVariables( void )
 	timeOfLastContinualSend=0;
 
 	// timeResendQueueNonEmpty = 0;
-	timeLastDatagramArrived=RakNet::GetTimeMS();
+	timeLastDatagramArrived=UncNet::GetTimeMS();
 	//	packetlossThisSample=false;
 	//	backoffThisSample=0;
 	//	packetlossThisSampleResendCount=0;
@@ -486,7 +486,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 			ReleaseToInternalPacketPool( splitPacketChannelList[i]->returnedPacket );
 		}
 #endif
-		RakNet::OP_DELETE(splitPacketChannelList[i], __FILE__, __LINE__);
+		UncNet::OP_DELETE(splitPacketChannelList[i], __FILE__, __LINE__);
 	}
 	splitPacketChannelList.Clear(false, _FILE_AND_LINE_);
 
@@ -515,7 +515,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 					ReleaseToInternalPacketPool( internalPacket );
 				}
 
-				RakNet::OP_DELETE(theList, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(theList, _FILE_AND_LINE_);
 			}
 		}
 	}
@@ -577,7 +577,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 
 #ifdef _DEBUG
 	for (unsigned i = 0; i < delayList.Size(); i++ )
-		RakNet::OP_DELETE(delayList[ i ], __FILE__, __LINE__);
+		UncNet::OP_DELETE(delayList[ i ], __FILE__, __LINE__);
 	delayList.Clear(__FILE__, __LINE__);
 #endif
 
@@ -634,7 +634,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 //-------------------------------------------------------------------------------------------------------
 bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 	const char *buffer, unsigned int length, SystemAddress &systemAddress, DataStructures::List<PluginInterface2*> &messageHandlerList, int MTUSize,
-	RakNetSocket2 *s, RakNetRandom *rnr, CCTimeType timeRead,
+	UncNetSocket2 *s, UncNetRandom *rnr, CCTimeType timeRead,
 	BitStream &updateBitStream)
 {
 #ifdef _DEBUG
@@ -657,7 +657,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 		return true;
 	}
 
-	timeLastDatagramArrived=RakNet::GetTimeMS();
+	timeLastDatagramArrived=UncNet::GetTimeMS();
 
 	//	CCTimeType time;
 //	bool indexFound;
@@ -677,8 +677,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 	}
 #endif
 
-	RakNet::BitStream socketData( (unsigned char*) buffer, length, false ); // Convert the incoming data to a bitstream for easy parsing
-	//	time = RakNet::GetTimeUS();
+	UncNet::BitStream socketData( (unsigned char*) buffer, length, false ); // Convert the incoming data to a bitstream for easy parsing
+	//	time = UncNet::GetTimeUS();
 
 	// Set to the current time if it is not zero, and we get incoming data
 	// 	if (timeResendQueueNonEmpty!=0)
@@ -699,7 +699,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 		// datagramNumber=dhf.datagramNumber;
 
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-		RakNet::TimeMS timeMSLow=(RakNet::TimeMS) timeRead&0xFFFFFFFF;
+		UncNet::TimeMS timeMSLow=(UncNet::TimeMS) timeRead&0xFFFFFFFF;
 		CCTimeType rtt = timeMSLow-dhf.sourceSystemTime;
 #if CC_TIME_TYPE_BYTES==4
 		if (rtt > 10000)
@@ -711,7 +711,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 			rtt=(CCTimeType) congestionManager.GetRTT();
 		}
 		//	RakAssert(rtt < 500000);
-		//	printf("%i ", (RakNet::TimeMS)(rtt/1000));
+		//	printf("%i ", (UncNet::TimeMS)(rtt/1000));
 		ackPing=rtt;
 #endif
 
@@ -725,6 +725,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 		//		congestionManager.OnAck(timeRead, rtt, dhf.hasBAndAS, dhf.B, dhf.AS, totalUserDataBytesAcked );
 
 
+		unsigned int ackBudget=0;
 		incomingAcks.Clear();
 		if (incomingAcks.Deserialize(&socketData)==false)
 		{
@@ -745,6 +746,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 			}
 			for (datagramNumber=incomingAcks.ranges[i].minIndex; datagramNumber >= incomingAcks.ranges[i].minIndex && datagramNumber <= incomingAcks.ranges[i].maxIndex; datagramNumber++)
 			{
+				// Chicago: a forged range must not cost millions of turns.
+				if (++ackBudget > 65536) return false;
 				CCTimeType whenSent;
 				
 				if (unreliableWithAckReceiptHistory.Size()>0)
@@ -807,6 +810,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 	else if (dhf.isNAK)
 	{
 		DatagramSequenceNumberType messageNumber;
+		unsigned int ackBudget=0;
 		DataStructures::RangeList<DatagramSequenceNumberType> incomingNAKs;
 		if (incomingNAKs.Deserialize(&socketData)==false)
 		{
@@ -830,6 +834,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 			//RakAssert(incomingNAKs.ranges[i].maxIndex.val-incomingNAKs.ranges[i].minIndex.val<1000);
 			for (messageNumber=incomingNAKs.ranges[i].minIndex; messageNumber >= incomingNAKs.ranges[i].minIndex && messageNumber <= incomingNAKs.ranges[i].maxIndex; messageNumber++)
 			{
+				if (++ackBudget > 65536) return false;
 				congestionManager.OnNAK(timeRead, messageNumber);
 
 				// REMOVEME
@@ -901,7 +906,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 #if CC_TIME_TYPE_BYTES==4
 				messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, receivePacketCount, systemAddress, timeRead, false);
 #else
-				messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, receivePacketCount, systemAddress, (RakNet::TimeMS)(timeRead/(CCTimeType)1000), false);
+				messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, receivePacketCount, systemAddress, (UncNet::TimeMS)(timeRead/(CCTimeType)1000), false);
 #endif
 			}
 
@@ -956,7 +961,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 							hasReceivedPacketQueue.Pop();
 						++receivedPacketsBaseIndex;
 					}
-					else if (holeCount > typeRange/(DatagramSequenceNumberType) 2)
+					else if (holeCount > typeRange/(DatagramSequenceNumberType) 2 || (unsigned int) holeCount > 8192)
 					{
 						bpsMetrics[(int) USER_MESSAGE_BYTES_RECEIVED_IGNORED].Push1(timeRead,BITS_TO_BYTES(internalPacket->dataBitLength));
 
@@ -1084,7 +1089,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 
 							// Sequenced
 							internalPacket = BuildPacketFromSplitPacketList( internalPacket->splitPacketId, timeRead,
-								s, systemAddress, rnr, remotePortRakNetWasStartedOn_PS3, extraSocketOptions);
+								s, systemAddress, rnr, remotePortUncNetWasStartedOn_PS3, extraSocketOptions);
 
 							if ( internalPacket )
 							{
@@ -1132,7 +1137,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 					InsertIntoSplitPacketList( internalPacket, timeRead );
 
 					internalPacket = BuildPacketFromSplitPacketList( internalPacket->splitPacketId, timeRead,
-						s, systemAddress, rnr, remotePortRakNetWasStartedOn_PS3, extraSocketOptions);
+						s, systemAddress, rnr, remotePortUncNetWasStartedOn_PS3, extraSocketOptions);
 
 					if ( internalPacket == 0 )
 					{
@@ -1224,7 +1229,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 					if ( internalPacket->reliability != RELIABLE_ORDERED && internalPacket->reliability!=RELIABLE_SEQUENCED && internalPacket->reliability!=UNRELIABLE_SEQUENCED)
 						internalPacket->orderingChannel = 255; // Use 255 to designate not sequenced and not ordered
 
-					InsertIntoSplitPacketList( internalPacket, timeRead );
+					if (!InsertIntoSplitPacketList( internalPacket, timeRead )) goto CONTINUE_SOCKET_DATA_PARSE_LOOP;
 
 					internalPacket = BuildPacketFromSplitPacketList( internalPacket->splitPacketId, timeRead,
 						s, systemAddress, rnr, updateBitStream);
@@ -1254,7 +1259,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 					// ___________________
 					BitStream bitStream(internalPacket->data, BITS_TO_BYTES(internalPacket->dataBitLength), false);
 					unsigned int receivedPacketNumber;
-					RakNet::Time receivedTime;
+					UncNet::Time receivedTime;
 					unsigned char streamNumber;
 					PacketReliability reliability;
 					// ___________________
@@ -1664,7 +1669,7 @@ bool ReliabilityLayer::Send( char *data, BitSize_t numberOfBitsToSend, PacketPri
 		//sendPacketSet[priority].CancelWriteLock(internalPacket);
 		//SplitPacket( &packetCopy, MTUSize );
 		SplitPacket( internalPacket );
-		//RakNet::OP_DELETE_ARRAY(packetCopy.data, _FILE_AND_LINE_);
+		//UncNet::OP_DELETE_ARRAY(packetCopy.data, _FILE_AND_LINE_);
 		return true;
 	}
 
@@ -1684,21 +1689,21 @@ bool ReliabilityLayer::Send( char *data, BitSize_t numberOfBitsToSend, PacketPri
 //-------------------------------------------------------------------------------------------------------
 // Run this once per game cycle.  Handles internal lists and actually does the send
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, int MTUSize, CCTimeType time,
+void ReliabilityLayer::Update( UncNetSocket2 *s, SystemAddress &systemAddress, int MTUSize, CCTimeType time,
 							  unsigned bitsPerSecondLimit,
 							  DataStructures::List<PluginInterface2*> &messageHandlerList,
-							  RakNetRandom *rnr,
+							  UncNetRandom *rnr,
 							  BitStream &updateBitStream)
 
 {
 	(void) MTUSize;
 
-	RakNet::TimeMS timeMs;
+	UncNet::TimeMS timeMs;
 #if CC_TIME_TYPE_BYTES==4
 	time/=1000;
 	timeMs=time;
 #else
-	timeMs=(RakNet::TimeMS) (time/(CCTimeType)1000);
+	timeMs=(UncNet::TimeMS) (time/(CCTimeType)1000);
 #endif
 
 #ifdef _DEBUG
@@ -1715,7 +1720,7 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 			bsp.systemAddress = systemAddress;
 			dat->s->Send(&bsp, _FILE_AND_LINE_);
 
-			RakNet::OP_DELETE(dat,__FILE__,__LINE__);
+			UncNet::OP_DELETE(dat,__FILE__,__LINE__);
 		}
 		else
 		{
@@ -1793,12 +1798,12 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 	}
 
 
-	// Due to thread vagarities and the way I store the time to avoid slow calls to RakNet::GetTime
+	// Due to thread vagarities and the way I store the time to avoid slow calls to UncNet::GetTime
 	// time may be less than lastAck
 #if CC_TIME_TYPE_BYTES==4
 	if ( statistics.messagesInResendBuffer!=0 && AckTimeout(time) )
 #else
-	if ( statistics.messagesInResendBuffer!=0 && AckTimeout(RakNet::TimeMS(time/(CCTimeType)1000)) )
+	if ( statistics.messagesInResendBuffer!=0 && AckTimeout(UncNet::TimeMS(time/(CCTimeType)1000)) )
 #endif
 	{
 		// SHOW - dead connection
@@ -1942,9 +1947,9 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 						for (unsigned int messageHandlerIndex=0; messageHandlerIndex < messageHandlerList.Size(); messageHandlerIndex++)
 						{
 #if CC_TIME_TYPE_BYTES==4
-							messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (RakNet::TimeMS) time, true);
+							messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (UncNet::TimeMS) time, true);
 #else
-							messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (RakNet::TimeMS)(time/(CCTimeType)1000), true);
+							messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (UncNet::TimeMS)(time/(CCTimeType)1000), true);
 #endif
 						}
 
@@ -1973,7 +1978,7 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 			statistics.isLimitedByCongestionControl=true;
 		}
 
-		if ((int)BITS_TO_BYTES(allDatagramSizesSoFar)<transmissionBandwidth)
+		if ((int)BITS_TO_BYTES(allDatagramSizesSoFar)<transmissionBandwidth || (outgoingPacketBuffer.Size() && outgoingPacketBuffer.Peek()->reliability==UNRELIABLE))
 		{
 			//	printf("S+ ");
 			allDatagramSizesSoFar=0;
@@ -1982,6 +1987,7 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 			while (
 				ResendBufferOverflow()==false &&
 				((int)BITS_TO_BYTES(allDatagramSizesSoFar)<transmissionBandwidth ||
+				(outgoingPacketBuffer.Size() && outgoingPacketBuffer.Peek()->reliability==UNRELIABLE) ||
 				// This condition means if we want to send a datagram pair, and only have one datagram buffered, exceed bandwidth to add another
 				(countdownToNextPacketPair==0 &&
 				datagramsToSendThisUpdateIsPair.Size()==1))
@@ -2112,9 +2118,9 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 					for (unsigned int messageHandlerIndex=0; messageHandlerIndex < messageHandlerList.Size(); messageHandlerIndex++)
 					{
 #if CC_TIME_TYPE_BYTES==4
-						messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (RakNet::TimeMS)time, true);
+						messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (UncNet::TimeMS)time, true);
 #else
-						messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (RakNet::TimeMS)(time/(CCTimeType)1000), true);
+						messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, packetsToSendThisUpdateDatagramBoundaries.Size()+congestionManager.GetNextDatagramSequenceNumber(), systemAddress, (UncNet::TimeMS)(time/(CCTimeType)1000), true);
 #endif
 					}
 					pushedAnything=true;
@@ -2162,7 +2168,7 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 
 			// More accurate time to reset here
 #if INCLUDE_TIMESTAMP_WITH_DATAGRAMS==1
-			dhf.sourceSystemTime=RakNet::GetTimeUS();
+			dhf.sourceSystemTime=UncNet::GetTimeUS();
 #endif
 			updateBitStream.Reset();
 			dhf.Serialize(&updateBitStream);
@@ -2244,7 +2250,7 @@ void ReliabilityLayer::Update( RakNetSocket2 *s, SystemAddress &systemAddress, i
 //-------------------------------------------------------------------------------------------------------
 // Writes a bitstream to the socket
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::SendBitStream( RakNetSocket2 *s, SystemAddress &systemAddress, RakNet::BitStream *bitStream, RakNetRandom *rnr, CCTimeType currentTime)
+void ReliabilityLayer::SendBitStream( UncNetSocket2 *s, SystemAddress &systemAddress, UncNet::BitStream *bitStream, UncNetRandom *rnr, CCTimeType currentTime)
 {
 	(void) systemAddress;
 	(void) rnr;
@@ -2265,25 +2271,25 @@ void ReliabilityLayer::SendBitStream( RakNetSocket2 *s, SystemAddress &systemAdd
 	{
 #ifdef FLIP_SEND_ORDER_TEST
 		// Flip order of sends without delaying them for testing
-		DataAndTime *dat = RakNet::OP_NEW<DataAndTime>(__FILE__,__LINE__);
+		DataAndTime *dat = UncNet::OP_NEW<DataAndTime>(__FILE__,__LINE__);
 		memcpy(dat->data, ( char* ) bitStream->GetData(), length );
 		dat->s=s;
 		dat->length=length;
 		dat->sendTime = 0;
-		dat->remotePortRakNetWasStartedOn_PS3=remotePortRakNetWasStartedOn_PS3;
+		dat->remotePortUncNetWasStartedOn_PS3=remotePortUncNetWasStartedOn_PS3;
 		dat->extraSocketOptions=extraSocketOptions;
 		delayList.PushAtHead(dat, 0, _FILE_AND_LINE_);
 #else
-		RakNet::TimeMS delay = minExtraPing;
+		UncNet::TimeMS delay = minExtraPing;
 		if (extraPingVariance>0)
 			delay += (randomMT() % extraPingVariance);
 		if (delay > 0)
 		{
-			DataAndTime *dat = RakNet::OP_NEW<DataAndTime>(__FILE__,__LINE__);
+			DataAndTime *dat = UncNet::OP_NEW<DataAndTime>(__FILE__,__LINE__);
 			memcpy(dat->data, ( char* ) bitStream->GetData(), length );
 			dat->s=s;
 			dat->length=length;
-			dat->sendTime = RakNet::GetTimeMS() + delay;
+			dat->sendTime = UncNet::GetTimeMS() + delay;
 			for (unsigned int i=0; i < delayList.Size(); i++)
 			{
 				if (dat->sendTime < delayList[i]->sendTime)
@@ -2324,7 +2330,7 @@ void ReliabilityLayer::SendBitStream( RakNetSocket2 *s, SystemAddress &systemAdd
 	memcpy(block->data, bitStream->GetData(), length);
 	block->dataWriteOffset=length;
 	block->extraSocketOptions=extraSocketOptions;
-	block->remotePortRakNetWasStartedOn_PS3=remotePortRakNetWasStartedOn_PS3;
+	block->remotePortUncNetWasStartedOn_PS3=remotePortUncNetWasStartedOn_PS3;
 	block->s=s;
 	block->systemAddress=systemAddress;
 	SendToThread::ProcessBlock(block);
@@ -2364,7 +2370,7 @@ bool ReliabilityLayer::AreAcksWaiting(void)
 	return acknowlegements.Size() > 0;
 }
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::ApplyNetworkSimulator( double _packetloss, RakNet::TimeMS _minExtraPing, RakNet::TimeMS _extraPingVariance )
+void ReliabilityLayer::ApplyNetworkSimulator( double _packetloss, UncNet::TimeMS _minExtraPing, UncNet::TimeMS _extraPingVariance )
 {
 #ifdef _DEBUG
 	packetloss=_packetloss;
@@ -2380,7 +2386,7 @@ void ReliabilityLayer::SetSplitMessageProgressInterval(int interval)
 	splitMessageProgressInterval=interval;
 }
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::SetUnreliableTimeout(RakNet::TimeMS timeoutMS)
+void ReliabilityLayer::SetUnreliableTimeout(UncNet::TimeMS timeoutMS)
 {
 #if CC_TIME_TYPE_BYTES==4
 	unreliableTimeout=timeoutMS;
@@ -2409,7 +2415,7 @@ bool ReliabilityLayer::IsSendThrottled( int MTUSize )
 	if (resendList[i])
 	resendListDataSize+=resendList[i]->dataBitLength;
 	}
-	packetsWaiting = 1 + ((BITS_TO_BYTES(resendListDataSize)) / (MTUSize - UDP_HEADER_SIZE - 10)); // 10 to roughly estimate the raknet header
+	packetsWaiting = 1 + ((BITS_TO_BYTES(resendListDataSize)) / (MTUSize - UDP_HEADER_SIZE - 10)); // 10 to roughly estimate the uncnet header
 
 	return packetsWaiting >= windowSize;
 	*/
@@ -2450,7 +2456,7 @@ unsigned ReliabilityLayer::RemovePacketFromResendListAndDeleteOlderReliableSeque
 #if CC_TIME_TYPE_BYTES==4
 		messageHandlerList[messageHandlerIndex]->OnAck(messageNumber, systemAddress, time);
 #else
-		messageHandlerList[messageHandlerIndex]->OnAck(messageNumber, systemAddress, (RakNet::TimeMS)(time/(CCTimeType)1000));
+		messageHandlerList[messageHandlerIndex]->OnAck(messageNumber, systemAddress, (UncNet::TimeMS)(time/(CCTimeType)1000));
 #endif
 	}
 
@@ -2607,7 +2613,7 @@ BitSize_t ReliabilityLayer::GetMessageHeaderLengthBits( const InternalPacket *co
 //-------------------------------------------------------------------------------------------------------
 // Parse an internalPacket and create a bitstream to represent this data
 //-------------------------------------------------------------------------------------------------------
-BitSize_t ReliabilityLayer::WriteToBitStreamFromInternalPacket( RakNet::BitStream *bitStream, const InternalPacket *const internalPacket, CCTimeType curTime )
+BitSize_t ReliabilityLayer::WriteToBitStreamFromInternalPacket( UncNet::BitStream *bitStream, const InternalPacket *const internalPacket, CCTimeType curTime )
 {
 	(void) curTime;
 
@@ -2679,7 +2685,7 @@ BitSize_t ReliabilityLayer::WriteToBitStreamFromInternalPacket( RakNet::BitStrea
 //-------------------------------------------------------------------------------------------------------
 // Parse a bitstream and create an internal packet to represent this data
 //-------------------------------------------------------------------------------------------------------
-InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::BitStream *bitStream, CCTimeType time )
+InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( UncNet::BitStream *bitStream, CCTimeType time )
 {
 	bool bitStreamSucceeded;
 	InternalPacket* internalPacket;
@@ -2761,7 +2767,8 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 		internalPacket->dataBitLength==0 ||
 		internalPacket->reliability>=NUMBER_OF_RELIABILITIES ||
 		internalPacket->orderingChannel>=32 || 
-		(hasSplitPacket && (internalPacket->splitPacketIndex >= internalPacket->splitPacketCount)))
+		(hasSplitPacket && (internalPacket->splitPacketIndex >= internalPacket->splitPacketCount ||
+			internalPacket->splitPacketCount > UNCNET_MAX_SPLIT_PACKETS)))
 	{
 		// If this assert hits, encoding is garbage
 		RakAssert("Encoding is garbage" && 0);
@@ -2942,7 +2949,7 @@ void ReliabilityLayer::SplitPacket( InternalPacket *internalPacket )
 	internalPacket->splitPacketCount = ( ( dataByteLength - 1 ) / ( maximumSendBlockBytes ) + 1 );
 
 	// Optimization
-	// internalPacketArray = RakNet::OP_NEW<InternalPacket*>(internalPacket->splitPacketCount, _FILE_AND_LINE_ );
+	// internalPacketArray = UncNet::OP_NEW<InternalPacket*>(internalPacket->splitPacketCount, _FILE_AND_LINE_ );
 	bool usedAlloca=false;
 #if USE_ALLOCA==1
 	if (sizeof( InternalPacket* ) * internalPacket->splitPacketCount < MAX_ALLOCA_STACK_ALLOCATION)
@@ -3035,7 +3042,7 @@ void ReliabilityLayer::SplitPacket( InternalPacket *internalPacket )
 //-------------------------------------------------------------------------------------------------------
 // Insert a packet into the split packet list
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacket, CCTimeType time )
+bool ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacket, CCTimeType time )
 {
 	bool objectExists;
 	unsigned index;
@@ -3043,7 +3050,25 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 	index=splitPacketChannelList.GetIndexFromKey(internalPacket->splitPacketId, &objectExists);
 	if (objectExists==false)
 	{
-		SplitPacketChannel *newChannel = RakNet::OP_NEW<SplitPacketChannel>( __FILE__, __LINE__ );
+#if PREALLOCATE_LARGE_MESSAGES!=1
+		// Bound memory per connection: evict the stalest incomplete message.
+		if (splitPacketChannelList.Size() >= UNCNET_MAX_SPLIT_CHANNELS)
+		{
+			unsigned oldest=0;
+			for (unsigned k=1; k < splitPacketChannelList.Size(); k++)
+				if (splitPacketChannelList[k]->lastUpdateTime < splitPacketChannelList[oldest]->lastUpdateTime)
+					oldest=k;
+			SplitPacketChannel *stale=splitPacketChannelList[oldest];
+			for (unsigned k=0; k < stale->splitPacketList.Size(); k++)
+			{
+				FreeInternalPacketData(stale->splitPacketList[k], _FILE_AND_LINE_ );
+				ReleaseToInternalPacketPool(stale->splitPacketList[k]);
+			}
+			UncNet::OP_DELETE(stale, _FILE_AND_LINE_);
+			splitPacketChannelList.RemoveAtIndex(oldest);
+		}
+#endif
+		SplitPacketChannel *newChannel = UncNet::OP_NEW<SplitPacketChannel>( __FILE__, __LINE__ );
 #if PREALLOCATE_LARGE_MESSAGES==1
 		index=splitPacketChannelList.Insert(internalPacket->splitPacketId, newChannel, true, __FILE__,__LINE__);
 		newChannel->returnedPacket=CreateInternalPacketCopy( internalPacket, 0, 0, time );
@@ -3137,6 +3162,18 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 		ReleaseToInternalPacketPool(internalPacket);
 	}
 #else
+	// Chicago: a piece that repeats another, or disagrees about how many there
+	// are, is thrown away.
+	for (unsigned int k=0; k < splitPacketChannelList[index]->splitPacketList.Size(); k++)
+	{
+		InternalPacket *other=splitPacketChannelList[index]->splitPacketList[k];
+		if (other->splitPacketIndex==internalPacket->splitPacketIndex || other->splitPacketCount!=internalPacket->splitPacketCount)
+		{
+			FreeInternalPacketData(internalPacket, _FILE_AND_LINE_ );
+			ReleaseToInternalPacketPool(internalPacket);
+			return false;
+		}
+	}
 	// Insert the packet into the SplitPacketChannel
 	splitPacketChannelList[index]->splitPacketList.Insert(internalPacket, __FILE__, __LINE__ );
 	splitPacketChannelList[index]->lastUpdateTime=time;
@@ -3174,6 +3211,7 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 	}
 
 #endif
+	return true;
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -3185,7 +3223,7 @@ InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketCh
 {
 #if PREALLOCATE_LARGE_MESSAGES==1
 	InternalPacket *returnedPacket=splitPacketChannel->returnedPacket;
-	RakNet::OP_DELETE(splitPacketChannel, __FILE__, __LINE__);
+	UncNet::OP_DELETE(splitPacketChannel, __FILE__, __LINE__);
 	(void) time;
 	return returnedPacket;
 #else
@@ -3193,11 +3231,21 @@ InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketCh
 	InternalPacket * internalPacket, *splitPacket;
 	// int splitPacketPartLength;
 
+	// Chicago: pieces arrive in any order; put them in the sender's.
+	for (j=1; j < splitPacketChannel->splitPacketList.Size(); j++)
+		for (unsigned int k=j; k > 0 && splitPacketChannel->splitPacketList[k-1]->splitPacketIndex > splitPacketChannel->splitPacketList[k]->splitPacketIndex; k--)
+		{
+			InternalPacket *swapped=splitPacketChannel->splitPacketList[k];
+			splitPacketChannel->splitPacketList[k]=splitPacketChannel->splitPacketList[k-1];
+			splitPacketChannel->splitPacketList[k-1]=swapped;
+		}
+
 	// Reconstruct
 	internalPacket = CreateInternalPacketCopy( splitPacketChannel->splitPacketList[0], 0, 0, time );
 	internalPacket->dataBitLength=0;
+	// Counted in whole bytes, as they are copied below.
 	for (j=0; j < splitPacketChannel->splitPacketList.Size(); j++)
-		internalPacket->dataBitLength+=splitPacketChannel->splitPacketList[j]->dataBitLength;
+		internalPacket->dataBitLength+=BYTES_TO_BITS(BITS_TO_BYTES(splitPacketChannel->splitPacketList[j]->dataBitLength));
 	// splitPacketPartLength=BITS_TO_BYTES(splitPacketChannel->firstPacket->dataBitLength);
 
 	internalPacket->data = (unsigned char*) rakMalloc_Ex( (size_t) BITS_TO_BYTES( internalPacket->dataBitLength ), _FILE_AND_LINE_ );
@@ -3208,7 +3256,7 @@ InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketCh
 	{
 		splitPacket=splitPacketChannel->splitPacketList[j];
         memcpy(internalPacket->data + BITS_TO_BYTES(offset), splitPacket->data, (size_t)BITS_TO_BYTES(splitPacketChannel->splitPacketList[j]->dataBitLength));
-        offset += splitPacketChannel->splitPacketList[j]->dataBitLength;
+        offset += BYTES_TO_BITS(BITS_TO_BYTES(splitPacketChannel->splitPacketList[j]->dataBitLength));
 	}
 
 	for (j=0; j < splitPacketChannel->splitPacketList.Size(); j++)
@@ -3216,14 +3264,14 @@ InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketCh
 		FreeInternalPacketData(splitPacketChannel->splitPacketList[j], _FILE_AND_LINE_ );
 		ReleaseToInternalPacketPool(splitPacketChannel->splitPacketList[j]);
 	}
-	RakNet::OP_DELETE(splitPacketChannel, __FILE__, __LINE__);
+	UncNet::OP_DELETE(splitPacketChannel, __FILE__, __LINE__);
 
 	return internalPacket;
 #endif
 }
 //-------------------------------------------------------------------------------------------------------
 InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketIdType splitPacketId, CCTimeType time,
-																  RakNetSocket2 *s, SystemAddress &systemAddress, RakNetRandom *rnr, 
+																  UncNetSocket2 *s, SystemAddress &systemAddress, UncNetRandom *rnr, 
 																  BitStream &updateBitStream)
 {
 	unsigned int i;
@@ -3270,10 +3318,10 @@ if (time > splitPacketChannelList[i]->lastUpdateTime + (CCTimeType)timeoutTime*(
 {
 for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
 {
-RakNet::OP_DELETE_ARRAY(splitPacketChannelList[i]->splitPacketList[j]->data, _FILE_AND_LINE_);
+UncNet::OP_DELETE_ARRAY(splitPacketChannelList[i]->splitPacketList[j]->data, _FILE_AND_LINE_);
 ReleaseToInternalPacketPool(splitPacketChannelList[i]->splitPacketList[j]);
 }
-RakNet::OP_DELETE(splitPacketChannelList[i], _FILE_AND_LINE_);
+UncNet::OP_DELETE(splitPacketChannelList[i], _FILE_AND_LINE_);
 splitPacketChannelList.RemoveAtIndex(i);
 }
 else
@@ -3375,10 +3423,10 @@ void ReliabilityLayer::KillConnection( void )
 //-------------------------------------------------------------------------------------------------------
 // Statistics
 //-------------------------------------------------------------------------------------------------------
-RakNetStatistics * ReliabilityLayer::GetStatistics( RakNetStatistics *rns )
+UncNetStatistics * ReliabilityLayer::GetStatistics( UncNetStatistics *rns )
 {
 	unsigned i;
-	RakNet::TimeUS time = RakNet::GetTimeUS();
+	UncNet::TimeUS time = UncNet::GetTimeUS();
 	uint64_t uint64Denominator;
 	double doubleDenominator;
 
@@ -3425,7 +3473,7 @@ unsigned int ReliabilityLayer::GetResendListDataSize(void) const
 }
 
 //-------------------------------------------------------------------------------------------------------
-bool ReliabilityLayer::AckTimeout(RakNet::Time curTime)
+bool ReliabilityLayer::AckTimeout(UncNet::Time curTime)
 {
 	// I check timeLastDatagramArrived-curTime because with threading it is possible that timeLastDatagramArrived is
 	// slightly greater than curTime, in which case this is NOT an ack timeout
@@ -3472,11 +3520,11 @@ void ReliabilityLayer::PushPacket(CCTimeType time, InternalPacket *internalPacke
 // This code tells me how much time elapses between when you send, and when the message actually goes out
 // 	if (internalPacket->data[0]==0)
 // 	{
-// 		RakNet::TimeMS t;
-// 		RakNet::BitStream bs(internalPacket->data+1,sizeof(t),false);
+// 		UncNet::TimeMS t;
+// 		UncNet::BitStream bs(internalPacket->data+1,sizeof(t),false);
 // 		bs.Read(t);
-// 		RakNet::TimeMS curTime=RakNet::GetTimeMS();
-// 		RakNet::TimeMS diff = curTime-t;
+// 		UncNet::TimeMS curTime=UncNet::GetTimeMS();
+// 		UncNet::TimeMS diff = curTime-t;
 // 	}
 
 	congestionManager.OnSendBytes(time, BITS_TO_BYTES(internalPacket->dataBitLength)+BITS_TO_BYTES(internalPacket->headerLength));
@@ -3613,7 +3661,7 @@ bool ReliabilityLayer::IsResendQueueEmpty(void) const
 	return resendLinkedListHead==0;
 }
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::SendACKs(RakNetSocket2 *s, SystemAddress &systemAddress, CCTimeType time, RakNetRandom *rnr, BitStream &updateBitStream)
+void ReliabilityLayer::SendACKs(UncNetSocket2 *s, SystemAddress &systemAddress, CCTimeType time, UncNetRandom *rnr, BitStream &updateBitStream)
 {
 	BitSize_t maxDatagramPayload = GetMaxDatagramSizeExcludingMessageHeaderBits();
 
@@ -3842,7 +3890,7 @@ void ReliabilityLayer::AllocInternalPacketData(InternalPacket *internalPacket, I
 	if (*refCounter==0)
 	{
 		*refCounter = refCountedDataPool.Allocate(_FILE_AND_LINE_);
-		// *refCounter = RakNet::OP_NEW<InternalPacketRefCountedData>(_FILE_AND_LINE_);
+		// *refCounter = UncNet::OP_NEW<InternalPacketRefCountedData>(_FILE_AND_LINE_);
 		(*refCounter)->refCount=1;
 		(*refCounter)->sharedDataBlock=externallyAllocatedPtr;
 	}
@@ -3886,7 +3934,7 @@ void ReliabilityLayer::FreeInternalPacketData(InternalPacket *internalPacket, co
 		{
 			rakFree_Ex(internalPacket->refCountedData->sharedDataBlock, file, line );
 			internalPacket->refCountedData->sharedDataBlock=0;
-			// RakNet::OP_DELETE(internalPacket->refCountedData,file, line);
+			// UncNet::OP_DELETE(internalPacket->refCountedData,file, line);
 			refCountedDataPool.Release(internalPacket->refCountedData,file, line);
 			internalPacket->refCountedData=0;
 		}

@@ -10,7 +10,7 @@
 
 /// \file BitStream.h
 /// \brief This class allows you to write and read native types as a string of bits.  
-/// \details BitStream is used extensively throughout RakNet and is designed to be used by users as well.
+/// \details BitStream is used extensively throughout UncNet and is designed to be used by users as well.
 ///
 
 
@@ -22,9 +22,9 @@
 #define __BITSTREAM_H
 
 #include "RakMemoryOverride.h"
-#include "RakNetDefines.h"
+#include "UncNetDefines.h"
 #include "Export.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakString.h"
 #include "RakWString.h"
 #include "RakAssert.h"
@@ -40,9 +40,9 @@
 #define _copysign copysign
 #endif
 
-namespace RakNet
+namespace UncNet
 {
-	/// This class allows you to write and read native types as a string of bits.  BitStream is used extensively throughout RakNet and is designed to be used by users as well.
+	/// This class allows you to write and read native types as a string of bits.  BitStream is used extensively throughout UncNet and is designed to be used by users as well.
 	/// \sa BitStreamSample.txt
 	class RAK_DLL_EXPORT BitStream
 	{
@@ -65,7 +65,7 @@ namespace RakNet
 		/// You shouldn't call Write functions with \a _copyData as false, as this will write to unallocated memory
 		/// 99% of the time you will use this function to cast Packet::data to a bitstream for reading, in which case you should write something as follows:
 		/// \code
-		/// RakNet::BitStream bs(packet->data, packet->length, false);
+		/// UncNet::BitStream bs(packet->data, packet->length, false);
 		/// \endcode
 		/// \param[in] _data An array of bytes.
 		/// \param[in] lengthInBytes Size of the \a _data.
@@ -476,7 +476,7 @@ namespace RakNet
 		/// sure you didn't leave any data left over void
 		void AssertStreamEmpty( void );
 
-		/// \brief RAKNET_DEBUG_PRINTF the bits in the stream.  Great for debugging.
+		/// \brief UNCNET_DEBUG_PRINTF the bits in the stream.  Great for debugging.
 		void PrintBits( char *out ) const;
 		void PrintBits( void ) const;
 		void PrintHex( char *out ) const;
@@ -718,10 +718,10 @@ namespace RakNet
 		template <>
 		void Write(const uint24_t &var);
 
-		/// Write a RakNetGUID to a bitsteam
+		/// Write a UncNetGUID to a bitsteam
 		/// \param[in] var The value to write
 		template <>
-			void Write(const RakNetGuid &var);
+			void Write(const UncNetGuid &var);
 
 		/// Write a string to a bitstream
 		/// \param[in] var The value to write
@@ -750,7 +750,7 @@ namespace RakNet
 		void WriteDelta(const uint24_t &currentValue, const uint24_t &lastValue);
 
 		template <>
-			void WriteDelta(const RakNetGUID &currentValue, const RakNetGUID &lastValue);
+			void WriteDelta(const UncNetGUID &currentValue, const UncNetGUID &lastValue);
 
 		/// \brief Write a bool delta.  
 		/// \details Same thing as just calling Write
@@ -766,7 +766,7 @@ namespace RakNet
 		void WriteCompressed(const uint24_t &var);
 
 		template <>
-			void WriteCompressed(const RakNetGUID &var);
+			void WriteCompressed(const UncNetGUID &var);
 
 		template <>
 			void WriteCompressed(const bool &var);
@@ -821,7 +821,7 @@ namespace RakNet
 		bool Read(uint24_t &var);
 
 		template <>
-			bool Read(RakNetGUID &var);
+			bool Read(UncNetGUID &var);
 
 		/// \brief Read a String from a bitstream.
 		/// \param[in] var The value to read
@@ -850,7 +850,7 @@ namespace RakNet
 		bool ReadCompressed(uint24_t &var);
 
 		template <>
-			bool ReadCompressed(RakNetGUID &var);
+			bool ReadCompressed(UncNetGUID &var);
 
 		template <>
 			bool ReadCompressed(bool &var);
@@ -1154,7 +1154,7 @@ namespace RakNet
 		}
 		else
 		{
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 			// Don't endian swap
 			WriteBits((const unsigned char*) &inTemplateVar.address.addr6, sizeof(inTemplateVar.address.addr6)*8, true);
 #endif
@@ -1184,7 +1184,7 @@ namespace RakNet
 	}
 
 	template <>
-		inline void BitStream::Write(const RakNetGUID &inTemplateVar)
+		inline void BitStream::Write(const UncNetGUID &inTemplateVar)
 		{
 			Write(inTemplateVar.g);
 		}
@@ -1306,7 +1306,7 @@ namespace RakNet
 	}
 
 	template <>
-	inline void BitStream::WriteCompressed(const RakNetGUID &inTemplateVar)
+	inline void BitStream::WriteCompressed(const UncNetGUID &inTemplateVar)
 	{
 		Write(inTemplateVar);
 	}
@@ -1510,7 +1510,7 @@ namespace RakNet
 		}
 		else
 		{
-#if RAKNET_SUPPORT_IPV6==1
+#if UNCNET_SUPPORT_IPV6==1
 			bool b = ReadBits((unsigned char*) &outTemplateVar.address.addr6, sizeof(outTemplateVar.address.addr6)*8, true);
 			outTemplateVar.debugPort=ntohs(outTemplateVar.address.addr6.sin6_port);
 			return b;
@@ -1548,7 +1548,7 @@ namespace RakNet
 	}
 
 	template <>
-	inline bool BitStream::Read(RakNetGUID &outTemplateVar)
+	inline bool BitStream::Read(UncNetGUID &outTemplateVar)
 	{
 		return Read(outTemplateVar.g);
 	}
@@ -1650,7 +1650,7 @@ namespace RakNet
 	}
 
 	template <>
-	inline bool BitStream::ReadCompressed(RakNetGUID &outTemplateVar)
+	inline bool BitStream::ReadCompressed(UncNetGUID &outTemplateVar)
 	{
 		return Read(outTemplateVar);
 	}

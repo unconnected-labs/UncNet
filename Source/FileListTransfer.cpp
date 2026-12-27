@@ -9,7 +9,7 @@
  */
 
 #include "NativeFeatureIncludes.h"
-#if _RAKNET_SUPPORT_FileListTransfer==1 && _RAKNET_SUPPORT_FileOperations==1
+#if _UNCNET_SUPPORT_FileListTransfer==1 && _UNCNET_SUPPORT_FileOperations==1
 
 #include "FileListTransfer.h"
 #include "DS_HuffmanEncodingTree.h"
@@ -18,9 +18,9 @@
 #include "FileList.h"
 #include "DS_Queue.h"
 #include "MessageIdentifiers.h"
-#include "RakNetTypes.h"
+#include "UncNetTypes.h"
 #include "RakPeerInterface.h"
-#include "RakNetStatistics.h"
+#include "UncNetStatistics.h"
 #include "IncrementalReadInterface.h"
 #include "RakAssert.h"
 #include "RakAlloca.h"
@@ -29,7 +29,7 @@
 #pragma warning( push )
 #endif
 
-namespace RakNet
+namespace UncNet
 {
 
 struct FLR_MemoryBlock
@@ -59,9 +59,9 @@ struct FileListReceiver
 
 };
 
-} // namespace RakNet
+} // namespace UncNet
 
-using namespace RakNet;
+using namespace UncNet;
 
 FileListReceiver::FileListReceiver() {filesReceived=0; setTotalDownloadedLength=0; partLength=1; DataStructures::Map<unsigned int, FLR_MemoryBlock>::IMPLEMENT_DEFAULT_COMPARISON();}
 FileListReceiver::~FileListReceiver() {
@@ -76,9 +76,9 @@ void FileListTransfer::FileToPushRecipient::DeleteThis(void)
 {
 ////	filesToPushMutex.Lock();
 	for (unsigned int j=0; j < filesToPush.Size(); j++)
-		RakNet::OP_DELETE(filesToPush[j],_FILE_AND_LINE_);
+		UncNet::OP_DELETE(filesToPush[j],_FILE_AND_LINE_);
 ////	filesToPushMutex.Unlock();
-	RakNet::OP_DELETE(this,_FILE_AND_LINE_);
+	UncNet::OP_DELETE(this,_FILE_AND_LINE_);
 }
 void FileListTransfer::FileToPushRecipient::AddRef(void)
 {
@@ -125,13 +125,13 @@ unsigned short FileListTransfer::SetupReceive(FileListTransferCBInterface *handl
 		receiver=fileListReceivers.Get(setId);
 		receiver->downloadHandler->OnDereference();
 		if (receiver->deleteDownloadHandler)
-			RakNet::OP_DELETE(receiver->downloadHandler, _FILE_AND_LINE_);
-		RakNet::OP_DELETE(receiver, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(receiver->downloadHandler, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(receiver, _FILE_AND_LINE_);
 		fileListReceivers.Delete(setId);
 	}
 
 	unsigned short oldId;
-	receiver = RakNet::OP_NEW<FileListReceiver>( _FILE_AND_LINE_ );
+	receiver = UncNet::OP_NEW<FileListReceiver>( _FILE_AND_LINE_ );
 	RakAssert(handler);
 	receiver->downloadHandler=handler;
 	receiver->allowedSender=allowedSender;
@@ -145,13 +145,13 @@ unsigned short FileListTransfer::SetupReceive(FileListTransferCBInterface *handl
 	return oldId;
 }
 
-void FileListTransfer::Send(FileList *fileList, RakNet::RakPeerInterface *rakPeer, SystemAddress recipient, unsigned short setID, PacketPriority priority, char orderingChannel, IncrementalReadInterface *_incrementalReadInterface, unsigned int _chunkSize)
+void FileListTransfer::Send(FileList *fileList, UncNet::RakPeerInterface *rakPeer, SystemAddress recipient, unsigned short setID, PacketPriority priority, char orderingChannel, IncrementalReadInterface *_incrementalReadInterface, unsigned int _chunkSize)
 {
 	for (unsigned int flpcIndex=0; flpcIndex < fileListProgressCallbacks.Size(); flpcIndex++)
 		fileList->AddCallback(fileListProgressCallbacks[flpcIndex]);
 
 	unsigned int i, totalLength;
-	RakNet::BitStream outBitstream;
+	UncNet::BitStream outBitstream;
 	bool sendReference;
 	const char *dataBlocks[2];
 	int lengths[2];
@@ -185,7 +185,7 @@ void FileListTransfer::Send(FileList *fileList, RakNet::RakPeerInterface *rakPee
 			sendReference = fileList->fileList[i].isAReference && _incrementalReadInterface!=0;
 			if (sendReference)
 			{
-				FileToPush *fileToPush = RakNet::OP_NEW<FileToPush>(_FILE_AND_LINE_);
+				FileToPush *fileToPush = UncNet::OP_NEW<FileToPush>(_FILE_AND_LINE_);
 				fileToPush->fileListNode.context=fileList->fileList[i].context;
 				fileToPush->setIndex=i;
 				fileToPush->fileListNode.filename=fileList->fileList[i].filename;
@@ -242,7 +242,7 @@ void FileListTransfer::Send(FileList *fileList, RakNet::RakPeerInterface *rakPee
 
 			//if (ftpr==0)
 			//{
-				ftpr = RakNet::OP_NEW<FileToPushRecipient>(_FILE_AND_LINE_);
+				ftpr = UncNet::OP_NEW<FileToPushRecipient>(_FILE_AND_LINE_);
 				ftpr->systemAddress=recipient;
 				ftpr->setId=setID;
 				ftpr->refCount=2; // Allocated and in the list
@@ -281,7 +281,7 @@ bool FileListTransfer::DecodeSetHeader(Packet *packet)
 {
 	bool anythingToWrite=false;
 	unsigned short setID;
-	RakNet::BitStream inBitStream(packet->data, packet->length, false);
+	UncNet::BitStream inBitStream(packet->data, packet->length, false);
 	inBitStream.IgnoreBits(8);
 	inBitStream.Read(setID);
 	FileListReceiver *fileListReceiver;
@@ -333,8 +333,8 @@ bool FileListTransfer::DecodeSetHeader(Packet *packet)
 			fileListReceiver->downloadHandler->OnDereference();
 			fileListReceivers.Delete(setID);
 			if (fileListReceiver->deleteDownloadHandler)
-				RakNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
-			RakNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
 		}
 
 		return true;
@@ -346,7 +346,7 @@ bool FileListTransfer::DecodeSetHeader(Packet *packet)
 bool FileListTransfer::DecodeFile(Packet *packet, bool isTheFullFile)
 {
 	FileListTransferCBInterface::OnFileStruct onFileStruct;
-	RakNet::BitStream inBitStream(packet->data, packet->length, false);
+	UncNet::BitStream inBitStream(packet->data, packet->length, false);
 	inBitStream.IgnoreBits(8);
 
 	onFileStruct.senderSystemAddress=packet->systemAddress;
@@ -454,9 +454,9 @@ bool FileListTransfer::DecodeFile(Packet *packet, bool isTheFullFile)
 			{
 				fileListReceiver->downloadHandler->OnDereference();
 				if (fileListReceiver->deleteDownloadHandler)
-					RakNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
+					UncNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
 				fileListReceivers.Delete(onFileStruct.setID);
-				RakNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
 			}
 		}
 
@@ -537,8 +537,8 @@ void FileListTransfer::Clear(void)
 	{
 		fileListReceivers[i]->downloadHandler->OnDereference();
 		if (fileListReceivers[i]->deleteDownloadHandler)
-			RakNet::OP_DELETE(fileListReceivers[i]->downloadHandler, _FILE_AND_LINE_);
-		RakNet::OP_DELETE(fileListReceivers[i], _FILE_AND_LINE_);
+			UncNet::OP_DELETE(fileListReceivers[i]->downloadHandler, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(fileListReceivers[i], _FILE_AND_LINE_);
 	}
 	fileListReceivers.Clear();
 
@@ -554,10 +554,10 @@ void FileListTransfer::Clear(void)
 
 	//filesToPush.Clear(false, _FILE_AND_LINE_);
 }
-void FileListTransfer::OnClosedConnection(const SystemAddress &systemAddress, RakNetGUID rakNetGUID, PI2_LostConnectionReason lostConnectionReason )
+void FileListTransfer::OnClosedConnection(const SystemAddress &systemAddress, UncNetGUID uncNetGUID, PI2_LostConnectionReason lostConnectionReason )
 {
 	(void) lostConnectionReason;
-	(void) rakNetGUID;
+	(void) uncNetGUID;
 
 	RemoveReceiver(systemAddress);
 }
@@ -573,8 +573,8 @@ void FileListTransfer::CancelReceive(unsigned short setId)
 	FileListReceiver *fileListReceiver=fileListReceivers.Get(setId);
 	fileListReceiver->downloadHandler->OnDereference();
 	if (fileListReceiver->deleteDownloadHandler)
-		RakNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
-	RakNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
+		UncNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
+	UncNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
 	fileListReceivers.Delete(setId);
 }
 void FileListTransfer::RemoveReceiver(SystemAddress systemAddress)
@@ -600,8 +600,8 @@ void FileListTransfer::RemoveReceiver(SystemAddress systemAddress)
 		{
 			fileListReceivers[i]->downloadHandler->OnDereference();
 			if (fileListReceivers[i]->deleteDownloadHandler)
-				RakNet::OP_DELETE(fileListReceivers[i]->downloadHandler, _FILE_AND_LINE_);
-			RakNet::OP_DELETE(fileListReceivers[i], _FILE_AND_LINE_);
+				UncNet::OP_DELETE(fileListReceivers[i]->downloadHandler, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(fileListReceivers[i], _FILE_AND_LINE_);
 			fileListReceivers.RemoveAtIndex(i);
 		}
 		else
@@ -668,8 +668,8 @@ void FileListTransfer::Update(void)
 		{
 			fileListReceivers[i]->downloadHandler->OnDereference();
 			if (fileListReceivers[i]->deleteDownloadHandler)
-				RakNet::OP_DELETE(fileListReceivers[i]->downloadHandler, _FILE_AND_LINE_);
-			RakNet::OP_DELETE(fileListReceivers[i], _FILE_AND_LINE_);
+				UncNet::OP_DELETE(fileListReceivers[i]->downloadHandler, _FILE_AND_LINE_);
+			UncNet::OP_DELETE(fileListReceivers[i], _FILE_AND_LINE_);
 			fileListReceivers.RemoveAtIndex(i);
 		}
 		else
@@ -678,7 +678,7 @@ void FileListTransfer::Update(void)
 }
 void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 {
-	RakNet::BitStream refPushAck;
+	UncNet::BitStream refPushAck;
 	if (isTheFullFile==false)
 	{
 		// 12/23/09 Why do I care about ID_DOWNLOAD_PROGRESS for reference pushes?
@@ -687,7 +687,7 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 	}
 
 	FileListTransferCBInterface::OnFileStruct onFileStruct;
-	RakNet::BitStream inBitStream(packet->data, packet->length, false);
+	UncNet::BitStream inBitStream(packet->data, packet->length, false);
 	inBitStream.IgnoreBits(8);
 
 	unsigned int partCount=0;
@@ -790,7 +790,7 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 		else
 		{
 			// In here mb.flrMemoryBlock is null
-			// This means the first block explicitly deallocated the memory, and no blocks will be permanently held by RakNet
+			// This means the first block explicitly deallocated the memory, and no blocks will be permanently held by UncNet
 			fps.iriDataChunk=(char*) inBitStream.GetData()+BITS_TO_BYTES(inBitStream.GetReadOffset());
 		}
 
@@ -868,8 +868,8 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 				fileListReceiver->downloadHandler->OnDereference();
 				fileListReceivers.Delete(onFileStruct.setID);
 				if (fileListReceiver->deleteDownloadHandler)
-					RakNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
-				RakNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
+					UncNet::OP_DELETE(fileListReceiver->downloadHandler, _FILE_AND_LINE_);
+				UncNet::OP_DELETE(fileListReceiver, _FILE_AND_LINE_);
 			}
 		}
 	}
@@ -913,7 +913,7 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 
 	return;
 }
-namespace RakNet
+namespace UncNet
 {
 
 /*
@@ -947,7 +947,7 @@ int SendIRIToAddressCB(FileListTransfer::ThreadData threadData, bool *returnOutp
 	const char *dataBlocks[2];
 	int lengths[2];
 	unsigned int smallFileTotalSize=0;
-	RakNet::BitStream outBitstream;
+	UncNet::BitStream outBitstream;
 	unsigned int ftpIndex;
 
 	fileListTransfer->fileToPushRecipientListMutex.Lock();
@@ -1013,7 +1013,7 @@ int SendIRIToAddressCB(FileListTransfer::ThreadData threadData, bool *returnOutp
 
 				// LWS : fixed freed pointer reference
 //				unsigned int chunkSize = ftp->chunkSize;
-				RakNet::OP_DELETE(ftp,_FILE_AND_LINE_);
+				UncNet::OP_DELETE(ftp,_FILE_AND_LINE_);
 				smallFileTotalSize+=bytesRead;
 				//done = bytesRead!=ftp->chunkSize;
 				////ftpr->filesToPushMutex.Lock();
@@ -1054,7 +1054,7 @@ int SendIRIToAddressCB(FileListTransfer::ThreadData threadData, bool *returnOutp
 			{
 				// Done
 				//unsigned short setId = ftp->setID;
-				RakNet::OP_DELETE(ftp,_FILE_AND_LINE_);
+				UncNet::OP_DELETE(ftp,_FILE_AND_LINE_);
 
 				////ftpr->filesToPushMutex.Lock();
 				if (ftpr->filesToPush.Size()==0)
@@ -1119,7 +1119,7 @@ void FileListTransfer::SendIRIToAddress(SystemAddress systemAddress, unsigned sh
 }
 void FileListTransfer::OnReferencePushAck(Packet *packet)
 {
-	RakNet::BitStream inBitStream(packet->data, packet->length, false);
+	UncNet::BitStream inBitStream(packet->data, packet->length, false);
 	inBitStream.IgnoreBits(8);
 	unsigned short setId;
 	inBitStream.Read(setId);
@@ -1162,4 +1162,4 @@ unsigned int FileListTransfer::GetPendingFilesToAddress(SystemAddress recipient)
 #pragma warning( pop )
 #endif
 
-#endif // _RAKNET_SUPPORT_*
+#endif // _UNCNET_SUPPORT_*

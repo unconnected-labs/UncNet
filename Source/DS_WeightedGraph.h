@@ -34,7 +34,7 @@
 #endif
 
 /// The namespace DataStructures was only added to avoid compiler errors for commonly named data structures
-/// As these data structures are stand-alone, you can use them outside of RakNet for your own projects if you wish.
+/// As these data structures are stand-alone, you can use them outside of UncNet for your own projects if you wish.
 namespace DataStructures
 {
 	template <class node_type, class weight_type, bool allow_unlinkedNodes>
@@ -108,8 +108,8 @@ namespace DataStructures
 		{
 			rootNode=original_copy.rootNode;
 			costMatrixIndices=original_copy.costMatrixIndices;
-			costMatrix = RakNet::OP_NEW_ARRAY<weight_type>(costMatrixIndices.Size() * costMatrixIndices.Size(), _FILE_AND_LINE_ );
-			leastNodeArray = RakNet::OP_NEW_ARRAY<node_type>(costMatrixIndices.Size(), _FILE_AND_LINE_ );
+			costMatrix = UncNet::OP_NEW_ARRAY<weight_type>(costMatrixIndices.Size() * costMatrixIndices.Size(), _FILE_AND_LINE_ );
+			leastNodeArray = UncNet::OP_NEW_ARRAY<node_type>(costMatrixIndices.Size(), _FILE_AND_LINE_ );
 			memcpy(costMatrix, original_copy.costMatrix, costMatrixIndices.Size() * costMatrixIndices.Size() * sizeof(weight_type));
 			memcpy(leastNodeArray, original_copy.leastNodeArray, costMatrixIndices.Size() * sizeof(weight_type));
 		}
@@ -125,8 +125,8 @@ namespace DataStructures
 		{
 			rootNode=original_copy.rootNode;
 			costMatrixIndices=original_copy.costMatrixIndices;
-			costMatrix = RakNet::OP_NEW_ARRAY<weight_type>(costMatrixIndices.Size() * costMatrixIndices.Size(), _FILE_AND_LINE_ );
-			leastNodeArray = RakNet::OP_NEW_ARRAY<node_type>(costMatrixIndices.Size(), _FILE_AND_LINE_ );
+			costMatrix = UncNet::OP_NEW_ARRAY<weight_type>(costMatrixIndices.Size() * costMatrixIndices.Size(), _FILE_AND_LINE_ );
+			leastNodeArray = UncNet::OP_NEW_ARRAY<node_type>(costMatrixIndices.Size(), _FILE_AND_LINE_ );
 			memcpy(costMatrix, original_copy.costMatrix, costMatrixIndices.Size() * costMatrixIndices.Size() * sizeof(weight_type));
 			memcpy(leastNodeArray, original_copy.leastNodeArray, costMatrixIndices.Size() * sizeof(weight_type));
 		}
@@ -137,7 +137,7 @@ namespace DataStructures
 	template <class node_type, class weight_type, bool allow_unlinkedNodes>
 		void WeightedGraph<node_type, weight_type, allow_unlinkedNodes>::AddNode(const node_type &node)
 	{
-		adjacencyLists.SetNew(node, RakNet::OP_NEW<DataStructures::Map<node_type, weight_type> >( _FILE_AND_LINE_) );
+		adjacencyLists.SetNew(node, UncNet::OP_NEW<DataStructures::Map<node_type, weight_type> >( _FILE_AND_LINE_) );
 	}
 
 	template <class node_type, class weight_type, bool allow_unlinkedNodes>
@@ -149,7 +149,7 @@ namespace DataStructures
 		removeNodeQueue.Push(node, _FILE_AND_LINE_ );
 		while (removeNodeQueue.Size())
 		{
-			RakNet::OP_DELETE(adjacencyLists.Pop(removeNodeQueue.Pop()), _FILE_AND_LINE_);
+			UncNet::OP_DELETE(adjacencyLists.Pop(removeNodeQueue.Pop()), _FILE_AND_LINE_);
 
 			// Remove this node from all of the other lists as well
 			for (i=0; i < adjacencyLists.Size(); i++)
@@ -216,7 +216,7 @@ namespace DataStructures
 	{
 		unsigned i;
 		for (i=0; i < adjacencyLists.Size(); i++)
-			RakNet::OP_DELETE(adjacencyLists[i], _FILE_AND_LINE_);
+			UncNet::OP_DELETE(adjacencyLists[i], _FILE_AND_LINE_);
 		adjacencyLists.Clear();
 
 		ClearDijkstra();
@@ -362,7 +362,7 @@ namespace DataStructures
 
 		for (i=0; i < adjacencyList->Size(); i++)
 		{
-			nap2.node=RakNet::OP_NEW<DataStructures::Tree<node_type> >( _FILE_AND_LINE_ );
+			nap2.node=UncNet::OP_NEW<DataStructures::Tree<node_type> >( _FILE_AND_LINE_ );
 			nap2.node->data=adjacencyList->GetKeyAtIndex(i);
 			nap2.parent=current;
 			nodesToProcess.Push(nap2, _FILE_AND_LINE_ );
@@ -380,7 +380,7 @@ namespace DataStructures
 				key=adjacencyList->GetKeyAtIndex(i);
 				if (key!=nap.parent->data)
 				{
-					nap2.node=RakNet::OP_NEW<DataStructures::Tree<node_type> >( _FILE_AND_LINE_ );
+					nap2.node=UncNet::OP_NEW<DataStructures::Tree<node_type> >( _FILE_AND_LINE_ );
 					nap2.node->data=key;
 					nap2.parent=current;
 					nodesToProcess.Push(nap2, _FILE_AND_LINE_ );
@@ -398,8 +398,8 @@ namespace DataStructures
 		if (adjacencyLists.Size()==0)
 			return;
 
-		costMatrix = RakNet::OP_NEW_ARRAY<weight_type>(adjacencyLists.Size() * adjacencyLists.Size(), _FILE_AND_LINE_ );
-		leastNodeArray = RakNet::OP_NEW_ARRAY<node_type>(adjacencyLists.Size(), _FILE_AND_LINE_ );
+		costMatrix = UncNet::OP_NEW_ARRAY<weight_type>(adjacencyLists.Size() * adjacencyLists.Size(), _FILE_AND_LINE_ );
+		leastNodeArray = UncNet::OP_NEW_ARRAY<node_type>(adjacencyLists.Size(), _FILE_AND_LINE_ );
 
 		node_type currentNode;
 		unsigned col, row, row2, openSetIndex;
@@ -461,10 +461,10 @@ namespace DataStructures
 			{
 				for (j=0; j < adjacencyLists.Size(); j++)
 				{
-					RAKNET_DEBUG_PRINTF("%2i ", costMatrix[i*adjacencyLists.Size() + j]);
+					UNCNET_DEBUG_PRINTF("%2i ", costMatrix[i*adjacencyLists.Size() + j]);
 				}
-				RAKNET_DEBUG_PRINTF("Node=%i", leastNodeArray[i]);
-				RAKNET_DEBUG_PRINTF("\n");
+				UNCNET_DEBUG_PRINTF("Node=%i", leastNodeArray[i]);
+				UNCNET_DEBUG_PRINTF("\n");
 			}
 			*/
 
@@ -489,10 +489,10 @@ namespace DataStructures
 		{
 			for (j=0; j < adjacencyLists.Size(); j++)
 			{
-				RAKNET_DEBUG_PRINTF("%2i ", costMatrix[i*adjacencyLists.Size() + j]);
+				UNCNET_DEBUG_PRINTF("%2i ", costMatrix[i*adjacencyLists.Size() + j]);
 			}
-			RAKNET_DEBUG_PRINTF("Node=%i", leastNodeArray[i]);
-			RAKNET_DEBUG_PRINTF("\n");
+			UNCNET_DEBUG_PRINTF("Node=%i", leastNodeArray[i]);
+			UNCNET_DEBUG_PRINTF("\n");
 		}
 #endif
 		*/
@@ -506,8 +506,8 @@ namespace DataStructures
 		if (isValidPath)
 		{
 			isValidPath=false;
-			RakNet::OP_DELETE_ARRAY(costMatrix, _FILE_AND_LINE_);
-			RakNet::OP_DELETE_ARRAY(leastNodeArray, _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(costMatrix, _FILE_AND_LINE_);
+			UncNet::OP_DELETE_ARRAY(leastNodeArray, _FILE_AND_LINE_);
 			costMatrixIndices.Clear(false, _FILE_AND_LINE_);
 		}
 	}
@@ -519,19 +519,19 @@ namespace DataStructures
 		unsigned i,j;
 		for (i=0; i < adjacencyLists.Size(); i++)
 		{
-			//RAKNET_DEBUG_PRINTF("%i connected to ", i);
-			RAKNET_DEBUG_PRINTF("%s connected to ", adjacencyLists.GetKeyAtIndex(i).systemAddress.ToString());
+			//UNCNET_DEBUG_PRINTF("%i connected to ", i);
+			UNCNET_DEBUG_PRINTF("%s connected to ", adjacencyLists.GetKeyAtIndex(i).systemAddress.ToString());
 
 			if (adjacencyLists[i]->Size()==0)
-				RAKNET_DEBUG_PRINTF("<Empty>");
+				UNCNET_DEBUG_PRINTF("<Empty>");
 			else
 			{
 				for (j=0; j < adjacencyLists[i]->Size(); j++)
-				//	RAKNET_DEBUG_PRINTF("%i (%.2f) ", adjacencyLists.GetIndexAtKey(adjacencyLists[i]->GetKeyAtIndex(j)), (float) adjacencyLists[i]->operator[](j) );
-					RAKNET_DEBUG_PRINTF("%s (%.2f) ", adjacencyLists[i]->GetKeyAtIndex(j).systemAddress.ToString(), (float) adjacencyLists[i]->operator[](j) );
+				//	UNCNET_DEBUG_PRINTF("%i (%.2f) ", adjacencyLists.GetIndexAtKey(adjacencyLists[i]->GetKeyAtIndex(j)), (float) adjacencyLists[i]->operator[](j) );
+					UNCNET_DEBUG_PRINTF("%s (%.2f) ", adjacencyLists[i]->GetKeyAtIndex(j).systemAddress.ToString(), (float) adjacencyLists[i]->operator[](j) );
 			}
 
-			RAKNET_DEBUG_PRINTF("\n");
+			UNCNET_DEBUG_PRINTF("\n");
 		}
 #endif
 	}
