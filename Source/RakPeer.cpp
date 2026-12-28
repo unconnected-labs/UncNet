@@ -1701,6 +1701,22 @@ void RakPeer::CloseConnection( const AddressOrGUID target, bool sendDisconnectio
 // If we are already connected, the connection stays open
 // \param[in] target Which system to cancel
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void RakPeer::FreeCancelledConnections(void)
+{
+	requestedConnectionQueueMutex.Lock();
+	while (cancelledConnectionQueue.Size())
+	{
+		RequestedConnectionStruct *rcs=cancelledConnectionQueue.Pop();
+		if (rcs->data)
+			rakFree_Ex(rcs->data, _FILE_AND_LINE_ );
+#if LIBCAT_SECURITY==1
+		UncNet::OP_DELETE(rcs->client_handshake, _FILE_AND_LINE_ );
+#endif
+		UncNet::OP_DELETE(rcs, _FILE_AND_LINE_ );
+	}
+	requestedConnectionQueueMutex.Unlock();
+}
+// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::CancelConnectionAttempt( const SystemAddress target )
 {
 	unsigned int i;
@@ -1712,11 +1728,7 @@ void RakPeer::CancelConnectionAttempt( const SystemAddress target )
 	{
 		if (requestedConnectionQueue[i]->systemAddress==target)
 		{
-#if LIBCAT_SECURITY==1
-			CAT_AUDIT_PRINTF("AUDIT: Deleting requestedConnectionQueue %i client_handshake %x\n", i, requestedConnectionQueue[ i ]->client_handshake);
-			UncNet::OP_DELETE(requestedConnectionQueue[i]->client_handshake, _FILE_AND_LINE_ );
-#endif
-			UncNet::OP_DELETE(requestedConnectionQueue[i], _FILE_AND_LINE_ );
+			cancelledConnectionQueue.Push(requestedConnectionQueue[i], _FILE_AND_LINE_ );
 			requestedConnectionQueue.RemoveAtIndex(i);
 			break;
 		}
@@ -4481,6 +4493,7 @@ void RakPeer::ClearSocketQueryOutput(void)
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::ClearRequestedConnectionList(void)
 {
+	FreeCancelledConnections();
 	DataStructures::Queue<RequestedConnectionStruct*> freeQueue;
 	requestedConnectionQueueMutex.Lock();
 	while (requestedConnectionQueue.Size())
@@ -5096,12 +5109,14 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 						}
 					}
 
+					bool stillQueued=false;
 					rakPeer->requestedConnectionQueueMutex.Lock();
 					for (unsigned int k=0; k < rakPeer->requestedConnectionQueue.Size(); k++)
 					{
-						if (rakPeer->requestedConnectionQueue[k]->systemAddress==systemAddress)
+						if (rakPeer->requestedConnectionQueue[k]==rcs)
 						{
 							rakPeer->requestedConnectionQueue.RemoveAtIndex(k);
+							stillQueued=true;
 							break;
 						}
 					}
@@ -5110,9 +5125,14 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 #if LIBCAT_SECURITY==1
 					CAT_AUDIT_PRINTF("AUDIT: Deleting client_handshake object %x and rcs->client_handshake object %x\n", client_handshake, rcs->client_handshake);
 					UncNet::OP_DELETE(client_handshake,_FILE_AND_LINE_);
-					UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
 #endif // LIBCAT_SECURITY
-					UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+					if (stillQueued)
+					{
+#if LIBCAT_SECURITY==1
+						UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+#endif // LIBCAT_SECURITY
+						UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+					}
 
 					break;
 				}
@@ -5620,6 +5640,9 @@ bool RakPeer::RunRecvFromOnce( UncNetSocket *s )
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 {
+	// nothing is holding a request pointer at this point
+	FreeCancelledConnections();
+
 	RakPeer::RemoteSystemStruct * remoteSystem;
 	unsigned int activeSystemListIndex;
 	Packet *packet;
@@ -5781,22 +5804,27 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 						AddPacketToProducer(packet);
 					}
 
-#if LIBCAT_SECURITY==1
-					CAT_AUDIT_PRINTF("AUDIT: Connection attempt FAILED so deleting rcs->client_handshake object %x\n", rcs->client_handshake);
-					UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
-#endif
-					UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
-
+					bool stillQueued=false;
 					requestedConnectionQueueMutex.Lock();
 					for (unsigned int k=0; k < requestedConnectionQueue.Size(); k++)
 					{
 						if (requestedConnectionQueue[k]==rcs)
 						{
 							requestedConnectionQueue.RemoveAtIndex(k);
+							stillQueued=true;
 							break;
 						}
 					}
 					requestedConnectionQueueMutex.Unlock();
+
+					if (stillQueued)
+					{
+#if LIBCAT_SECURITY==1
+						CAT_AUDIT_PRINTF("AUDIT: Connection attempt FAILED so deleting rcs->client_handshake object %x\n", rcs->client_handshake);
+						UncNet::OP_DELETE(rcs->client_handshake,_FILE_AND_LINE_);
+#endif
+						UncNet::OP_DELETE(rcs,_FILE_AND_LINE_);
+					}
 				}
 				else
 				{

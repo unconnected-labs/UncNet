@@ -872,6 +872,9 @@ protected:
 
 	DataStructures::Queue<RequestedConnectionStruct*> requestedConnectionQueue;
 	SimpleMutex requestedConnectionQueueMutex;
+	// cancelled ones wait here so the network thread isn't left with a freed pointer
+	DataStructures::Queue<RequestedConnectionStruct*> cancelledConnectionQueue;
+	void FreeCancelledConnections(void);
 
 	// void RunMutexedUpdateCycle(void);
 
