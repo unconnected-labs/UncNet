@@ -698,6 +698,13 @@ bool BitStream::ReadCompressed( unsigned char* inOutByteArray,
 // Reallocates (if necessary) in preparation of writing numberOfBitsToWrite
 void BitStream::AddBitsAndReallocate( const BitSize_t numberOfBitsToWrite )
 {
+	// nothing allocated yet (made from empty data), start on the stack buffer
+	if (numberOfBitsAllocated==0 && copyData)
+	{
+		data=(unsigned char*)stackData;
+		numberOfBitsAllocated=BITSTREAM_STACK_ALLOCATION_SIZE*8;
+	}
+
 	BitSize_t newNumberOfBitsAllocated = numberOfBitsToWrite + numberOfBitsUsed;
 
 	if ( numberOfBitsToWrite + numberOfBitsUsed > 0 && ( ( numberOfBitsAllocated - 1 ) >> 3 ) < ( ( newNumberOfBitsAllocated - 1 ) >> 3 ) )   // If we need to allocate 1 or more new bytes
