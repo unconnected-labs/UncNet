@@ -76,11 +76,13 @@ RakString::RakString(const unsigned char *format, ...){
 	va_list ap;
 	va_start(ap, format);
 	Assign((const char*) format,ap);
+	va_end(ap);
 }
 RakString::RakString(const char *format, ...){
 	va_list ap;
 	va_start(ap, format);
 	Assign(format,ap);
+	va_end(ap);
 }
 RakString::RakString( const RakString & rhs)
 {
@@ -377,6 +379,7 @@ void RakString::Set(const char *format, ...)
 	va_start(ap, format);
 	Clear();
 	Assign(format,ap);
+	va_end(ap);
 }
 bool RakString::IsEmpty(void) const
 {
@@ -1373,13 +1376,13 @@ void RakString::Assign(const char *str, va_list ap)
 		return;
 	}
 
+	// vsnprintf eats the va_list, so give each try its own copy
 	char stackBuff[512];
-	if (_vsnprintf(stackBuff, 512, str, ap)!=-1
-#ifndef _WIN32
-		// Here Windows will return -1 if the string is too long; Linux just truncates the string.
-		&& strlen(str) <511
-#endif
-		)
+	va_list args;
+	va_copy(args, ap);
+	int len=_vsnprintf(stackBuff, 512, str, args);
+	va_end(args);
+	if (len>=0 && len<511)
 	{
 		Assign(stackBuff);
 		return;
@@ -1404,7 +1407,10 @@ void RakString::Assign(const char *str, va_list ap)
 			return;
 		}
 		buff=newBuff;
-		if (_vsnprintf(buff, buffSize, str, ap)!=-1)
+		va_copy(args, ap);
+		len=_vsnprintf(buff, buffSize, str, args);
+		va_end(args);
+		if (len>=0 && len<(int)buffSize-1)
 		{
 			Assign(buff);
 			rakFree_Ex(buff,__FILE__,__LINE__);
