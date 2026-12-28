@@ -95,7 +95,7 @@
 /// This many datagrams are tracked by datagramNumber. If more than this many datagrams are sent, then an ack for an older datagram would be ignored
 /// This results in an unnecessary resend in that case
 #ifndef DATAGRAM_MESSAGE_ID_ARRAY_LENGTH
-#define DATAGRAM_MESSAGE_ID_ARRAY_LENGTH 512
+#define DATAGRAM_MESSAGE_ID_ARRAY_LENGTH 8192
 #endif
 
 /// This is the maximum number of reliable user messages that can be on the wire at a time
