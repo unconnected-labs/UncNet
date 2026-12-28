@@ -5839,7 +5839,11 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 				else
 				{
 
-					int MTUSizeIndex = rcs->requestsMade / (rcs->sendConnectionAttemptCount/NUM_MTU_SIZES);
+					// fewer tries than MTU sizes would divide by zero
+					int triesPerSize = rcs->sendConnectionAttemptCount/NUM_MTU_SIZES;
+					if (triesPerSize<1)
+						triesPerSize=1;
+					int MTUSizeIndex = rcs->requestsMade / triesPerSize;
 					if (MTUSizeIndex>=NUM_MTU_SIZES)
 						MTUSizeIndex=NUM_MTU_SIZES-1;
 					rcs->requestsMade++;
@@ -5884,7 +5888,7 @@ bool RakPeer::RunUpdateCycle(BitStream &updateBitStream )
 					// if (SocketLayer::SendTo( socketToUse, (const char*) bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), rcs->systemAddress, _FILE_AND_LINE_ )==-10040)
 					{
 						// Don't use this MTU size again
-						rcs->requestsMade = (unsigned char) ((MTUSizeIndex + 1) * (rcs->sendConnectionAttemptCount/NUM_MTU_SIZES));
+						rcs->requestsMade = (unsigned char) ((MTUSizeIndex + 1) * triesPerSize);
 						rcs->nextRequestTime=timeMS;
 					}
 					else
