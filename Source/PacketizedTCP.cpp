@@ -64,6 +64,8 @@ bool PacketizedTCP::SendList( const char **data, const unsigned int *lengths, co
 {
 	if (isStarted.GetValue()==0)
 		return false;
+	if (numParameters<0 || numParameters>512)
+		return false;
 	if (data==0)
 		return false;
 	if (systemAddress==UNASSIGNED_SYSTEM_ADDRESS && broadcast==false)
@@ -87,8 +89,9 @@ bool PacketizedTCP::SendList( const char **data, const unsigned int *lengths, co
 #endif
 	
 
-	unsigned int lengthsArray[512];
-	const char *dataArray[512];
+	// +1 for the length header
+	unsigned int lengthsArray[513];
+	const char *dataArray[513];
 	dataArray[0]=(char*) &dataLength;
 	lengthsArray[0]=sizeof(dataLength);
 	for (int i=0; i < 512 && i < numParameters; i++)
