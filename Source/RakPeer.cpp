@@ -3697,6 +3697,9 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignSystemAddressToRemoteSystemList( co
 			remoteSystem->guid=guid;
 			remoteSystem->isActive = true; // This one line causes future incoming packets to go through the reliability layer
 			// Reserve this reliability layer for ourselves.
+			// remote picks this number, keep it sane
+			if (incomingMTU > MAXIMUM_MTU_SIZE)
+				incomingMTU=MAXIMUM_MTU_SIZE;
 			if (incomingMTU > remoteSystem->MTUSize)
 				remoteSystem->MTUSize=incomingMTU;
 			RakAssert(remoteSystem->MTUSize <= MAXIMUM_MTU_SIZE);
@@ -5330,7 +5333,7 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 #endif // LIBCAT_SECURITY
 
 			bs.Read(bindingAddress);
-			uint16_t mtu;
+			uint16_t mtu=0;
 			bs.Read(mtu);
 			bs.Read(guid);
 			if (maxConnectionMtu > 0 && mtu > maxConnectionMtu)
