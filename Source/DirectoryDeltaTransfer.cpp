@@ -28,6 +28,25 @@ using namespace UncNet;
 #pragma warning( push )
 #endif
 
+// names come from the other side, don't let them climb out of the output folder
+static bool IsSafeName(const char *name)
+{
+	if (strchr(name, ':'))
+		return false;
+	const char *p=name;
+	while (*p)
+	{
+		size_t n=strcspn(p, "/\\");
+		// windows ignores trailing dots and spaces, so ".. " counts too
+		if (n>=2 && p[0]=='.' && p[1]=='.' && strspn(p, ". ")>=n)
+			return false;
+		p+=n;
+		if (*p)
+			p++;
+	}
+	return true;
+}
+
 class DDTCallback : public FileListTransferCBInterface
 {
 public:
@@ -44,6 +63,9 @@ public:
 
 		if (onFileStruct->fileName && onFileStruct->fileData && subdirLen < strlen(onFileStruct->fileName))
 		{
+			if (IsSafeName(onFileStruct->fileName+subdirLen)==false ||
+				strlen(outputSubdir)+strlen(onFileStruct->fileName+subdirLen) >= sizeof(fullPathToDir))
+				return true;
 			strcpy(fullPathToDir, outputSubdir);
 			strcat(fullPathToDir, onFileStruct->fileName+subdirLen);
 			WriteFileWithDirectories(fullPathToDir, (char*)onFileStruct->fileData, (unsigned int ) onFileStruct->byteLengthOfThisFile);
@@ -56,16 +78,6 @@ public:
 
 	virtual void OnFileProgress(FileProgressStruct *fps)
 	{
-		char fullPathToDir[1024];
-
-		if (fps->onFileStruct->fileName && subdirLen < strlen(fps->onFileStruct->fileName))
-		{
-			strcpy(fullPathToDir, outputSubdir);
-			strcat(fullPathToDir, fps->onFileStruct->fileName+subdirLen);
-		}
-		else
-			fullPathToDir[0]=0;
-
 		onFileCallback->OnFileProgress(fps);
 	}
 	virtual bool OnDownloadComplete(DownloadCompleteStruct *dcs)
