@@ -35,6 +35,7 @@ namespace UncNet
 struct FLR_MemoryBlock
 {
 	char *flrMemoryBlock;
+	unsigned int size;
 };
 
 struct FileListReceiver
@@ -416,6 +417,9 @@ bool FileListTransfer::DecodeFile(Packet *packet, bool isTheFullFile)
 	if (isTheFullFile)
 	{
 		inBitStream.AlignReadToByteBoundary();
+		// can't be bigger than what actually arrived
+		if (onFileStruct.byteLengthOfThisFile > (inBitStream.GetNumberOfUnreadBits()>>3))
+			return false;
 		onFileStruct.fileData = (char*) rakMalloc_Ex( (size_t) onFileStruct.byteLengthOfThisFile, _FILE_AND_LINE_ );
 		inBitStream.Read((char*)onFileStruct.fileData, onFileStruct.byteLengthOfThisFile);
 
@@ -754,7 +758,11 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 	bool finished = lastChunk && isTheFullFile;
 
 	if (isTheFullFile==false)
+	{
+		if (partLength==0)
+			return;
 		fileListReceiver->partLength=partLength;
+	}
 
 	FLR_MemoryBlock mb;
 	// size comes from the sender, don't allocate whatever they ask
@@ -764,6 +772,9 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 	if (fileListReceiver->pushedFiles.Has(onFileStruct.fileIndex)==false)
 	{
 		mb.flrMemoryBlock=(char*) rakMalloc_Ex(onFileStruct.byteLengthOfThisFile, _FILE_AND_LINE_);
+		mb.size=onFileStruct.byteLengthOfThisFile;
+		if (mb.flrMemoryBlock==0 && mb.size!=0)
+			return;
 		fileListReceiver->pushedFiles.SetNew(onFileStruct.fileIndex, mb);
 	}
 	else
@@ -780,6 +791,13 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 		amountToRead=unreadBytes;
 
 	inBitStream.AlignReadToByteBoundary();
+
+	// offset and chunkLength come off the wire, never trust them
+	if (isTheFullFile)
+	{
+		if (amountToRead > (inBitStream.GetNumberOfUnreadBits()>>3) || offset > mb.size || amountToRead > mb.size-offset)
+			return;
+	}
 
 	FileListTransferCBInterface::FileProgressStruct fps;
 
