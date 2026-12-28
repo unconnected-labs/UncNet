@@ -58,32 +58,15 @@ void CCUncNetSlidingWindow::Init(CCTimeType curTime, uint32_t maxDatagramPayload
 	oldestUnsentAck=0;
 	nextDatagramSequenceNumber=0;
 	nextCongestionControlBlock=0;
-	backoffThisBlock=speedUpThisBlock=false;
+	backoffThisBlock=false;
 	expectedNextSequenceNumber=0;
-	_isContinuousSend=false;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-void CCUncNetSlidingWindow::Update(CCTimeType curTime, bool hasDataToSendOrResend)
-{
-	(void) curTime;
-	(void) hasDataToSendOrResend;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-int CCUncNetSlidingWindow::GetRetransmissionBandwidth(CCTimeType curTime, CCTimeType timeSinceLastTick, uint32_t unacknowledgedBytes, bool isContinuousSend)
-{
-	(void) curTime;
-	(void) isContinuousSend;
-	(void) timeSinceLastTick;
-
-	return unacknowledgedBytes;
 }
 // ----------------------------------------------------------------------------------------------------------------------------
 int CCUncNetSlidingWindow::GetTransmissionBandwidth(CCTimeType curTime, CCTimeType timeSinceLastTick, uint32_t unacknowledgedBytes, bool isContinuousSend)
 {
 	(void) curTime;
 	(void) timeSinceLastTick;
-
-	_isContinuousSend=isContinuousSend;
+	(void) isContinuousSend;
 
 	if (unacknowledgedBytes<=cwnd)
 		return (int) (cwnd-unacknowledgedBytes);
@@ -104,31 +87,6 @@ bool CCUncNetSlidingWindow::ShouldSendACKs(CCTimeType curTime, CCTimeType estima
 	}
 
 	return curTime >= oldestUnsentAck + SYN;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-DatagramSequenceNumberType CCUncNetSlidingWindow::GetNextDatagramSequenceNumber(void)
-{
-	return nextDatagramSequenceNumber;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-DatagramSequenceNumberType CCUncNetSlidingWindow::GetAndIncrementNextDatagramSequenceNumber(void)
-{
-	DatagramSequenceNumberType dsnt=nextDatagramSequenceNumber;
-	nextDatagramSequenceNumber++;
-	return dsnt;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-void CCUncNetSlidingWindow::OnSendBytes(CCTimeType curTime, uint32_t numBytes)
-{
-	(void) curTime;
-	(void) numBytes;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-void CCUncNetSlidingWindow::OnGotPacketPair(DatagramSequenceNumberType datagramSequenceNumber, uint32_t sizeInBytes, CCTimeType curTime)
-{
-	(void) curTime;
-	(void) sizeInBytes;
-	(void) datagramSequenceNumber;
 }
 // ----------------------------------------------------------------------------------------------------------------------------
 bool CCUncNetSlidingWindow::OnGotPacket(DatagramSequenceNumberType datagramSequenceNumber, bool isContinuousSend, CCTimeType curTime, uint32_t sizeInBytes, uint32_t *skippedMessageCount)
@@ -232,7 +190,6 @@ void CCUncNetSlidingWindow::OnAck(CCTimeType curTime, CCTimeType rtt, bool hasBA
 		deviationRtt = deviationRtt + d * (fabs(difference) - deviationRtt);
 	}
 
-_isContinuousSend=isContinuousSend;
 	if (minRtt==0 || rtt<minRtt || curTime-minRttTime>10000000)
 	{
 		minRtt=(double) rtt;
@@ -274,12 +231,6 @@ _isContinuousSend=isContinuousSend;
 		cwnd=mtu*RESEND_BUFFER_ARRAY_LENGTH;
 }
 // ----------------------------------------------------------------------------------------------------------------------------
-void CCUncNetSlidingWindow::OnDuplicateAck( CCTimeType curTime, DatagramSequenceNumberType sequenceNumber )
-{
-	(void) curTime;
-	(void) sequenceNumber;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
 void CCUncNetSlidingWindow::OnSendAckGetBAndAS(CCTimeType curTime, bool *hasBAndAS, BytesPerMicrosecond *_B, BytesPerMicrosecond *_AS)
 {
 	(void) curTime;
@@ -295,13 +246,6 @@ void CCUncNetSlidingWindow::OnSendAck(CCTimeType curTime, uint32_t numBytes)
 	(void) numBytes;
 
 	oldestUnsentAck=0;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-void CCUncNetSlidingWindow::OnSendNACK(CCTimeType curTime, uint32_t numBytes)
-{
-	(void) curTime;
-	(void) numBytes;
-
 }
 // ----------------------------------------------------------------------------------------------------------------------------
 CCTimeType CCUncNetSlidingWindow::GetRTOForRetransmission(unsigned char timesSent) const
@@ -355,20 +299,6 @@ double CCUncNetSlidingWindow::GetRTT(void) const
 	if (lastRtt==UNSET_TIME_US)
 		return 0.0;
 	return lastRtt;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-bool CCUncNetSlidingWindow::GreaterThan(DatagramSequenceNumberType a, DatagramSequenceNumberType b)
-{
-	// a > b?
-	const DatagramSequenceNumberType halfSpan =(DatagramSequenceNumberType) (((DatagramSequenceNumberType)(const uint32_t)-1)/(DatagramSequenceNumberType)2);
-	return b!=a && b-a>halfSpan;
-}
-// ----------------------------------------------------------------------------------------------------------------------------
-bool CCUncNetSlidingWindow::LessThan(DatagramSequenceNumberType a, DatagramSequenceNumberType b)
-{
-	// a < b?
-	const DatagramSequenceNumberType halfSpan = ((DatagramSequenceNumberType)(const uint32_t)-1)/(DatagramSequenceNumberType)2;
-	return b!=a && b-a<halfSpan;
 }
 // ----------------------------------------------------------------------------------------------------------------------------
 uint64_t CCUncNetSlidingWindow::GetBytesPerSecondLimitByCongestionControl(void) const

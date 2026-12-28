@@ -8,32 +8,9 @@
  *
  */
 
-/*
-http://www.ssfnet.org/Exchange/tcp/tcpTutorialNotes.html
-
-cwnd=max bytes allowed on wire at once
-
-Start:
-cwnd=mtu
-ssthresh=unlimited
-
-Slow start:
-On ack cwnd*=2
-
-congestion avoidance:
-On ack during new period
-cwnd+=mtu*mtu/cwnd
-
-on loss or duplicate ack during period:
-sshtresh=cwnd/2
-cwnd=MTU
-This reenters slow start
-
-If cwnd < ssthresh, then use slow start
-else use congestion avoidance
-
-
-*/
+// Sliding window congestion control.
+// cwnd = max bytes in flight. Slow start until the path starts queueing, then about
+// one datagram per round trip. Backs off on delay or heavy loss, not random loss.
 
 #include "UncNetDefines.h"
 
@@ -89,9 +66,9 @@ class CCUncNetSlidingWindow
 	void Init(CCTimeType curTime, uint32_t maxDatagramPayload);
 
 	/// Update over time
-	void Update(CCTimeType curTime, bool hasDataToSendOrResend);
+	void Update(CCTimeType, bool) {}
 
-	int GetRetransmissionBandwidth(CCTimeType curTime, CCTimeType timeSinceLastTick, uint32_t unacknowledgedBytes, bool isContinuousSend);
+	int GetRetransmissionBandwidth(CCTimeType, CCTimeType, uint32_t unacknowledgedBytes, bool) {return unacknowledgedBytes;}
 	int GetTransmissionBandwidth(CCTimeType curTime, CCTimeType timeSinceLastTick, uint32_t unacknowledgedBytes, bool isContinuousSend);
 
 	/// Acks do not have to be sent immediately. Instead, they can be buffered up such that groups of acks are sent at a time
@@ -102,18 +79,18 @@ class CCUncNetSlidingWindow
 
 	/// Every data packet sent must contain a sequence number
 	/// Call this function to get it. The sequence number is passed into OnGotPacketPair()
-	DatagramSequenceNumberType GetAndIncrementNextDatagramSequenceNumber(void);
-	DatagramSequenceNumberType GetNextDatagramSequenceNumber(void);
+	DatagramSequenceNumberType GetAndIncrementNextDatagramSequenceNumber(void) {return nextDatagramSequenceNumber++;}
+	DatagramSequenceNumberType GetNextDatagramSequenceNumber(void) {return nextDatagramSequenceNumber;}
 
 	/// Call this when you send packets
 	/// Every 15th and 16th packets should be sent as a packet pair if possible
 	/// When packets marked as a packet pair arrive, pass to OnGotPacketPair()
 	/// When any packets arrive, (additionally) pass to OnGotPacket
 	/// Packets should contain our system time, so we can pass rtt to OnNonDuplicateAck()
-	void OnSendBytes(CCTimeType curTime, uint32_t numBytes);
+	void OnSendBytes(CCTimeType, uint32_t) {}
 
 	/// Call this when you get a packet pair
-	void OnGotPacketPair(DatagramSequenceNumberType datagramSequenceNumber, uint32_t sizeInBytes, CCTimeType curTime);
+	void OnGotPacketPair(DatagramSequenceNumberType, uint32_t, CCTimeType) {}
 
 	/// Call this when you get a packet (including packet pairs)
 	/// If the DatagramSequenceNumberType is out of order, skippedMessageCount will be non-zero
@@ -130,7 +107,7 @@ class CCUncNetSlidingWindow
 	/// B and AS are used in the calculations in UpdateWindowSizeAndAckOnAckPerSyn
 	/// B and AS are updated at most once per SYN 
 	void OnAck(CCTimeType curTime, CCTimeType rtt, bool hasBAndAS, BytesPerMicrosecond _B, BytesPerMicrosecond _AS, double totalUserDataBytesAcked, bool isContinuousSend, DatagramSequenceNumberType sequenceNumber );
-	void OnDuplicateAck( CCTimeType curTime, DatagramSequenceNumberType sequenceNumber );
+	void OnDuplicateAck(CCTimeType, DatagramSequenceNumberType) {}
 	
 	/// Call when you send an ack, to see if the ack should have the B and AS parameters transmitted
 	/// Call before calling OnSendAck()
@@ -144,7 +121,7 @@ class CCUncNetSlidingWindow
 
 	/// Call when we send a NACK
 	/// Also updates SND, the period between sends, since data is written out
-	void OnSendNACK(CCTimeType curTime, uint32_t numBytes);
+	void OnSendNACK(CCTimeType, uint32_t) {}
 	
 	/// Retransmission time out for the sender
 	/// If the time difference between when a message was last transmitted, and the current time is greater than RTO then packet is eligible for retransmission, pending congestion control
@@ -177,13 +154,15 @@ class CCUncNetSlidingWindow
 
 
 	/// Is a > b, accounting for variable overflow?
-	static bool GreaterThan(DatagramSequenceNumberType a, DatagramSequenceNumberType b);
+	static bool GreaterThan(DatagramSequenceNumberType a, DatagramSequenceNumberType b) {return b!=a && b-a>HalfSpan();}
 	/// Is a < b, accounting for variable overflow?
-	static bool LessThan(DatagramSequenceNumberType a, DatagramSequenceNumberType b);
+	static bool LessThan(DatagramSequenceNumberType a, DatagramSequenceNumberType b) {return b!=a && b-a<HalfSpan();}
 //	void SetTimeBetweenSendsLimit(unsigned int bitsPerSecond);
 	uint64_t GetBytesPerSecondLimitByCongestionControl(void) const;
 	  
 	protected:
+
+	static DatagramSequenceNumberType HalfSpan(void) {return (DatagramSequenceNumberType)(((DatagramSequenceNumberType)(const uint32_t)-1)/(DatagramSequenceNumberType)2);}
 
 	// Maximum amount of bytes that the user can send, e.g. the size of one full datagram
 	uint32_t MAXIMUM_MTU_INCLUDING_UDP_HEADER;
@@ -200,12 +179,11 @@ class CCUncNetSlidingWindow
 	/// Every outgoing datagram is assigned a sequence number, which increments by 1 every assignment
 	DatagramSequenceNumberType nextDatagramSequenceNumber;
 	DatagramSequenceNumberType nextCongestionControlBlock;
-	bool backoffThisBlock, speedUpThisBlock;
+	bool backoffThisBlock;
 	/// Track which datagram sequence numbers have arrived.
 	/// If a sequence number is skipped, send a NAK for all skipped messages
 	DatagramSequenceNumberType expectedNextSequenceNumber;
 
-	bool _isContinuousSend;
 	void OnLoss(void);
 	bool IsQueueing(void) const;
 	double minRtt;
