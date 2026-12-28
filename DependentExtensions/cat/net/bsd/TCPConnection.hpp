@@ -36,7 +36,7 @@
 	Do not include directly
 */
 
-#include <MSWSock.h>
+#include <mswsock.h>
 #include <cat/port/WindowsInclude.hpp>
 
 namespace cat {

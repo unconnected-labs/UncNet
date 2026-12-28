@@ -40,9 +40,9 @@ using namespace cat;
 #include <cat/time/Clock.hpp>
 
 // Include and link to various Windows libraries needed to collect system info
-#include <Psapi.h>
+#include <psapi.h>
 #include <Lmcons.h>   // LAN-MAN constants for "UNLEN" username max length
-#include <Iphlpapi.h> // GetAdaptersInfo()
+#include <iphlpapi.h> // GetAdaptersInfo()
 #include <Process.h>  // _beginthreadex()
 
 #pragma comment(lib, "iphlpapi")

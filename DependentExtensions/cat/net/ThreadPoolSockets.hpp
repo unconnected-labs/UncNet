@@ -60,7 +60,7 @@ void ReportUnexpectedSocketError(int error);
 
 #if defined (CAT_OS_WINDOWS) // Windows-style IOCP
 
-#include <MSWSock.h>
+#include <mswsock.h>
 #include <cat/port/WindowsInclude.hpp>
 
 #include <cat/net/win/TCPServer.hpp>
