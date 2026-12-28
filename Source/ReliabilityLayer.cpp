@@ -298,6 +298,10 @@ return 0;
 return 1;
 }
 
+#if RESEND_BUFFER_ARRAY_LENGTH > UNCNET_RECEIVE_WINDOW
+#error resend buffer is bigger than what the receiver accepts
+#endif
+
 //-------------------------------------------------------------------------------------------------------
 // Constructor
 //-------------------------------------------------------------------------------------------------------
@@ -963,7 +967,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 							hasReceivedPacketQueue.Pop();
 						++receivedPacketsBaseIndex;
 					}
-					else if (holeCount > typeRange/(DatagramSequenceNumberType) 2 || (unsigned int) holeCount > 8192)
+					else if (holeCount > typeRange/(DatagramSequenceNumberType) 2 || (unsigned int) holeCount > UNCNET_RECEIVE_WINDOW)
 					{
 						bpsMetrics[(int) USER_MESSAGE_BYTES_RECEIVED_IGNORED].Push1(timeRead,BITS_TO_BYTES(internalPacket->dataBitLength));
 

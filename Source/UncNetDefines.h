@@ -101,9 +101,14 @@
 /// This is the maximum number of reliable user messages that can be on the wire at a time
 /// If this is too low, then high ping connections with a large throughput will be underutilized
 /// This will be evident because UncNetStatistics::messagesInSend buffer will increase over time, yet at the same time the outgoing bandwidth per second is less than your connection supports
+// keep this at or under UNCNET_RECEIVE_WINDOW, anything past that gets acked then dropped
+#ifndef UNCNET_RECEIVE_WINDOW
+#define UNCNET_RECEIVE_WINDOW 8192
+#endif
+
 #ifndef RESEND_BUFFER_ARRAY_LENGTH
-#define RESEND_BUFFER_ARRAY_LENGTH 4096
-#define RESEND_BUFFER_ARRAY_MASK 4095
+#define RESEND_BUFFER_ARRAY_LENGTH 8192
+#define RESEND_BUFFER_ARRAY_MASK 8191
 #endif
 
 /// Uncomment if you want to link in the DLMalloc library to use with RakMemoryOverride
