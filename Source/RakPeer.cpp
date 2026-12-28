@@ -4578,7 +4578,17 @@ uint64_t RakPeerInterface::Get64BitUniqueRandomNumber(void)
 #else
 	struct timeval tv;
 	gettimeofday(&tv, NULL);
-	return tv.tv_usec + tv.tv_sec * 1000000;
+	uint64_t g = tv.tv_usec + (uint64_t) tv.tv_sec * 1000000;
+	// time alone can collide, mix some urandom in
+	FILE *fp=fopen("/dev/urandom", "rb");
+	if (fp)
+	{
+		uint64_t r=0;
+		if (fread(&r, sizeof(r), 1, fp)==1)
+			g^=r;
+		fclose(fp);
+	}
+	return g;
 #endif
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
