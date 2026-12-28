@@ -3086,7 +3086,8 @@ bool ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 		newChannel->firstPacket=0;
 		index=splitPacketChannelList.Insert(internalPacket->splitPacketId, newChannel, true, __FILE__,__LINE__);
 		// Preallocate to the final size, to avoid runtime copies
-		newChannel->splitPacketList.Preallocate(internalPacket->splitPacketCount, __FILE__,__LINE__);
+		// count is whatever the sender says, so don't reserve it all up front
+		newChannel->splitPacketList.Preallocate(internalPacket->splitPacketCount<4096 ? internalPacket->splitPacketCount : 4096, __FILE__,__LINE__);
 
 #endif
 	}
