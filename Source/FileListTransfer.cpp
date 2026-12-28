@@ -757,6 +757,10 @@ void FileListTransfer::OnReferencePush(Packet *packet, bool isTheFullFile)
 		fileListReceiver->partLength=partLength;
 
 	FLR_MemoryBlock mb;
+	// size comes from the sender, don't allocate whatever they ask
+	if (onFileStruct.byteLengthOfThisFile > UNCNET_MAX_FILE_SIZE)
+		return;
+
 	if (fileListReceiver->pushedFiles.Has(onFileStruct.fileIndex)==false)
 	{
 		mb.flrMemoryBlock=(char*) rakMalloc_Ex(onFileStruct.byteLengthOfThisFile, _FILE_AND_LINE_);

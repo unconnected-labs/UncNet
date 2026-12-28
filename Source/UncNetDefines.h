@@ -125,6 +125,11 @@
 // When a large message is arriving, preallocate the memory for the entire block
 // This results in large messages not taking up time to reassembly with memcpy, but is vulnerable to attackers causing the host to run out of memory
 // Limits on incoming fragmented messages. The wire value is attacker controlled.
+// biggest incoming file FileListTransfer will accept, lower it in the overrides
+#ifndef UNCNET_MAX_FILE_SIZE
+#define UNCNET_MAX_FILE_SIZE 0xFFFFFFFF
+#endif
+
 #ifndef UNCNET_MAX_SPLIT_PACKETS
 #define UNCNET_MAX_SPLIT_PACKETS 0x7FFFFFFF
 #endif
