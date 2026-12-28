@@ -111,6 +111,16 @@ void UncNetUseStockMtuProbe()
 	NUM_MTU_SIZES=3;
 }
 
+static int maxConnectionMtu=0;
+
+// Cap the MTU of incoming connections, for clients behind a tunnel: a large probe
+// can reach us fragmented while our large replies are lost. 1200 fits a 1280 byte
+// tunnel. Both ends use the capped value. 0 (default) means no cap.
+void UncNetSetMaxConnectionMtu(int mtu)
+{
+	maxConnectionMtu=mtu;
+}
+
 
 // Note to self - if I change this it might affect RECIPIENT_OFFLINE_MESSAGE_INTERVAL in Natpunchthrough.cpp
 //static const int MAX_OPEN_CONNECTION_REQUESTS=8;
@@ -5293,6 +5303,8 @@ bool ProcessOfflineNetworkPacket( SystemAddress systemAddress, const char *data,
 			uint16_t mtu;
 			bs.Read(mtu);
 			bs.Read(guid);
+			if (maxConnectionMtu > 0 && mtu > maxConnectionMtu)
+				mtu = (uint16_t) maxConnectionMtu;
 
 			RakPeer::RemoteSystemStruct *rssFromSA = rakPeer->GetRemoteSystemFromSystemAddress( systemAddress, true, true );
 			bool IPAddrInUse = rssFromSA != 0 && rssFromSA->isActive;
