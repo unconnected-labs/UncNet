@@ -852,6 +852,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer(
 						if (internalPacket->nextActionTime!=0)
 						{
 							internalPacket->nextActionTime=timeRead;
+							// send loop stops at the first one not due, so put it up front
+							MoveToListHead(internalPacket);
 						}
 					}				
 
