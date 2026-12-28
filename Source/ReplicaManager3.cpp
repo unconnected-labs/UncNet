@@ -1186,6 +1186,9 @@ PluginReceiveResult ReplicaManager3::OnConstruction(Packet *packet, unsigned cha
 		}
 	}
 
+	// writer aligns before the destruction list
+	bsIn.AlignReadToByteBoundary();
+
 	for (index=0; index < constructionObjectListSize; index++)
 	{
 		if (constructionTickStack[index]!=0)
