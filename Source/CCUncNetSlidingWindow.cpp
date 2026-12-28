@@ -226,7 +226,7 @@ void CCUncNetSlidingWindow::OnAck(CCTimeType curTime, CCTimeType rtt, bool hasBA
 	if (IsInSlowStart())
 		cwnd+=mtu;
 	else
-		cwnd+=mtu*mtu/cwnd;  // about one datagram per round trip
+		cwnd+=mtu/32;  // ~3% per round trip, one datagram was way too slow on long links
 	if (cwnd>mtu*RESEND_BUFFER_ARRAY_LENGTH)
 		cwnd=mtu*RESEND_BUFFER_ARRAY_LENGTH;
 }
