@@ -41,6 +41,30 @@
 #include <stdlib.h>
 #include <string.h>
 #include "Rand.h"
+#include <stdio.h>
+#if defined(_WIN32)
+#include "WindowsIncludes.h"
+#include <wincrypt.h>
+#endif
+
+bool fillBufferSecure( void *buffer, unsigned int bytes )
+{
+#if defined(_WIN32)
+	HCRYPTPROV prov;
+	if (!CryptAcquireContextA(&prov, 0, 0, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT))
+		return false;
+	bool ok=CryptGenRandom(prov, bytes, (BYTE*) buffer)!=0;
+	CryptReleaseContext(prov, 0);
+	return ok;
+#else
+	FILE *fp=fopen("/dev/urandom", "rb");
+	if (fp==0)
+		return false;
+	bool ok=fread(buffer, 1, bytes, fp)==bytes;
+	fclose(fp);
+	return ok;
+#endif
+}
 
 //
 // uint32 must be an unsigned integer type capable of holding at least 32

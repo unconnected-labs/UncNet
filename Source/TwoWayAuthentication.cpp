@@ -52,7 +52,8 @@ void TwoWayAuthentication::NonceGenerator::GetNonce(char nonce[TWO_WAY_AUTHENTIC
 }
 void TwoWayAuthentication::NonceGenerator::GenerateNonce(char nonce[TWO_WAY_AUTHENTICATION_NONCE_LENGTH])
 {
-	fillBufferMT(nonce,TWO_WAY_AUTHENTICATION_NONCE_LENGTH);
+	if (fillBufferSecure(nonce,TWO_WAY_AUTHENTICATION_NONCE_LENGTH)==false)
+		fillBufferMT(nonce,TWO_WAY_AUTHENTICATION_NONCE_LENGTH);
 }
 bool TwoWayAuthentication::NonceGenerator::GetNonceById(char nonce[TWO_WAY_AUTHENTICATION_NONCE_LENGTH], unsigned short requestId, UncNet::AddressOrGUID remoteSystem, bool popIfFound)
 {

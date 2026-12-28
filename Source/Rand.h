@@ -42,6 +42,9 @@ extern float RAK_DLL_EXPORT frandomMT( void );
 /// \note not threadSafe, use an instance of UncNetRandom if necessary per thread
 extern void RAK_DLL_EXPORT fillBufferMT( void *buffer, unsigned int bytes );
 
+/// OS random, for anything an attacker shouldn't be able to guess. False if the OS wouldn't give any
+extern bool RAK_DLL_EXPORT fillBufferSecure( void *buffer, unsigned int bytes );
+
 namespace UncNet {
 
 // Same thing as above functions, but not global
