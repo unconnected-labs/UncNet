@@ -4559,6 +4559,10 @@ uint64_t RakPeerInterface::Get64BitUniqueRandomNumber(void)
 
 
 #if   defined(_WIN32)
+	uint64_t secure=0;
+	if (fillBufferSecure(&secure, sizeof(secure)))
+		return secure;
+
 	uint64_t g=UncNet::GetTimeUS();
 
 	UncNet::TimeUS lastTime, thisTime;
@@ -4582,15 +4586,10 @@ uint64_t RakPeerInterface::Get64BitUniqueRandomNumber(void)
 	struct timeval tv;
 	gettimeofday(&tv, NULL);
 	uint64_t g = tv.tv_usec + (uint64_t) tv.tv_sec * 1000000;
-	// time alone can collide, mix some urandom in
-	FILE *fp=fopen("/dev/urandom", "rb");
-	if (fp)
-	{
-		uint64_t r=0;
-		if (fread(&r, sizeof(r), 1, fp)==1)
-			g^=r;
-		fclose(fp);
-	}
+	// time alone can collide, mix some os random in
+	uint64_t r=0;
+	if (fillBufferSecure(&r, sizeof(r)))
+		g^=r;
 	return g;
 #endif
 }
