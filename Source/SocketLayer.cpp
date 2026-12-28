@@ -233,8 +233,8 @@ UncNet::RakString SocketLayer::GetSubNetForSocketAndIp(__UDPSOCKET__ inSock, Unc
 	ifc.ifc_buf = buf;
 	if(ioctl(fd2, SIOCGIFCONF, &ifc) < 0)
 	{
-		return "";
-	}
+		close(fd2);
+		return "";	}
 
 	struct ifreq *ifr;
 	ifr         = ifc.ifc_req;
