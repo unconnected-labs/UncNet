@@ -50,7 +50,7 @@ void CCUncNetSlidingWindow::Init(CCTimeType curTime, uint32_t maxDatagramPayload
 	cwnd=10*maxDatagramPayload;
 	minRtt=0;
 	minRttTime=curTime;
-	ackedThisBlock=lostThisBlock=ackedSinceSample=0;
+	ackedInSample=lostInSample=ackedSinceSample=0;
 	delivered=0;
 	sampleStart=curTime;
 	recoveryPoint=0;
@@ -170,11 +170,17 @@ bool CCUncNetSlidingWindow::IsQueueing(void) const
 {
 	return minRtt>0 && estimatedRTT>minRtt*1.25+15000;
 }
-// Isolated loss on a path with a flat delay is not congestion, so it is ignored.
+// Random loss with flat delay isn't congestion. Only back off if the delay rises
+// or more than 10% of a decent sized sample went missing.
 void CCUncNetSlidingWindow::OnLoss(void)
 {
-	lostThisBlock++;
-	const bool heavy = lostThisBlock>3 && lostThisBlock*10>ackedThisBlock+lostThisBlock;
+	lostInSample++;
+	bool heavy=false;
+	if (ackedInSample+lostInSample>=100)
+	{
+		heavy=lostInSample*10>ackedInSample+lostInSample;
+		ackedInSample=lostInSample=0;
+	}
 	if (backoffThisBlock || (!IsQueueing() && !heavy))
 		return;
 	const double floor=8.0*MAXIMUM_MTU_INCLUDING_UDP_HEADER;
@@ -190,14 +196,14 @@ void CCUncNetSlidingWindow::OnLoss(void)
 }
 void CCUncNetSlidingWindow::OnResend(CCTimeType curTime, UncNet::TimeUS nextActionTime)
 {
+	// the NAK already counted it, don't count the same loss twice
 	(void) curTime; (void) nextActionTime;
-	OnLoss();
 }
 // ----------------------------------------------------------------------------------------------------------------------------
 void CCUncNetSlidingWindow::OnNAK(CCTimeType curTime, DatagramSequenceNumberType nakSequenceNumber)
 {
 	(void) curTime;
-	// Losses among datagrams sent before the last backoff were already answered.
+	// losses from before the last backoff were already dealt with
 	if (GreaterThan(recoveryPoint, nakSequenceNumber))
 		return;
 	OnLoss();
@@ -232,7 +238,8 @@ _isContinuousSend=isContinuousSend;
 		minRtt=(double) rtt;
 		minRttTime=curTime;
 	}
-	ackedThisBlock++;
+	if (++ackedInSample+lostInSample>=100 && lostInSample*10<=ackedInSample+lostInSample)
+		ackedInSample=lostInSample=0;
 	// What the path delivers in one minimum round trip, measured from the ACKs.
 	ackedSinceSample++;
 	const double elapsed=(double)(curTime-sampleStart);
@@ -246,7 +253,6 @@ _isContinuousSend=isContinuousSend;
 	if (GreaterThan(sequenceNumber, nextCongestionControlBlock))
 	{
 		backoffThisBlock=false;
-		ackedThisBlock=lostThisBlock=0;
 		nextCongestionControlBlock=nextDatagramSequenceNumber;
 	}
 	if (isContinuousSend==false)

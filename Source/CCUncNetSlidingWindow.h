@@ -210,7 +210,7 @@ class CCUncNetSlidingWindow
 	bool IsQueueing(void) const;
 	double minRtt;
 	CCTimeType minRttTime;
-	uint32_t ackedThisBlock, lostThisBlock;
+	uint32_t ackedInSample, lostInSample;
 	uint32_t ackedSinceSample;
 	double delivered;
 	CCTimeType sampleStart;
