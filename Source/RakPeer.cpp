@@ -97,11 +97,19 @@ extern void Console2GetIPAndPort(unsigned int, char *, unsigned short *, unsigne
 #endif
 
 
-static const int NUM_MTU_SIZES=4;
+static int NUM_MTU_SIZES=4;
 
 
 
-static const int mtuSizes[NUM_MTU_SIZES]={MAXIMUM_MTU_SIZE, 1400, 1200, 576};
+static int mtuSizes[4]={MAXIMUM_MTU_SIZE, 1400, 1200, 576};
+
+// Probe only the sizes stock RakNet uses. Call before Connect().
+void UncNetUseStockMtuProbe()
+{
+	mtuSizes[1]=1200;
+	mtuSizes[2]=576;
+	NUM_MTU_SIZES=3;
+}
 
 
 // Note to self - if I change this it might affect RECIPIENT_OFFLINE_MESSAGE_INTERVAL in Natpunchthrough.cpp
