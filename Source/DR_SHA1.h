@@ -165,7 +165,8 @@
 #if defined(SHA1_HAS_TCHAR)
 #include <tchar.h>
 #else
-#ifdef _MSC_VER
+// mingw has tchar.h too, defining TCHAR ourselves breaks windows.h
+#ifdef _WIN32
 #include <tchar.h>
 #else
 #ifndef TCHAR
