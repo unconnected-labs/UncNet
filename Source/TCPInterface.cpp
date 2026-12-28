@@ -306,6 +306,10 @@ void TCPInterface::Stop(void)
 	UncNet::OP_DELETE_ARRAY(remoteClients,_FILE_AND_LINE_);
 	remoteClients=0;
 
+	// free data still queued, Clear only drops the structs
+	Packet *queued;
+	while ((queued=incomingMessages.Pop())!=0)
+		DeallocatePacket(queued);
 	incomingMessages.Clear(_FILE_AND_LINE_);
 	newIncomingConnections.Clear(_FILE_AND_LINE_);
 	newRemoteClients.Clear(_FILE_AND_LINE_);
