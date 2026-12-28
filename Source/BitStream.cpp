@@ -192,6 +192,10 @@ void BitStream::Write( BitStream *bitStream)
 }
 void BitStream::Write( BitStream *bitStream, BitSize_t numberOfBits )
 {
+	// the memcpy below would run past the source otherwise
+	if (numberOfBits > bitStream->GetNumberOfUnreadBits())
+		numberOfBits=bitStream->GetNumberOfUnreadBits();
+
 	AddBitsAndReallocate( numberOfBits );
 	BitSize_t numberOfBitsMod8;
 
@@ -274,7 +278,7 @@ bool BitStream::Read( char* outByteArray, const unsigned int numberOfBytes )
 	// Optimization:
 	if ((readOffset & 7) == 0)
 	{
-		if ( readOffset + ( numberOfBytes << 3 ) > numberOfBitsUsed )
+		if ( numberOfBytes > (GetNumberOfUnreadBits() >> 3) )
 			return false;
 
 		// Write the data
@@ -331,6 +335,8 @@ void BitStream::Write1( void )
 // Returns true if the next data read is a 1, false if it is a 0
 bool BitStream::ReadBit( void )
 {
+	if ( GetNumberOfUnreadBits() == 0 )
+		return false;
 	bool result = ( data[ readOffset >> 3 ] & ( 0x80 >> ( readOffset & 7 ) ) ) !=0;
 	readOffset++;
 	return result;
@@ -378,7 +384,7 @@ bool BitStream::ReadAlignedBytes( unsigned char* inOutByteArray, const unsigned 
 	// Byte align
 	AlignReadToByteBoundary();
 
-	if ( readOffset + ( numberOfBytesToRead << 3 ) > numberOfBitsUsed )
+	if ( numberOfBytesToRead > (GetNumberOfUnreadBits() >> 3) )
 		return false;
 
 	// Write the data
@@ -556,7 +562,7 @@ bool BitStream::ReadBits( unsigned char *inOutByteArray, BitSize_t numberOfBitsT
 	if (numberOfBitsToRead<=0)
 		return false;
 
-	if ( readOffset + numberOfBitsToRead > numberOfBitsUsed )
+	if ( numberOfBitsToRead > GetNumberOfUnreadBits() )
 		return false;
 
 
@@ -664,7 +670,7 @@ bool BitStream::ReadCompressed( unsigned char* inOutByteArray,
 	// All but the first bytes are byteMatch.  If the upper half of the last byte is a 0 (positive) or 16 (negative) then what we read will be a 1 and the remaining 4 bits.
 	// Otherwise we read a 0 and the 8 bytes
 	//RakAssert(readOffset+1 <=numberOfBitsUsed); // If this assert is hit the stream wasn't long enough to read from
-	if ( readOffset + 1 > numberOfBitsUsed )
+	if ( GetNumberOfUnreadBits() == 0 )
 		return false;
 
 	bool b=false;
@@ -1038,7 +1044,7 @@ void BitStream::WriteAlignedVar8(const char *inByteArray)
 bool BitStream::ReadAlignedVar8(char *inOutByteArray)
 {
 	RakAssert((readOffset&7)==0);
-	if ( readOffset + 1*8 > numberOfBitsUsed )
+	if ( GetNumberOfUnreadBits() < 1*8 )
 		return false;
 
 	inOutByteArray[0] = data[( readOffset >> 3 ) + 0];
@@ -1067,7 +1073,7 @@ void BitStream::WriteAlignedVar16(const char *inByteArray)
 bool BitStream::ReadAlignedVar16(char *inOutByteArray)
 {
 	RakAssert((readOffset&7)==0);
-	if ( readOffset + 2*8 > numberOfBitsUsed )
+	if ( GetNumberOfUnreadBits() < 2*8 )
 		return false;
 #ifndef __BITSTREAM_NATIVE_END
 	if (DoEndianSwap())
@@ -1111,7 +1117,7 @@ void BitStream::WriteAlignedVar32(const char *inByteArray)
 bool BitStream::ReadAlignedVar32(char *inOutByteArray)
 {
 	RakAssert((readOffset&7)==0);
-	if ( readOffset + 4*8 > numberOfBitsUsed )
+	if ( GetNumberOfUnreadBits() < 4*8 )
 		return false;
 #ifndef __BITSTREAM_NATIVE_END
 	if (DoEndianSwap())
